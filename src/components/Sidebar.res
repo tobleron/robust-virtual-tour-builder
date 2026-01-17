@@ -107,33 +107,29 @@ let make = () => {
 
   // Render
   <div
-    className="relative w-[340px] min-w-[340px] bg-slate-50 flex flex-col z-[15000] shrink-0 h-full overflow-hidden font-ui shadow-2xl border-r border-slate-200"
+    className="relative w-[340px] min-w-[340px] bg-slate-50 flex flex-col z-[15000] shrink-0 h-full overflow-hidden font-ui shadow-2xl"
   >
     /* Branding Header */
     <div
       className="relative w-full flex flex-col z-30 text-white shrink-0 border-t-2 border-danger bg-slate-900"
       style={makeStyle({
-        "background": "linear-gradient(135deg, var(--primary-dark) 0%, var(--primary) 100%)",
+        "background": "linear-gradient(to bottom, #001a38 0%, #002a70 50%, #003da5 100%)",
       })}
     >
-      <div className="flex flex-col items-center px-6 pt-8 pb-6">
-        <div
-          className="w-16 h-16 rounded-2xl bg-white/10 flex items-center justify-center mb-4 border border-white/10 shadow-xl backdrop-blur-sm"
+      <div className="flex flex-col items-center px-6 pt-5 pb-5">
+        <span
+          className="material-icons text-white drop-shadow-lg mb-2"
+          style={makeStyle({"fontSize": "32px"})}
         >
-          <span
-            className="material-icons text-white drop-shadow-lg"
-            style={makeStyle({"fontSize": "32px"})}
-          >
-            {React.string("home")}
-          </span>
-        </div>
+          {React.string("home")}
+        </span>
         <h1
           className="font-heading font-black text-white tracking-widest text-center uppercase"
           style={makeStyle({"fontSize": "16px", "letterSpacing": "0.15em"})}
         >
           {React.string("Virtual Tour Builder")}
         </h1>
-        <div className="flex items-center gap-2 text-white/40 mt-2">
+        <div className="flex items-center gap-2 text-white/40 mt-1">
           <span className="text-[10px] font-bold tracking-widest">
             {React.string("V " ++ version)}
           </span>
@@ -240,7 +236,7 @@ let make = () => {
           ->Belt.Array.mapWithIndex((i, (icon, label, onClick)) =>
             <button
               key={Int.toString(i)}
-              className="flex flex-col items-center justify-center bg-white/5 border border-white/10 rounded-xl py-3 px-1 transition-all hover:bg-white/15 hover:-translate-y-0.5 active:translate-y-0 shadow-sm group focus-visible:ring-2 focus-visible:ring-white/50 focus-visible:outline-none"
+              className="aspect-square flex flex-col items-center justify-center bg-white/[0.08] hover:bg-white/[0.15] border-none rounded-[10px] transition-all hover:-translate-y-0.5 active:translate-y-px shadow-[0_2px_4px_rgba(0,0,0,0.3)] hover:shadow-[0_4px_12px_rgba(0,0,0,0.4)] ring-1 ring-white/[0.08] group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
               onClick={_ => onClick()}
               ariaLabel={label}
             >
@@ -260,10 +256,9 @@ let make = () => {
           ->React.array}
         </div>
 
-        // Grid 2x1 for secondary actions
         <div className="grid grid-cols-2 gap-2">
           <button
-            className="flex items-center justify-center gap-2 bg-white/5 border border-white/10 rounded-xl py-2.5 transition-all hover:bg-white/15 hover:-translate-y-0.5 active:translate-y-0 disabled:opacity-30 disabled:pointer-events-none group focus-visible:ring-2 focus-visible:ring-white/50 focus-visible:outline-none"
+            className="flex items-center justify-center gap-2 bg-white/[0.08] hover:bg-white/[0.15] border-none rounded-[10px] py-2.5 transition-all hover:-translate-y-0.5 active:translate-y-px disabled:opacity-30 disabled:pointer-events-none shadow-[0_2px_4px_rgba(0,0,0,0.3)] hover:shadow-[0_4px_12px_rgba(0,0,0,0.4)] ring-1 ring-white/[0.08] group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
             disabled={!exportReady}
             onClick={_ => {
               let _ = (
@@ -296,7 +291,7 @@ let make = () => {
           </button>
 
           <button
-            className="flex items-center justify-center gap-2 bg-white/5 border border-white/10 rounded-xl py-2.5 transition-all hover:bg-white/15 hover:-translate-y-0.5 active:translate-y-0 disabled:opacity-30 disabled:pointer-events-none group focus-visible:ring-2 focus-visible:ring-white/50 focus-visible:outline-none"
+            className="flex items-center justify-center gap-2 bg-white/[0.08] hover:bg-white/[0.15] border-none rounded-[10px] py-2.5 transition-all hover:-translate-y-0.5 active:translate-y-px disabled:opacity-30 disabled:pointer-events-none shadow-[0_2px_4px_rgba(0,0,0,0.3)] hover:shadow-[0_4px_12px_rgba(0,0,0,0.4)] ring-1 ring-white/[0.08] group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
             disabled={!teaserReady}
             onClick={_ => {
               let _ = TeaserManager.startAutoTeaser(state.tourName, false, "mp4", false)
@@ -406,7 +401,7 @@ let make = () => {
 
     /* Project Name & Upload Section */
     <div className="flex flex-col bg-white border-b border-slate-200 shadow-sm shrink-0 z-20">
-      <div className="p-6 pb-4">
+      <div className="p-4 pb-3">
         <div className="flex items-center justify-between mb-2 px-1">
           <label
             className="text-[10px] font-black text-slate-600 uppercase tracking-widest"
@@ -426,41 +421,35 @@ let make = () => {
         <input
           id="project-name-input"
           type_="text"
-          className="w-full px-4 h-11 bg-slate-50 border border-slate-200 rounded-xl font-ui font-bold text-[14px] text-slate-800 focus:outline-none focus:ring-4 focus:ring-primary/5 focus:border-primary focus-visible:ring-primary transition-all truncate placeholder:text-slate-300"
+          className="w-full px-3 h-10 bg-slate-50 border border-slate-200 rounded-lg font-ui font-bold text-[13px] text-slate-800 focus:outline-none focus:ring-1 focus:ring-primary/20 focus:border-primary transition-all truncate placeholder:text-slate-300"
           placeholder="New Tour..."
           value={state.tourName}
           onChange={e => dispatch(Actions.SetTourName(JsxEvent.Form.target(e)["value"]))}
         />
       </div>
 
-      <div
-        className="px-6 pb-6"
-        style={makeStyle({
-          "display": if procState["active"] {
-            "none"
-          } else {
-            "block"
-          },
-        })}
-      >
-        <button
-          className="w-full h-12 bg-primary text-white rounded-xl flex items-center justify-center gap-3 transition-all hover:bg-primary-light hover:shadow-xl hover:shadow-primary/20 active:scale-95 group overflow-hidden relative focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:outline-none"
-          onClick={_ => {
-            switch Nullable.toOption(fileInputRef.current) {
-            | Some(el) => Dom.click(el)
-            | None => ()
-            }
-          }}
-        >
-          <div
-            className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-700"
-          />
-          <span className="material-icons text-[20px]"> {React.string("cloud_upload")} </span>
-          <strong className="text-[12px] font-bold tracking-widest uppercase">
-            {React.string("Add 360 Scenes")}
-          </strong>
-        </button>
-      </div>
+      {!procState["active"]
+        ? <div className="px-4 pb-4">
+            <button
+              className="w-full h-12 text-white rounded-xl flex items-center justify-center gap-3 transition-all hover:brightness-110 hover:shadow-xl active:scale-95 group overflow-hidden relative focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
+              style={makeStyle({"backgroundColor": "var(--primary)"})}
+              onClick={_ => {
+                switch Nullable.toOption(fileInputRef.current) {
+                | Some(el) => Dom.click(el)
+                | None => ()
+                }
+              }}
+            >
+              <div
+                className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-700"
+              />
+              <span className="material-icons text-[20px]"> {React.string("cloud_upload")} </span>
+              <strong className="text-[12px] font-bold tracking-widest uppercase">
+                {React.string("Add 360 Scenes")}
+              </strong>
+            </button>
+          </div>
+        : React.null}
     </div>
 
     /* Sidebar Content Area - Scrollable */
