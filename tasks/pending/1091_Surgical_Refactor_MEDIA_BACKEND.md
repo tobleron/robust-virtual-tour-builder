@@ -17,3 +17,7 @@ The following regions are calculated to be the most confusing for AI:
 
 - [ ] - **../../backend/src/api/media/image_logic.rs** (Metric: [Nesting: 0.75, Density: 0.04, Deps: 0.00] | Drag: 2.46 | LOC: 290/238)
 
+- [ ] - **../../backend/src/api/media/image_logic.rs** (Metric: [Nesting: 0.75, Density: 0.04, Deps: 0.00] | Drag: 2.36 | LOC: 290/245)
+
+- [ ] - **../../backend/src/api/media/image_logic.rs** (Metric: [Nesting: 0.75, Density: 0.04, Deps: 0.00] | Drag: 2.36 | LOC: 290/250)
+
