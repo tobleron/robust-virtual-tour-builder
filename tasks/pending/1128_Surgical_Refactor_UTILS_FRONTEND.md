@@ -3,34 +3,17 @@
 ## Objective
 ## ⚡ Surgical Objective
 **Role:** Senior Refactoring Engineer
-**Goal:** De-bloat module to < 2.00 Drag Score.
+**Goal:** De-bloat module to < 1.80 Drag Score.
 **Strategy:** Extract highlighted 'Hotspots' into sub-modules.
 **Optimal State:** The file becomes a pure 'Orchestrator' or 'Service', with complex math/logic moved to specialized siblings.
 
-### 🚨 Hotspots (Focus Area)
-The following regions are calculated to be the most confusing for AI:
+### 🎯 Targets (Focus Area)
+The Semantic Engine has identified the following specific symbols for refactoring:
 
 ## Tasks
 
-### 🔧 Action: Audit & Delete
-**Directive:** De-bloat: Reduce module size by identifying and extracting independent domain logic.
+### 🔧 Action: De-bloat
+**Directive:** Decompose & Flatten: Use guard clauses to reduce nesting and extract dense logic into private helper functions.
 
-- [ ] - **../../src/utils/Constants.res** (Metric: Unreachable Module. Not referenced by any entry point. (LOC: 185))
+- [ ] - **../../src/utils/Logger.res** (Metric: [Nesting: 3.00, Density: 0.31, Coupling: 0.05] | Drag: 7.56 | LOC: 492/300  🎯 Target: Function: `stringToLevel` (High Local Complexity (7.0). Logic heavy.))
 
-- [ ] - **../../src/utils/ImageOptimizer.res** (Metric: Unreachable Module. Not referenced by any entry point. (LOC: 92))
-
-- [ ] - **../../src/utils/LazyLoad.res** (Metric: Unreachable Module. Not referenced by any entry point. (LOC: 87))
-
-- [ ] - **../../src/utils/Logger.res** (Metric: Unreachable Module. Not referenced by any entry point. (LOC: 492))
-
-- [ ] - **../../src/utils/PersistenceLayer.res** (Metric: Unreachable Module. Not referenced by any entry point. (LOC: 66))
-
-- [ ] - **../../src/utils/ProgressBar.res** (Metric: Unreachable Module. Not referenced by any entry point. (LOC: 109))
-
-- [ ] - **../../src/utils/ProjectionMath.res** (Metric: Unreachable Module. Not referenced by any entry point. (LOC: 88))
-
-- [ ] - **../../src/utils/RequestQueue.res** (Metric: Unreachable Module. Not referenced by any entry point. (LOC: 57))
-
-- [ ] - **../../src/utils/SessionStore.res** (Metric: Unreachable Module. Not referenced by any entry point. (LOC: 80))
-
-- [ ] - **../../src/utils/StateInspector.res** (Metric: Unreachable Module. Not referenced by any entry point. (LOC: 88))
