@@ -42,14 +42,19 @@ impl fmt::Display for AppError {
     }
 }
 
+impl std::error::Error for AppError {}
+
 impl ResponseError for AppError {
     fn error_response(&self) -> HttpResponse {
         let (status, msg, details) = match self {
-            AppError::IoError(e) => (
-                actix_web::http::StatusCode::INTERNAL_SERVER_ERROR,
-                "File System Error",
-                Some(e.to_string()),
-            ),
+            AppError::IoError(e) => {
+                let status = if e.kind() == std::io::ErrorKind::InvalidInput {
+                    actix_web::http::StatusCode::BAD_REQUEST
+                } else {
+                    actix_web::http::StatusCode::INTERNAL_SERVER_ERROR
+                };
+                (status, "File System Error", Some(e.to_string()))
+            }
             AppError::MultipartError(e) => (
                 actix_web::http::StatusCode::BAD_REQUEST,
                 "Upload Error",
@@ -436,6 +441,7 @@ pub struct User {
     #[allow(dead_code)]
     pub password_hash: String,
     pub name: String,
+    pub role: String,
     pub theme_preference: Option<String>,
     pub language_preference: Option<String>,
     pub created_at: DateTime<Utc>,
@@ -456,19 +462,21 @@ impl User {
         email: &str,
         password_hash: &str,
         name: &str,
+        role: &str,
     ) -> Result<User, sqlx::Error> {
         let id = uuid::Uuid::new_v4().to_string();
         let user = sqlx::query_as::<_, User>(
             r#"
-            INSERT INTO users (id, email, password_hash, name)
-            VALUES (?, ?, ?, ?)
-            RETURNING id, email, password_hash, name, theme_preference, language_preference, created_at
+            INSERT INTO users (id, email, password_hash, name, role)
+            VALUES (?, ?, ?, ?, ?)
+            RETURNING id, email, password_hash, name, role, theme_preference, language_preference, created_at
             "#
         )
         .bind(&id)
         .bind(email)
         .bind(password_hash)
         .bind(name)
+        .bind(role)
         .fetch_one(pool)
         .await?;
 
