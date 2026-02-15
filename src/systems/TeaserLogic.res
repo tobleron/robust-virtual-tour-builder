@@ -196,6 +196,19 @@ module Playback = {
 
 // --- MODULE: MANAGER ---
 module Manager = {
+  let signalIsAborted = signal =>
+    switch signal {
+    | Some(sig) => BrowserBindings.AbortSignal.aborted(sig)
+    | None => false
+    }
+
+  let throwIfCancelled = (~signal: option<BrowserBindings.AbortSignal.t>=?) =>
+    signal->Option.forEach(sig => {
+      if BrowserBindings.AbortSignal.aborted(sig) {
+        JsError.throwWithMessage("AbortError")
+      }
+    })
+
   let finalizeTeaser = async (format, baseName) => {
     let chunks = Recorder.getRecordedBlobs()
     if Array.length(chunks) > 0 {
@@ -204,18 +217,21 @@ module Manager = {
         DownloadSystem.saveBlob(blob, baseName ++ ".webm")
       } else {
         let res = await VideoEncoder.transcodeWebMToMP4(blob, baseName, None)
-        if res == Error("failed") {
+        switch res {
+        | Ok(_) => ()
+        | Error(msg) =>
           NotificationManager.dispatch({
             id: "",
-            importance: Error,
+            importance: Warning,
             context: Operation("teaser"),
-            message: "Video transcoding failed",
+            message: "MP4 encoding failed (" ++ msg ++ "). Downloading WebM source instead.",
             details: None,
             action: None,
-            duration: NotificationTypes.defaultTimeoutMs(Error),
+            duration: NotificationTypes.defaultTimeoutMs(Warning),
             dismissible: true,
             createdAt: Date.now(),
           })
+          DownloadSystem.saveBlob(blob, baseName ++ ".webm")
         }
       }
     }
@@ -254,6 +270,7 @@ module Manager = {
     skipAutoForward,
     ~getState: unit => Types.state,
     ~dispatch: Actions.action => unit,
+    ~signal: option<BrowserBindings.AbortSignal.t>=?,
   ) => {
     let state = getState()
     if state.isLinking {
@@ -261,59 +278,73 @@ module Manager = {
     } else if Array.length(state.scenes) == 0 {
       ()
     } else if style == "cinematic" && format == "mp4" {
-      dispatch(Actions.SetIsTeasing(true))
-      ProgressBar.updateProgressBar(
-        0.0,
-        "Server Generating...",
-        ~visible=true,
-        ~title="Uploading",
-        (),
-      )
-      let _ = await Server.generateServerTeaser(
-        state,
-        Some(
-          (pct, msg) => {
-            ProgressBar.updateProgressBar(
-              Belt.Int.toFloat(pct),
-              msg,
-              ~visible=true,
-              ~title=pct < 50 ? "Uploading" : "Processing",
-              (),
-            )
-          },
-        ),
-      )->Promise.then(res => {
-        dispatch(Actions.SetIsTeasing(false))
-        ProgressBar.updateProgressBar(0.0, "", ~visible=false, ~title="", ())
-        switch res {
-        | Ok(blob) =>
-          DownloadSystem.saveBlob(
-            blob,
-            "Cinematic_" ++ String.replaceRegExp(state.tourName, /[^a-z0-9]/gi, "_") ++ ".mp4",
-          )
-        | Error(msg) =>
-          NotificationManager.dispatch({
-            id: "",
-            importance: Error,
-            context: Operation("teaser"),
-            message: "Server Generation Failed: " ++ msg,
-            details: None,
-            action: None,
-            duration: NotificationTypes.defaultTimeoutMs(Error),
-            dismissible: true,
-            createdAt: Date.now(),
-          })
-        }
-        Promise.resolve()
-      })
+      if signalIsAborted(signal) {
+        ()
+      } else {
+        dispatch(Actions.SetIsTeasing(true))
+        ProgressBar.updateProgressBar(
+          0.0,
+          "Server Generating...",
+          ~visible=true,
+          ~title="Uploading",
+          (),
+        )
+        let _ = await Server.generateServerTeaser(
+          state,
+          Some(
+            (pct, msg) => {
+              ProgressBar.updateProgressBar(
+                Belt.Int.toFloat(pct),
+                msg,
+                ~visible=true,
+                ~title=pct < 50 ? "Uploading" : "Processing",
+                (),
+              )
+            },
+          ),
+          ~signal?,
+        )->Promise.then(res => {
+          dispatch(Actions.SetIsTeasing(false))
+          ProgressBar.updateProgressBar(0.0, "", ~visible=false, ~title="", ())
+          if signalIsAborted(signal) {
+            Promise.resolve()
+          } else {
+            switch res {
+            | Ok(blob) =>
+              DownloadSystem.saveBlob(
+                blob,
+                "Cinematic_" ++ String.replaceRegExp(state.tourName, /[^a-z0-9]/gi, "_") ++ ".mp4",
+              )
+            | Error(msg) =>
+              if msg == "AbortError" {
+                ()
+              } else {
+                NotificationManager.dispatch({
+                  id: "",
+                  importance: Error,
+                  context: Operation("teaser"),
+                  message: "Server Generation Failed: " ++ msg,
+                  details: None,
+                  action: None,
+                  duration: NotificationTypes.defaultTimeoutMs(Error),
+                  dismissible: true,
+                  createdAt: Date.now(),
+                })
+              }
+            }
+            Promise.resolve()
+          }
+        })
+      }
     } else {
       let config = State.getConfigForStyle(style)
       let logoState = await Recorder.loadLogo()
-      let pathResult = await Pathfinder.getWalkPath(state.scenes, skipAutoForward)
+      let pathResult = await Pathfinder.getWalkPath(state.scenes, skipAutoForward, ~signal?)
       switch pathResult {
       | Ok(steps) =>
         Recorder.startAnimationLoop(includeLogo, logoState)
         if Recorder.startRecording() {
+          throwIfCancelled(~signal?)
           try {
             await Playback.prepareFirstScene(
               steps[0]->Option.getOrThrow,
@@ -322,8 +353,10 @@ module Manager = {
               ~getState,
               ~dispatch,
             )
+            throwIfCancelled(~signal?)
             for i in 0 to Array.length(steps) - 1 {
               await Playback.recordShot(i, steps[i]->Option.getOrThrow, style, config)
+              throwIfCancelled(~signal?)
               if i < Array.length(steps) - 1 {
                 await Playback.transitionToNextShot(
                   i,
@@ -333,15 +366,26 @@ module Manager = {
                   ~getState,
                   ~dispatch,
                 )
+                throwIfCancelled(~signal?)
               }
             }
+            throwIfCancelled(~signal?)
             Recorder.stopRecording()
             await wait(500)
+            throwIfCancelled(~signal?)
             let safeName =
               String.replaceRegExp(getState().tourName, /[^a-z0-9]/gi, "_")->String.toLowerCase
             await finalizeTeaser(format, "Teaser_" ++ style ++ "_" ++ safeName)
           } catch {
-          | _ => Recorder.stopRecording()
+          | err =>
+            Recorder.stopRecording()
+            let msg = switch JsExn.fromException(err) {
+            | Some(jsErr) => JsExn.message(jsErr)->Option.getOr("")
+            | None => ""
+            }
+            if msg != "AbortError" {
+              ()
+            }
           }
         }
       | Error(msg) =>

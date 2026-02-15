@@ -1,7 +1,78 @@
 use headless_chrome::{Browser, LaunchOptions};
+use serde::Serialize;
+use serde_json::Value;
+use std::env;
 use std::path::PathBuf;
 use std::process::Command;
 use std::time::Duration;
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct HeadlessControl {
+    project: Value,
+    backend_origin: String,
+    session_id: String,
+    auth_token: Option<String>,
+}
+
+const HEADLESS_CONTROL_SCRIPT: &str = r#"
+(function() {
+  const control = window.__VTB_HEADLESS_CONTROL__;
+  if (!control || !control.project) {
+    window.HEADLESS_ERROR = "Missing headless control payload";
+    return;
+  }
+  const project = control.project;
+  const scenes = Array.isArray(project.scenes) ? project.scenes : [];
+  const projectSessionId = project.sessionId || control.sessionId || "";
+  const backendOrigin = control.backendOrigin || "";
+  const authToken = control.authToken;
+  if (!backendOrigin) {
+    window.HEADLESS_ERROR = "Missing backend origin";
+    return;
+  }
+  if (!projectSessionId && scenes.length > 0) {
+    window.HEADLESS_ERROR = "Missing project/session id for resource hydration";
+    return;
+  }
+  const buildUrl = (scene) => {
+    if (typeof scene.file === "string" && scene.file.startsWith("http")) {
+      return scene.file;
+    }
+    if (!projectSessionId) {
+      throw new Error("Project/session id missing while building fallback URL");
+    }
+    return `${backendOrigin}/api/project/${encodeURIComponent(projectSessionId)}/file/${encodeURIComponent(scene.name)}`;
+  };
+  const fetchScene = async (scene) => {
+    const url = buildUrl(scene);
+    const headers = {};
+    if (authToken) {
+      headers.Authorization = "Bearer " + authToken;
+    }
+    const response = await fetch(url, { headers });
+    if (!response.ok) {
+      throw new Error(`Hydration fetch failed ${response.status} for ${scene.name}`);
+    }
+    const blob = await response.blob();
+    const file = new File([blob], scene.name, { type: "image/webp" });
+    scene.file = file;
+    scene.originalFile = file;
+    scene.tinyFile = file;
+  };
+  (async () => {
+    await Promise.all(scenes.map(fetchScene));
+    await window.store.loadProject(project);
+    window.HEADLESS_READY = true;
+  })().catch((err) => {
+    window.HEADLESS_ERROR = (err && err.message) || err.toString();
+  });
+})();
+"#;
+
+fn headless_backend_origin() -> String {
+    env::var("BACKEND_ORIGIN").unwrap_or_else(|_| "http://localhost:8080".to_string())
+}
 
 pub async fn transcode_video(input_str: String, output_str: String) -> Result<PathBuf, String> {
     let ffmpeg_cmd = get_ffmpeg_command()?;
@@ -50,7 +121,7 @@ pub async fn transcode_video(input_str: String, output_str: String) -> Result<Pa
 }
 
 pub fn generate_teaser_sync(
-    project_data: serde_json::Value,
+    project_data: Value,
     session_id: String,
     width: u32,
     height: u32,
@@ -89,62 +160,38 @@ pub fn generate_teaser_sync(
         drop(browser);
         return Err(format!("Nav timeout: {}", e));
     }
+    let session_id_clone = session_id.clone();
+    let project_session_id = project_data
+        .get("sessionId")
+        .and_then(|v| v.as_str())
+        .map(|s| s.to_string());
+    let fallback_session_id = project_session_id.unwrap_or_else(|| session_id_clone.clone());
 
-    let json_str = match serde_json::to_string(&project_data) {
-        Ok(s) => s,
-        Err(e) => {
-            drop(browser);
-            return Err(format!("Failed to serialize project data: {}", e));
-        }
+    let control = HeadlessControl {
+        project: project_data,
+        backend_origin: headless_backend_origin(),
+        session_id: fallback_session_id,
+        auth_token: env::var("HEADLESS_API_TOKEN").ok(),
     };
 
-    let script = format!(
-        r#"
-        (async function() {{
-            try {{
-                const data = {};
-                const sessionId = "{}";
-                console.log("Headless: Starting resource hydration for session " + sessionId);
-                if (!window.store) {{
-                    console.error("Store not found!");
-                    window.HEADLESS_ERROR = "Store not found";
-                    return;
-                }}
-                if (data.scenes && Array.isArray(data.scenes)) {{
-                    await Promise.all(data.scenes.map(async (scene) => {{
-                        try {{
-                            const url = `/api/session/${{sessionId}}/${{encodeURIComponent(scene.name)}}`;
-                            const resp = await fetch(url);
-                            if (!resp.ok) throw new Error("Fetch failed: " + resp.status);
-                            const blob = await resp.blob();
-                            scene.file = new File([blob], scene.name, {{ type: 'image/webp' }});
-                            scene.originalFile = scene.file;
-                            scene.tinyFile = scene.file;
-                        }} catch (e) {{
-                            console.error("Failed to hydrate scene: " + scene.name, e);
-                        }}
-                    }}));
-                }}
-                await Promise.resolve(window.store.loadProject(data));
-                console.log("Project loaded in headless mode");
-                setTimeout(() => {{ window.HEADLESS_READY = true; }}, 2000);
-            }} catch (e) {{
-                console.error("Headless initialization failed:", e);
-                window.HEADLESS_ERROR = e.toString();
-            }}
-        }})();
-    "#,
-        json_str, session_id
-    );
+    let control_json = serde_json::to_string(&control)
+        .map_err(|e| format!("Failed to serialize headless control payload: {}", e))?;
+    let assign_control = format!("window.__VTB_HEADLESS_CONTROL__ = {};", control_json);
 
-    if let Err(e) = tab.evaluate(&script, false) {
+    if let Err(e) = tab.evaluate(&assign_control, false) {
         drop(browser);
-        return Err(format!("Injection failed: {}", e));
+        return Err(format!("Failed to inject headless control payload: {}", e));
+    }
+
+    if let Err(e) = tab.evaluate(HEADLESS_CONTROL_SCRIPT, false) {
+        drop(browser);
+        return Err(format!("Failed to run headless hydration script: {}", e));
     }
 
     let start_wait = std::time::Instant::now();
     loop {
         if std::time::Instant::now() - start_wait > Duration::from_secs(60) {
+            tracing::error!(session_id=%session_id_clone, stage="hydration", "Timeout waiting for project load");
             drop(browser);
             return Err("Timeout waiting for project load".to_string());
         }
@@ -156,6 +203,7 @@ pub fn generate_teaser_sync(
         if let Ok(v) = tab.evaluate("window.HEADLESS_ERROR", false)
             && let Some(msg) = v.value.and_then(|x| x.as_str().map(|s| s.to_string()))
         {
+            tracing::error!(session_id=%session_id_clone, stage="hydration", error=%msg, "Headless client error");
             drop(browser);
             return Err(format!("Headless Client Error: {}", msg));
         }
@@ -192,6 +240,7 @@ pub fn generate_teaser_sync(
     let mut child = match child_res {
         Ok(c) => c,
         Err(e) => {
+            tracing::error!(session_id=%session_id_clone, stage="ffmpeg", error=%e, "Failed to spawn ffmpeg");
             drop(browser);
             return Err(format!("Failed to spawn ffmpeg: {}", e));
         }
@@ -253,7 +302,8 @@ pub fn generate_teaser_sync(
                     break;
                 }
             }
-            Err(_e) => {
+            Err(e) => {
+                tracing::error!(session_id=%session_id_clone, stage="frame_capture", error=%e, "Screenshot capture failed");
                 // If screenshot fails repeatedly, we should abort?
                 // Or maybe just break loop and try to finalize?
                 // Let's abort to be safe.
@@ -267,6 +317,7 @@ pub fn generate_teaser_sync(
     drop(stdin); // Close stdin to signal EOF to ffmpeg
 
     if screenshot_failed {
+        tracing::error!(session_id=%session_id_clone, stage="frame_capture", "Screenshot failed during generation");
         drop(guard); // Kills child
         drop(browser);
         return Err("Screenshot failed during generation".to_string());
@@ -289,6 +340,7 @@ pub fn generate_teaser_sync(
         match child.try_wait() {
             Ok(Some(status)) => {
                 if !status.success() {
+                    tracing::error!(session_id=%session_id_clone, stage="ffmpeg", code=?status.code(), "FFmpeg exited with error");
                     drop(browser);
                     return Err(format!(
                         "FFmpeg exited with error code: {:?}",
@@ -299,6 +351,7 @@ pub fn generate_teaser_sync(
             }
             Ok(None) => {
                 if start_wait.elapsed() > wait_timeout {
+                    tracing::error!(session_id=%session_id_clone, stage="ffmpeg", "Timeout waiting for FFmpeg to finish");
                     let _ = child.kill();
                     let _ = child.wait();
                     drop(browser);
@@ -307,6 +360,7 @@ pub fn generate_teaser_sync(
                 std::thread::sleep(Duration::from_millis(100));
             }
             Err(e) => {
+                tracing::error!(session_id=%session_id_clone, stage="ffmpeg", error=%e, "FFmpeg wait error");
                 let _ = child.kill();
                 let _ = child.wait();
                 drop(browser);
