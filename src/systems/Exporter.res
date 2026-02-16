@@ -78,20 +78,22 @@ let uploadAndProcessRaw: (
                 if (onProgress) onProgress(100, 100, "Download Ready");
                 resolve(xhr.response);
             } else {
+                const rejectWithStatus = (payload) => {
+                    const bodyText = String(payload ?? "");
+                    reject(new Error("HttpError: Status " + xhr.status + " - " + bodyText));
+                };
                 try {
                     if (xhr.responseType === "blob") {
                         const reader = new FileReader();
                         reader.onload = () => {
-                            // Reject with RAW TEXT so ReScript can parse it safely
-                            reject(new Error(reader.result));
+                            rejectWithStatus(reader.result);
                         };
                         reader.readAsText(xhr.response);
                     } else {
-                        // Reject with RAW TEXT
-                        reject(new Error(xhr.responseText));
+                        rejectWithStatus(xhr.responseText);
                     }
                 } catch (e) {
-                    reject(new Error("Backend returned status " + xhr.status));
+                    reject(new Error("HttpError: Status " + xhr.status + " - Backend returned status"));
                 }
             }
         };
@@ -108,6 +110,77 @@ let uploadAndProcessRaw: (
     });
   }
 `)
+
+let throwableMessageRaw: 'a => string = %raw(`
+  function(e) {
+    try {
+      if (e == null) return "";
+      if (typeof e === "string") return e;
+      if (e instanceof Error) return e.message || String(e);
+      if (typeof e.message === "string" && e.message.length > 0) return e.message;
+      if (typeof e === "object") {
+        try {
+          return JSON.stringify(e);
+        } catch (_) {
+          return String(e);
+        }
+      }
+      return String(e);
+    } catch (_) {
+      return "";
+    }
+  }
+`)
+
+let normalizeThrowableMessage = (exn: exn): string => {
+  let (msg, _) = Logger.getErrorDetails(exn)
+  if msg != "" && msg != "Unknown JS Error" && msg != "Unknown Error" {
+    msg
+  } else {
+    let fallback = throwableMessageRaw(exn)
+    if fallback != "" {
+      fallback
+    } else {
+      "Unexpected export error"
+    }
+  }
+}
+
+let isUnauthorizedHttpError = (msg: string): bool => {
+  String.includes(msg, "HttpError: Status 401")
+}
+
+let extractHttpErrorBody = (msg: string): string => {
+  let parts = String.split(msg, " - ")
+  if Belt.Array.length(parts) > 1 {
+    Belt.Array.get(parts, 1)->Option.getOr(msg)
+  } else {
+    msg
+  }
+}
+
+let fetchSceneUrlBlob = async (~url: string, ~authToken: option<string>): result<
+  Blob.t,
+  string,
+> => {
+  try {
+    let headers = Dict.make()
+    authToken->Option.forEach(t => Dict.set(headers, "Authorization", "Bearer " ++ t))
+    let response = await Fetch.fetch(url, Fetch.requestInit(~method="GET", ~headers, ()))
+    if Fetch.ok(response) {
+      let b = await Fetch.blob(response)
+      Ok(b)
+    } else {
+      let body = await Fetch.text(response)
+      Error("HttpError: Status " ++ Belt.Int.toString(Fetch.status(response)) ++ " - " ++ body)
+    }
+  } catch {
+  | exn => {
+      let msg = normalizeThrowableMessage(exn)
+      Error("Failed to fetch scene asset: " ++ msg)
+    }
+  }
+}
 
 let exportTour = async (
   scenes: array<scene>,
@@ -146,6 +219,12 @@ let exportTour = async (
   try {
     let formData = FormData.newFormData()
     let version = Version.version
+    let token = Dom.Storage2.localStorage->Dom.Storage2.getItem("auth_token")
+    let finalToken = switch token {
+    | Some(t) => Some(t)
+    | None if Constants.isDebugBuild() => Some("dev-token")
+    | None => None
+    }
 
     /* 1. Set Logo (prioritize custom uploaded logo) */
     currentPhase := "LOGO"
@@ -263,29 +342,87 @@ let exportTour = async (
       ~data=Some({"count": Belt.Array.length(scenes)}),
       (),
     )
-    Belt.Array.forEachWithIndex(scenes, (idx, s) => {
-      let file: Blob.t = switch s.originalFile {
-      | Some(f) => UiHelpers.fileToBlob(f)
-      | None => UiHelpers.fileToBlob(s.file)
+    let rec appendScenes = async (sceneList, idx) => {
+      switch sceneList {
+      | list{} => Ok()
+      | list{s, ...rest} => {
+          let sourceFile = switch s.originalFile {
+          | Some(f) => f
+          | None => s.file
+          }
+
+          let blobResult = switch sourceFile {
+          | Blob(b) => Ok(b)
+          | File(f) => Ok(UiHelpers.fileToBlob(File(f)))
+          | Url(url) =>
+            let initial = await fetchSceneUrlBlob(~url, ~authToken=finalToken)
+            switch initial {
+            | Ok(_) => initial
+            | Error(msg) =>
+              let usingDevToken = switch finalToken {
+              | Some(t) => t == "dev-token"
+              | None => false
+              }
+              if Constants.isDebugBuild() && !usingDevToken && isUnauthorizedHttpError(msg) {
+                await fetchSceneUrlBlob(~url, ~authToken=Some("dev-token"))
+              } else {
+                initial
+              }
+            }
+          }
+
+          switch blobResult {
+          | Ok(fileBlob) =>
+            FormData.appendWithFilename(
+              formData,
+              `scene_${Belt.Int.toString(idx)}`,
+              fileBlob,
+              s.name,
+            )
+            await appendScenes(rest, idx + 1)
+          | Error(msg) => Error("Scene packaging failed for '" ++ s.name ++ "': " ++ msg)
+          }
+        }
       }
-      FormData.appendWithFilename(formData, `scene_${Belt.Int.toString(idx)}`, file, s.name)
-    })
+    }
+    switch await appendScenes(Belt.List.fromArray(scenes), 0) {
+    | Ok() => ()
+    | Error(msg) => JsError.throwWithMessage(msg)
+    }
 
     /* 5. Send via XHR */
     currentPhase := "UPLOAD"
     Logger.info(~module_="Exporter", ~message="UPLOAD_START", ())
     let backendUrl = Constants.backendUrl
 
-    let token = Dom.Storage2.localStorage->Dom.Storage2.getItem("auth_token")
-    let finalToken = switch token {
-    | Some(t) => Some(t)
-    | None if Constants.isDebugBuild() => Some("dev-token")
-    | None => None
-    }
+    let requestUpload = token =>
+      uploadAndProcessRaw(formData, progress, backendUrl, ~signal, ~token)
 
-    let zipBlob = await RequestQueue.schedule(() =>
-      uploadAndProcessRaw(formData, progress, backendUrl, ~signal, ~token=finalToken)
-    )
+    let zipBlob = try {
+      await requestUpload(finalToken)
+    } catch {
+    | exn => {
+        let msg = normalizeThrowableMessage(exn)
+        let usingDevToken = switch finalToken {
+        | Some(t) => t == "dev-token"
+        | None => false
+        }
+        let shouldRetryWithDevToken =
+          Constants.isDebugBuild() && !usingDevToken && isUnauthorizedHttpError(msg)
+
+        if shouldRetryWithDevToken {
+          Logger.warn(
+            ~module_="Exporter",
+            ~message="EXPORT_RETRY_WITH_DEV_TOKEN",
+            ~data=Some({"reason": "401 Unauthorized", "hadAuthToken": token != None}),
+            (),
+          )
+          await requestUpload(Some("dev-token"))
+        } else {
+          JsError.throwWithMessage(msg)
+        }
+      }
+    }
 
     progress(100.0, 100.0, "Saving...")
     let filename = `Export_RMX_${safeName}_v${version}.zip`
@@ -305,26 +442,33 @@ let exportTour = async (
     Ok()
   } catch {
   | exn => {
-      let (msg, stack) = Logger.getErrorDetails(exn)
+      let (msgFromLogger, stack) = Logger.getErrorDetails(exn)
+      let msg = normalizeThrowableMessage(exn)
+      let normalizedStack = if stack != "" {
+        stack
+      } else {
+        msgFromLogger
+      }
 
       if String.includes(msg, "AbortError") {
         Logger.info(~module_="Exporter", ~message="EXPORT_CANCELLED", ())
         progress(0.0, 0.0, "Cancelled")
         Error("CANCELLED")
       } else {
-        let finalMsg = switch JsonCombinators.Json.parse(msg) {
+        let payload = extractHttpErrorBody(msg)
+        let finalMsg = switch JsonCombinators.Json.parse(payload) {
         | Ok(json) =>
           switch JsonCombinators.Json.decode(json, apiErrorDecoder) {
           | Ok(err) => err.details->Option.getOr(err.error)
-          | Error(_) => msg
+          | Error(_) => payload
           }
-        | Error(_) => msg
+        | Error(_) => payload
         }
 
         Logger.error(
           ~module_="Exporter",
           ~message="EXPORT_FAILED",
-          ~data={"error": finalMsg, "stack": stack, "phase": currentPhase.contents},
+          ~data={"error": finalMsg, "stack": normalizedStack, "phase": currentPhase.contents},
           (),
         )
         // ... dispatch notification ...

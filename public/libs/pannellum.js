@@ -1110,13 +1110,20 @@ window.pannellum = (function (E, g, p) {
           };
           var e = new XMLHttpRequest();
           e.onloadend = function () {
-            if (200 != e.status) {
+            var localFileRequest = 0 === e.status && "file:" === E.location.protocol;
+            var localFileSuccess = localFileRequest && !!this.response;
+            var requestSucceeded = 200 === e.status || localFileSuccess;
+            if (!requestSucceeded) {
+              if (localFileRequest) {
+                P.src = I(f);
+                return;
+              }
               var a = g.createElement("a");
               a.href = f;
               a.textContent = a.href;
               K(b.strings.fileAccessError.replace("%s", a.outerHTML));
             }
-            if (200 == e.status) Ba(this.response);
+            if (requestSucceeded) Ba(this.response);
             q.load.msg.innerHTML = "";
           };
           e.onprogress = function (a) {
