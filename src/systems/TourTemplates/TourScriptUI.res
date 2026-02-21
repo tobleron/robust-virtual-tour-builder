@@ -196,12 +196,35 @@ let script = `
         row.appendChild(labelEl);
         panel.appendChild(row);
       });
+
+      const homeRow = document.createElement("button");
+      homeRow.type = "button";
+      homeRow.className = "floor-tag-shortcut-row";
+      homeRow.setAttribute("aria-label", "Go home");
+      homeRow.addEventListener("click", () => navigateToFloorTagShortcut(firstSceneId));
+
+      const homeSpacer = document.createElement("span");
+      homeSpacer.className = "shortcut-indicator-spacer";
+
+      const homeIndex = document.createElement("span");
+      homeIndex.className = "floor-tag-shortcut-index";
+      homeIndex.textContent = "h";
+
+      const homeLabel = document.createElement("span");
+      homeLabel.className = "floor-tag-shortcut-label";
+      homeLabel.textContent = "home";
+
+      homeRow.appendChild(homeSpacer);
+      homeRow.appendChild(homeIndex);
+      homeRow.appendChild(homeLabel);
+      panel.appendChild(homeRow);
+
       const hasMore = total > FLOOR_TAG_SHORTCUT_PAGE_SIZE;
       if (hasMore) {
         const moreRow = document.createElement("button");
         moreRow.type = "button";
         moreRow.className = "floor-tag-shortcut-row";
-        moreRow.setAttribute("aria-label", "More shortcuts. Press H to go home.");
+        moreRow.setAttribute("aria-label", "More shortcuts");
         moreRow.addEventListener("click", () => cycleExportFloorTagShortcutPage());
 
         const spacer = document.createElement("span");
@@ -213,7 +236,7 @@ let script = `
 
         const moreLabel = document.createElement("span");
         moreLabel.className = "floor-tag-shortcut-label";
-        moreLabel.textContent = "more \u00A0|\u00A0 h home";
+        moreLabel.textContent = "more";
 
         moreRow.appendChild(spacer);
         moreRow.appendChild(moreIndex);
