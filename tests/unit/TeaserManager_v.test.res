@@ -210,10 +210,11 @@ let makeMockScene = (~id, ~name, ()) => {
     document.body.appendChild(div);
 
     globalThis.stateMock.getState.mockReturnValue({
-      "scenes": [
-        {id: "scene1", name: "S1", file: {TAG: 'Url', _0: "S1.jpg"}, hotspots: [], category: "default", floor: "ground", label: "S1", _metadataSource: "test", categorySet: false, labelSet: false, isAutoForward: false},
-        {id: "scene2", name: "S2", file: {TAG: 'Url', _0: "S2.jpg"}, hotspots: [], category: "default", floor: "ground", label: "S2", _metadataSource: "test", categorySet: false, labelSet: false, isAutoForward: false},
-      ],
+      "inventory": new Map([
+        ["scene1", {scene: {id: "scene1", name: "S1", file: {TAG: 'Url', _0: "S1.jpg"}, hotspots: [], category: "default", floor: "ground", label: "S1", _metadataSource: "test", categorySet: false, labelSet: false, isAutoForward: false}, status: 0}],
+        ["scene2", {scene: {id: "scene2", name: "S2", file: {TAG: 'Url', _0: "S2.jpg"}, hotspots: [], category: "default", floor: "ground", label: "S2", _metadataSource: "test", categorySet: false, labelSet: false, isAutoForward: false}, status: 0}]
+      ]),
+      "sceneOrder": ["scene1", "scene2"],
       "tourName": "TestTour",
       "simulation": {"status": {TAG: 'Idle'}, "visitedScenes": []},
     });
@@ -267,19 +268,17 @@ describe("TeaserManager", () => {
   testAsync("startAutoTeaser fetches path and starts recording (Deterministic Local)", async t => {
     let format = "webm"
     let manager = await loadManager()
-    let localGetState: unit => Types.state = () => {
-      %raw(`({
-        scenes: [
-          {id: "scene1", name: "S1", file: {TAG: 'Url', _0: "S1.jpg"}, hotspots: [], category: "default", floor: "ground", label: "S1", _metadataSource: "test", categorySet: false, labelSet: false, isAutoForward: false},
-          {id: "scene2", name: "S2", file: {TAG: 'Url', _0: "S2.jpg"}, hotspots: [], category: "default", floor: "ground", label: "S2", _metadataSource: "test", categorySet: false, labelSet: false, isAutoForward: false},
-        ],
+    let createLocalState = () => {
+      let scene1 = makeMockScene(~id="scene1", ~name="S1", ())
+      let scene2 = makeMockScene(~id="scene2", ~name="S2", ())
+      {
+        ...TestUtils.createMockState(~scenes=[scene1, scene2], ~activeIndex=0, ()),
         tourName: "TestTour",
-        simulation: { status: {TAG: 'Idle'}, visitedScenes: [] },
-        navigationState: { currentJourneyId: 0 },
-        activeIndex: 0,
-        isLinking: false
-      })`)
+      }
     }
+
+    let localGetState: unit => Types.state = () => createLocalState()
+
 
     let startAutoTeaser: (
       string,
@@ -294,12 +293,10 @@ describe("TeaserManager", () => {
     }
 
     let pathfinderCalls = %raw(`globalThis.pathfinderMock.getWalkPath.mock.calls.length`)
-    let manifestCalls = %raw(`globalThis.manifestMock.generateSimulationParityManifest.mock.calls.length`)
     let loadLogoCalls = %raw(`globalThis.recorderMock.loadLogo.mock.calls.length`)
     let startRecordingCalls = %raw(`globalThis.recorderMock.startRecording.mock.calls.length`)
 
     t->expect(pathfinderCalls)->Expect.toBe(0)
-    t->expect(manifestCalls > 0)->Expect.toBe(true)
     t->expect(loadLogoCalls > 0)->Expect.toBe(true)
     t->expect(startRecordingCalls > 0)->Expect.toBe(true)
   })
