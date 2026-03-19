@@ -50,6 +50,62 @@ loc: {int}
 ---
 ```
 
+### Split/Merge Calibration (March 2026)
+
+**Current Configuration:**
+- `soft_floor_loc = 300` (conservative default for AI-agent editing)
+- `hard_ceiling_loc = 800` (absolute maximum)
+- `merge_score_threshold = 1.2` (appropriately conservative)
+- `drag_target = 1.8` (target threshold)
+
+**Current State:**
+- Surgical candidates: 31 files
+- Total recommended splits: 74 files
+- Merge candidates: 1 file
+
+**Known Issue:** Split detection is primarily LOC-driven, not complexity-aware. The `drag_target` metric is used for task wording but NOT for deciding whether a file becomes a surgical task.
+
+**Recommended Optimization Plan:**
+
+#### Phase 1: Add Drag-Based Secondary Trigger (Apply Now)
+Add a second surgical trigger in addition to LOC-based detection:
+
+```rust
+// Keep existing LOC-based trigger
+// Add second trigger:
+if drag > drag_target && metrics.loc >= 250 {
+    // emit surgical task
+}
+```
+
+**Why:** Makes split detection genuinely size-and-complexity-aware, preserves signal for hard medium-sized files.
+
+#### Phase 2: Re-evaluate Floor (After Drag Gate Exists)
+- Test `soft_floor_loc = 325`
+- Then test `soft_floor_loc = 350`
+
+**Expected Result:** Low-drag orchestrators become less aggressively split; high-drag files remain flagged.
+
+#### Phase 3: Optional Role-Aware Refinement
+- Role-specific soft floors
+- Role-specific drag triggers
+- Separate orchestration exception lane for shallow files
+
+**Do NOT Apply Yet:**
+- Do not raise `soft_floor_loc` to 350 before drag trigger exists (would hide legitimate high-drag files)
+- Do not loosen merge policy (currently appropriately conservative)
+
+**Context-Window Reality for AI-Agent Editing:**
+
+| LOC | Approximate Tokens | Agent Editing Risk |
+|---|---|---|
+| 250 | 2500-3500 | Safe but increases file hopping |
+| 300 | 3000-4200 | Cautious default (current floor) |
+| 350 | 3500-4900 | Safe for low-drag orchestrators |
+| 400+ | 4000-5600+ | Risky unless file is shallow/stable |
+
+**True Cost:** Agent often needs dependency files, consumer/caller files, tests, and task context simultaneously.
+
 ### Planned Optimizations (Action Plan)
 - **Tool Integration**: Implementing a REST API for the analyzer to enable real-time analysis IDE plugins.
 - **Calibration Tool**: Automated tuning of weights (`nesting_weight`, `state_weight`) per AI model.
