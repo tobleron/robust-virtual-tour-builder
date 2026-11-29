@@ -1,0 +1,31 @@
+name: Bug report
+description: Something in the builder or portal does not work as expected
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: "1. Upload an Insta360 equirectangular image\n2. ..."
+  - type: input
+    id: version
+    attributes:
+      label: App version
+      description: Shown in the README metadata or the app footer, for example 5.3.11
+  - type: input
+    id: env
+    attributes:
+      label: OS and browser
+      placeholder: macOS 14, Chrome 130
+  - type: input
+    id: camera
+    attributes:
+      label: Camera and export format
+      placeholder: Insta360 X4, stitched JPG
