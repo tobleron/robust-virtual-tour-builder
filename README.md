@@ -20,6 +20,7 @@ The stable adopter path is the `main` branch.
 Quick links:
 - [Try it](#try-it)
 - [How to use it](#how-to-use-it)
+- [Insta360 quick start](#insta360-quick-start)
 - [Stable setup](#stable-setup)
 - [Donations & maintenance](#donations--maintenance)
 - [Developer guide](#development--contribution-guide)
@@ -90,6 +91,22 @@ The simplest path is:
 3. Upload panoramic scenes, organize floors/scenes, and add navigation hotspots.
 4. Export a self-contained tour package or publish later through the portal workflow.
 5. Optionally generate promotional teaser/video output from the same project.
+
+## Insta360 Quick Start
+
+Got an Insta360 camera (X3, X4, ONE X2, ONE RS 1-inch 360 and similar)? Here is the path from camera to client-ready tour:
+
+1. **Shoot** each room or viewpoint in 360 photo mode. Keep the camera at a steady height, usually eye level or slightly above.
+2. **Export** each photo as a stitched **equirectangular JPG** (a flat 2:1 panorama) from the Insta360 app or Insta360 Studio. Raw dual-fisheye `.insp` files need to be exported first.
+3. **Set up the builder** with the [Stable Setup](#stable-setup) steps below.
+4. **Upload** the JPG files as scenes. The builder accepts JPG, PNG and WebP.
+5. **Link scenes** with hotspots, group them by floor, and add labels.
+6. **Export** a self-contained tour package, or publish it to the portal and share the link with your client.
+
+Tips:
+- Use the highest quality export your camera offers. The builder optimizes images for the web on upload.
+- Name files in walking order (`01-entrance.jpg`, `02-living-room.jpg`) so scenes stay organized.
+- Something not working with your camera's files? [Open an issue](https://github.com/tobleron/robust-virtual-tour-builder/issues/new/choose) with your camera model and export settings.
 
 ## Stable Setup
 
