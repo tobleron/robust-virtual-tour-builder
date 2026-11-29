@@ -73,3 +73,6 @@ backend/.env.local-builder
 
 # Security
 .env
+
+# Portal build output
+dist-portal/
