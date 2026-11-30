@@ -18,6 +18,16 @@ let getExtension = (name: string): string => {
   }
 }
 
+// A stitched 360 panorama (for example an Insta360 export) is equirectangular: width is twice the height.
+// `tolerance` is the allowed relative deviation from 2:1 (0.05 = 5 percent).
+let isEquirectangularRatio = (~width: int, ~height: int, ~tolerance: float=0.05): bool =>
+  if width <= 0 || height <= 0 {
+    false
+  } else {
+    let ratio = Int.toFloat(width) /. Int.toFloat(height)
+    Math.abs(ratio -. 2.0) /. 2.0 <= tolerance
+  }
+
 let isSupportedImageType = (~mime: string, ~ext: string): bool => {
   let normalizedMime = String.toLowerCase(mime)
   if normalizedMime == "" {

@@ -48,4 +48,16 @@ describe("ImageValidator", () => {
     let result = ImageValidator.validateFiles([f1], _ => ())
     t->expect(Array.length(result))->Expect.toBe(1)
   })
+
+  test("isEquirectangularRatio accepts 2:1 panoramas", t => {
+    t->expect(ImageValidator.isEquirectangularRatio(~width=5760, ~height=2880))->Expect.toBe(true)
+    t->expect(ImageValidator.isEquirectangularRatio(~width=6080, ~height=3040))->Expect.toBe(true)
+  })
+
+  test("isEquirectangularRatio rejects non-panoramas and bad sizes", t => {
+    t->expect(ImageValidator.isEquirectangularRatio(~width=4000, ~height=3000))->Expect.toBe(false)
+    t->expect(ImageValidator.isEquirectangularRatio(~width=1080, ~height=1920))->Expect.toBe(false)
+    t->expect(ImageValidator.isEquirectangularRatio(~width=0, ~height=100))->Expect.toBe(false)
+    t->expect(ImageValidator.isEquirectangularRatio(~width=100, ~height=0))->Expect.toBe(false)
+  })
 })
