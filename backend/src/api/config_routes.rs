@@ -4,7 +4,7 @@ use crate::middleware::rate_limiter::{RateLimitResponseTransformer, RateLimiters
 use actix_governor::Governor;
 use actix_web::web;
 
-use super::{auth, portal, utils};
+use super::{auth, utils};
 #[cfg(feature = "builder-runtime")]
 use super::{geocoding, media, telemetry};
 
@@ -203,120 +203,6 @@ pub(super) fn configure_api(cfg: &mut web::ServiceConfig, limiters: &RateLimiter
                     ),
             )
             .service(
-                web::scope("/portal")
-                    .service(
-                        web::scope("/admin")
-                            .wrap(auth_middleware::AuthMiddleware)
-                            .wrap(RateLimitResponseTransformer::new("admin"))
-                            .wrap(Governor::new(&limiters.admin))
-                            .route("/settings", web::get().to(portal::admin_get_settings))
-                            .route("/settings", web::patch().to(portal::admin_update_settings))
-                            .route("/customers", web::get().to(portal::admin_list_customers))
-                            .route("/customers", web::post().to(portal::admin_create_customer))
-                            .route(
-                                "/customers/{customer_id}",
-                                web::patch().to(portal::admin_update_customer),
-                            )
-                            .route(
-                                "/customers/{customer_id}/access-links/regenerate",
-                                web::post().to(portal::admin_regenerate_access_link),
-                            )
-                            .route(
-                                "/customers/{customer_id}/access-links/revoke",
-                                web::post().to(portal::admin_revoke_access_links),
-                            )
-                            .route(
-                                "/customers/{customer_id}/access-links",
-                                web::delete().to(portal::admin_delete_access_links),
-                            )
-                            .route(
-                                "/customers/{customer_id}",
-                                web::delete().to(portal::admin_delete_customer),
-                            )
-                            .route(
-                                "/customers/{customer_id}/assignments",
-                                web::post().to(portal::admin_assign_customer_tour),
-                            )
-                            .route(
-                                "/customers/{customer_id}/assignments/{tour_id}",
-                                web::delete().to(portal::admin_unassign_customer_tour),
-                            )
-                            .route(
-                                "/customers/{customer_id}/tours",
-                                web::get().to(portal::admin_get_customer_tours),
-                            )
-                            .route(
-                                "/customers/{customer_id}/tours/{tour_id}/link",
-                                web::post().to(portal::admin_create_customer_tour_link),
-                            )
-                            .route(
-                                "/assignments/bulk",
-                                web::post().to(portal::admin_bulk_assign_tours),
-                            )
-                            .route(
-                                "/assignments/{assignment_id}",
-                                web::get().to(portal::admin_get_assignment),
-                            )
-                            .route(
-                                "/assignments/{assignment_id}/revoke",
-                                web::post().to(portal::admin_revoke_assignment_link),
-                            )
-                            .route(
-                                "/assignments/{assignment_id}/expiry",
-                                web::post().to(portal::admin_update_assignment_expiry),
-                            )
-                            .route(
-                                "/assignments/{assignment_id}/reactivate",
-                                web::post().to(portal::admin_reactivate_assignment_link),
-                            )
-                            .route(
-                                "/tours/{tour_id}/recipients",
-                                web::get().to(portal::admin_get_tour_recipients),
-                            )
-                            .route("/tours", web::get().to(portal::admin_list_library_tours))
-                            .route(
-                                "/tours/upload",
-                                web::post().to(portal::admin_upload_library_tour),
-                            )
-                            .route(
-                                "/tours/{tour_id}/status",
-                                web::post().to(portal::admin_update_library_tour_status),
-                            )
-                            .route(
-                                "/tours/{tour_id}",
-                                web::delete().to(portal::admin_delete_library_tour),
-                            ),
-                    )
-                    .route(
-                        "/customers/{slug}/public",
-                        web::get()
-                            .to(portal::customer_public)
-                            .wrap(RateLimitResponseTransformer::new("read"))
-                            .wrap(Governor::new(&limiters.read)),
-                    )
-                    .route(
-                        "/customers/{slug}/session",
-                        web::get()
-                            .to(portal::customer_session)
-                            .wrap(RateLimitResponseTransformer::new("read"))
-                            .wrap(Governor::new(&limiters.read)),
-                    )
-                    .route(
-                        "/customers/{slug}/signout",
-                        web::post()
-                            .to(portal::customer_sign_out)
-                            .wrap(RateLimitResponseTransformer::new("write"))
-                            .wrap(Governor::new(&limiters.write)),
-                    )
-                    .route(
-                        "/customers/{slug}/tours",
-                        web::get()
-                            .to(portal::customer_tours)
-                            .wrap(RateLimitResponseTransformer::new("read"))
-                            .wrap(Governor::new(&limiters.read)),
-                    ),
-            )
-            .service(
                 web::scope("/project")
                     .wrap(auth_middleware::AuthMiddleware)
                     .configure(|cfg| {
@@ -338,36 +224,8 @@ pub(super) fn configure_api(cfg: &mut web::ServiceConfig, limiters: &RateLimiter
                     .wrap(Governor::new(&limiters.health)),
             ),
     );
-
-    cfg.route(
-        "/portal-assets/{slug}/{tour_slug}/{tail:.*}",
-        web::get().to(portal::customer_tour_asset),
-    );
-    cfg.route(
-        "/u/{slug}/tour/{tour_slug}",
-        web::get().to(portal::customer_tour_launch),
-    );
-    cfg.route(
-        "/u/{slug}/{token}",
-        web::get().to(portal::user_access_redirect),
-    );
-    cfg.route(
-        "/u/{slug}/{token}/tour/{tour_slug}",
-        web::get().to(portal::user_tour_access_redirect),
-    );
-    cfg.route(
-        "/access/{token}/tour/{tour_slug}",
-        web::get().to(portal::access_tour_redirect),
-    );
-    cfg.route(
-        "/access/{token}",
-        web::get().to(portal::access_link_redirect),
-    );
 }
 
 #[cfg(not(feature = "builder-runtime"))]
 pub(super) fn configure_api(_cfg: &mut web::ServiceConfig, _limiters: &RateLimiters) {}
 
-pub(super) fn configure_portal_api(cfg: &mut web::ServiceConfig, limiters: &RateLimiters) {
-    super::config_routes_portal::configure_portal_api(cfg, limiters);
-}

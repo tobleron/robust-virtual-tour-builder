@@ -30,40 +30,8 @@ use services::project::ChunkedProjectImportManager;
 use services::shutdown::{ShutdownManager, perform_shutdown_cleanup};
 use services::upload_quota::{QuotaConfig, UploadQuotaManager};
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum AppSurface {
-    Builder,
-    Portal,
-}
-
-impl AppSurface {
-    fn from_env() -> Self {
-        match std::env::var("APP_SURFACE")
-            .unwrap_or_default()
-            .trim()
-            .to_ascii_lowercase()
-            .as_str()
-        {
-            "portal" => Self::Portal,
-            "builder" => Self::Builder,
-            _ => Self::Builder,
-        }
-    }
-
-    fn builder_dist_root() -> PathBuf {
-        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../dist")
-    }
-
-    fn portal_dist_root() -> PathBuf {
-        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../dist-portal")
-    }
-
-    fn dist_root(self) -> PathBuf {
-        match self {
-            Self::Builder => Self::builder_dist_root(),
-            Self::Portal => Self::portal_dist_root(),
-        }
-    }
+fn dist_root() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../dist")
 }
 
 #[cfg(unix)]
@@ -154,8 +122,6 @@ async fn main() -> io::Result<()> {
     // Load environment variables from .env file
     let _ = dotenvy::dotenv();
 
-    let app_surface = AppSurface::from_env();
-
     // Initialize Logging
     let _guards = startup::init_logging();
 
@@ -176,12 +142,6 @@ async fn main() -> io::Result<()> {
         io::Error::new(
             io::ErrorKind::Other,
             format!("Failed to init storage: {}", e),
-        )
-    })?;
-    services::portal::init_storage().map_err(|e| {
-        io::Error::new(
-            io::ErrorKind::Other,
-            format!("Failed to init portal storage: {}", e),
         )
     })?;
 
@@ -255,7 +215,6 @@ async fn main() -> io::Result<()> {
         } else {
             "development"
         },
-        app_surface = ?app_surface,
         "Rate limiters configured"
     );
 
@@ -265,10 +224,9 @@ async fn main() -> io::Result<()> {
     let project_import_uploads_for_app = project_import_uploads.clone();
     let project_export_uploads_for_app = project_export_uploads.clone();
     let worker_count = startup::server_worker_count();
-    let dist_root = app_surface.dist_root();
+    let dist_root = dist_root();
 
     let server = HttpServer::new(move || {
-        let app_surface = app_surface;
         let dist_root = dist_root.clone();
         App::new()
             .app_data(web::PayloadConfig::new(quota_config.max_payload_size))
@@ -314,10 +272,7 @@ async fn main() -> io::Result<()> {
                     ))
                     .wrap(actix_governor::Governor::new(&rate_limiters.health)),
             )
-            .configure(|cfg| match app_surface {
-                AppSurface::Builder => api::config(cfg, &rate_limiters),
-                AppSurface::Portal => api::config_portal(cfg, &rate_limiters),
-            })
+            .configure(|cfg| api::config(cfg, &rate_limiters))
             .configure({
                 let static_root = dist_root.clone();
                 move |cfg: &mut web::ServiceConfig| {
@@ -331,18 +286,14 @@ async fn main() -> io::Result<()> {
                     }
                 }
             })
-            .configure(move |cfg: &mut web::ServiceConfig| match app_surface {
-                AppSurface::Builder => {
-                    cfg.service(fs::Files::new("/sounds", "../public/sounds"));
-                    cfg.service(fs::Files::new("/libs", "../public/libs"));
-                    cfg.service(fs::Files::new("/workers", "../public/workers"));
-                    cfg.route(
-                        "/service-worker.js",
-                        web::get()
-                            .to(|| async { fs::NamedFile::open("../dist/service-worker.js") }),
-                    );
-                }
-                AppSurface::Portal => {}
+            .configure(|cfg: &mut web::ServiceConfig| {
+                cfg.service(fs::Files::new("/sounds", "../public/sounds"));
+                cfg.service(fs::Files::new("/libs", "../public/libs"));
+                cfg.service(fs::Files::new("/workers", "../public/workers"));
+                cfg.route(
+                    "/service-worker.js",
+                    web::get().to(|| async { fs::NamedFile::open("../dist/service-worker.js") }),
+                );
             })
             .route(
                 "/manifest.json",

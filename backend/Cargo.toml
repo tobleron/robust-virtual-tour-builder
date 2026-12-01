@@ -8,7 +8,6 @@ build = "build.rs"
 [features]
 default = ["builder-runtime", "video-export"]
 builder-runtime = []
-portal-runtime = []
 video-export = ["dep:headless_chrome"]
 
 [dependencies]
@@ -62,11 +61,6 @@ sentry = { version = "0.46.1", features = ["backtrace", "contexts", "panic", "tr
 sentry-tracing = "0.46.1"
 percent-encoding = "2.3.2"
 minify-html = "0.18.1"
-
-[[bin]]
-name = "portal"
-path = "src/bin/portal.rs"
-required-features = ["portal-runtime"]
 
 # PERFORMANCE: Release build optimizations
 [profile.release]
