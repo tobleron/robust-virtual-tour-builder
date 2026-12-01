@@ -53,24 +53,20 @@ This document is a collection of operational runbooks, performance budgets, and 
 2. **Sophisticated Robustness Patterns**: Circuit Breaker, Retry with Backoff, Optimistic Updates, Rate Limiting, Interaction Queues, OperationLifecycle tracking
 3. **Self-Governing Dev System**: `_dev-system` analyzer automatically enforces complexity constraints and limits architectural drift
 4. **Clean Architecture**: Unidirectional data flow, modular decomposition, and local-first IndexedDB persistence
-5. **Portal System**: Multi-tenant customer gallery with admin dashboard, access codes, and branded tour viewing
-6. **Structured Concurrency**: NavigationSupervisor with AbortSignal for cancellation and race condition prevention
-7. **Advanced Visualization**: Interactive graph-based Visual Pipeline with floor grouping and edge paths
+5. **Structured Concurrency**: NavigationSupervisor with AbortSignal for cancellation and race condition prevention
+6. **Advanced Visualization**: Interactive graph-based Visual Pipeline with floor grouping and edge paths
 
 ### Identified Risks
 
 1. **IndexedDB Quota**: Missing quota monitoring causing silent data loss risk for large projects (>500 scenes)
-2. **E2E Coverage**: Expand Portal system coverage (admin dashboard, customer gallery, access code flows)
-3. **Performance Monitoring**: No real-time performance telemetry in production
-4. **Backup Strategy**: No automated backup system for user projects stored in IndexedDB
-5. **Mobile Testing**: Limited mobile device testing for Portal customer gallery
+2. **Performance Monitoring**: No real-time performance telemetry in production
+3. **Backup Strategy**: No automated backup system for user projects stored in IndexedDB
 
 ### Recommended Actions
 
 | Priority | Action | Owner | Timeline |
 |---|---|---|---|
 | High | Add IndexedDB quota monitoring | Backend | Q2 2026 |
-| High | Implement Portal E2E test suite | QA | Q2 2026 |
 | Medium | Integrate production performance monitoring | Platform | Q3 2026 |
 | Medium | Implement automated project backups | Backend | Q3 2026 |
 | Low | Expand mobile device testing matrix | QA | Q4 2026 |

@@ -70,7 +70,7 @@ Use `_dev-system/README.md` as the reference; this developer guide summarizes on
 
 ## Stability Notes
 - `main` carries the production-ready, local-first builder runtime with guards against dev-only shortcuts.
-- The portal and builder share release guard scripts accessible under `scripts/guard-main-release.sh`.
+- Release guard scripts are accessible under `scripts/guard-main-release.sh`.
 - Keep new commits tidy: do not commit generated files like `dist/`, `backend/target/`, or `cache/geocoding.json` unless explicitly requested.
 
 ## Additional Resources

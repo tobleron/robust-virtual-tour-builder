@@ -27,18 +27,12 @@ Quick links:
 
 ## What This App Is
 
-The product has two practical surfaces:
-
-| Surface | Purpose | Typical Host |
-|---|---|---|
-| **Builder** | Author scenes, hotspots, floors, labels, exports, and project state | Local machine by default |
-| **Portal** | Deliver published tours, customer access, and broker-facing sharing workflows | VPS / hosted environment |
+The builder is where you author scenes, hotspots, floors, labels, exports, and project state. It runs on your local machine by default.
 
 In plain terms, you can use it to:
 - build interactive real estate virtual tours from 360 photos
 - organize scenes, floors, hotspots, labels, and navigation
 - export self-contained tour packages
-- publish tours later to a customer-facing portal
 - generate teaser/video content from the same project
 
 ## Who This Is For
@@ -89,7 +83,7 @@ The simplest path is:
 1. Install and start the local builder from the `main` branch.
 2. Complete the first-time owner setup in the browser.
 3. Upload panoramic scenes, organize floors/scenes, and add navigation hotspots.
-4. Export a self-contained tour package or publish later through the portal workflow.
+4. Export a self-contained tour package and host the files wherever you like.
 5. Optionally generate promotional teaser/video output from the same project.
 
 ## Insta360 Quick Start
@@ -101,7 +95,7 @@ Got an Insta360 camera (X3, X4, ONE X2, ONE RS 1-inch 360 and similar)? Here is 
 3. **Set up the builder** with the [Stable Setup](#stable-setup) steps below.
 4. **Upload** the JPG files as scenes. The builder accepts JPG, PNG and WebP.
 5. **Link scenes** with hotspots, group them by floor, and add labels.
-6. **Export** a self-contained tour package, or publish it to the portal and share the link with your client.
+6. **Export** a self-contained tour package, and share it with your client.
 
 Tips:
 - Use the highest quality export your camera offers. The builder optimizes images for the web on upload.
@@ -214,7 +208,6 @@ Preferred channels:
 - **Local-first editing:** keep working project state on your machine by default
 - **Single-server stable runtime:** the stable builder path serves UI and API from one origin
 - **Structured authoring model:** scenes, floors, hotspots, traversal, and publishing are all part of one workflow
-- **Portal-ready delivery:** published tours can feed a hosted customer-facing delivery surface
 - **Typed architecture:** ReScript frontend and Rust backend reduce whole classes of runtime mistakes
 
 ## What The App Does
@@ -224,11 +217,6 @@ Preferred channels:
 - manage scenes, floors, labels, hotspots, traversal, and tagging
 - export self-contained tours
 - support teaser/video workflows and publish-ready packaging
-
-### Portal
-- host published tours for customer-facing delivery
-- manage portal admin workflows for tours, recipients, and assignments
-- serve customer/gallery surfaces for delivered tours
 
 ### Reliability Layer
 - track long-running operations through a unified lifecycle
@@ -249,9 +237,7 @@ Direct the virtual tour with hotspots and traversal
         ↓
 Export tour ZIP package
         ↓
-Upload published tour later to the portal
-        ↓
-Deliver web-based tour to customers
+Share the exported tour with customers
 ```
 
 Optional parallel output:
@@ -269,7 +255,7 @@ Generate promotional WebM content
 - **Scene authoring:** floor-aware scene organization, hotspot editing, linking, labeling, and traversal logic
 - **Viewer runtime:** dual-viewer transition architecture, hotspot overlays, navigation feedback, and simulation support
 - **Project IO:** local persistence, dashboard reopen flows, package import/export, and resumable upload pathways
-- **Publishing:** portal library workflows, customer delivery, and export packaging
+- **Publishing:** export packaging for customer delivery
 - **Media tooling:** image processing, EXIF analysis, thumbnails, geocoding support, FFmpeg-backed teaser/video paths
 - **Ops/security:** auth flows, rate limiting, session handling, release guards, and health endpoints
 
@@ -277,9 +263,8 @@ Generate promotional WebM content
 
 For most adopters, the practical setup is:
 - run the **builder locally**
-- host the **portal remotely**
 - keep editable project state local
-- use publishing/export to move finished tours into hosted delivery
+- export finished tours and host them wherever you like
 
 The repo also supports VPS-oriented builder hosting through runtime config, but the local-first builder remains the default recommendation.
 
@@ -295,7 +280,7 @@ Core patterns:
 - FSM-driven navigation and application lifecycle
 - dual-viewer scene transition system
 - local-first persistence and recovery layers
-- service-oriented Rust backend with portal, project, media, and auth boundaries
+- service-oriented Rust backend with project, media, and auth boundaries
 
 Key references:
 - [MAP.md](MAP.md)
