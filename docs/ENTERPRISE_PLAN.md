@@ -1,0 +1,30 @@
+# One-week plan: enterprise-grade readiness
+
+Started: December 1, 2026. Owner: repo maintainer. Work is done as small PRs into `main`, merged only after local tests and green CI.
+
+"Enterprise grade" here means a company can adopt, audit and operate the builder with confidence. It does not mean new features. The goals are measurable, and each day ends with a short result in this file's log.
+
+## Ground rules
+- Builder behavior stays unchanged unless a bug is fixed, and every fix gets a test.
+- No license or donation-address changes without the owner's decision.
+- Nothing is claimed that has not been verified (tests, CI, or a command run).
+
+## Day-by-day goals
+
+| Day | Date | Theme | Goals | Done when |
+|---|---|---|---|---|
+| 1 | Dec 2 | Security baseline | Add SECURITY.md (reporting path, supported versions). Add CI dependency audits (`npm audit`, `cargo audit`) as non-blocking reports. Review auth, session, rate-limit and upload-size defaults against docs/security. | SECURITY.md merged. Audit results listed with a triage of real issues. |
+| 2 | Dec 3 | Upload and processing | Audit upload, image processing and error paths (UploadProcessor, backend media routes). Fix bugs found with tests. Check limits and bad-input handling (corrupt, huge, wrong-format files). | Each fix has a failing-then-passing test. Bad input never crashes the server. |
+| 3 | Dec 4 | Project save and load | Audit project save/load, import/export, JSON parsing and schema versioning. Add a project-file version check with a clear error for unknown versions. Round-trip tests. | Round-trip test passes. Old project files still load. |
+| 4 | Dec 5 | Quality gates in CI | Add lint/format checks (rustfmt, clippy, ReScript warnings) as CI steps, fixing the existing findings in small PRs. Add a coverage report. Branch protection recommendation written for the owner. | CI shows format, lint and tests. No new warnings allowed. |
+| 5 | Dec 6 | Operations | Health and readiness endpoint check. Structured logging review (no secrets, no file paths of users). Backup and restore procedure for the SQLite database. Docker image review (non-root user, pinned versions, healthcheck). | docs/operations has a backup/restore and upgrade guide. Docker image builds in CI. |
+| 6 | Dec 7 | Documentation and onboarding | CONTRIBUTING.md, PR template, architecture overview refresh, fresh-clone install test on a clean machine, troubleshooting guide. Release process and versioning notes in CHANGELOG. | A new contributor can install, test and open a PR from the docs alone. |
+| 7 | Dec 8 | Release and review | Tag a release candidate with release notes. Re-run all audits. Write a readiness report: what is done, what is not, and known risks. List open decisions for the owner. | Release candidate tagged. Readiness report committed. |
+
+## Decisions the owner may need to make
+- Turning on branch protection (required CI check on `main`) in GitHub settings. Only the owner can change repository settings.
+- Where security reports should go (an email or GitHub private advisories). Needed for SECURITY.md on day 1.
+- License questions raised by companies (LICENSE_COMMERCIAL) are not touched by this plan.
+
+## Daily log
+- Dec 1: Portal removed from the repo (#228 to #230). CI now also checks the builder-only build (#226). This plan added.
