@@ -17,6 +17,8 @@ let sortDefaultForwardRefs = (refs: array<forwardRef>): array<forwardRef> =>
     }
   })
 
+// Intentionally a no-op: numbering is derived from the tour walk, not from stored
+// per-hotspot overrides (hotspot.sequenceOrder is a legacy field and is ignored).
 let applyManualOverrides = (baseOrdered: array<forwardRef>): array<forwardRef> => baseOrdered
 
 let isValidForwardOrder = (~ordered: array<forwardRef>): bool => {

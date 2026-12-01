@@ -154,6 +154,8 @@ type hotspot = {
   transition: option<string>,
   duration: option<int>,
   isAutoForward: option<bool>,
+  // Legacy field, kept so saved projects still load. Hotspot numbers are derived from
+  // the tour walk (see CanonicalTraversal) and this value is ignored.
   sequenceOrder: option<int>,
 }
 
