@@ -1,0 +1,110 @@
+open Vitest
+open Types
+
+// Lifecycle checks for hotspot numbering: after a hotspot or scene is removed,
+// the forward sequence numbers must stay contiguous (1..N), unique, and must not
+// point at anything that no longer exists.
+
+let makeHotspot = (~linkId: string, ~targetSceneId: string): hotspot => {
+  linkId,
+  yaw: 0.0,
+  pitch: 0.0,
+  target: targetSceneId,
+  targetSceneId: Some(targetSceneId),
+  targetYaw: None,
+  targetPitch: None,
+  targetHfov: None,
+  startYaw: None,
+  startPitch: None,
+  startHfov: None,
+  viewFrame: None,
+  waypoints: None,
+  displayPitch: None,
+  transition: None,
+  duration: None,
+  isAutoForward: None,
+  sequenceOrder: None,
+}
+
+let makeScene = (~id: string, ~hotspots: array<hotspot>): scene => {
+  id,
+  name: id,
+  file: Url(id ++ ".webp"),
+  tinyFile: None,
+  originalFile: None,
+  hotspots,
+  category: "indoor",
+  floor: "ground",
+  label: id,
+  quality: None,
+  colorGroup: None,
+  _metadataSource: "test",
+  categorySet: true,
+  labelSet: true,
+  isAutoForward: false,
+  sequenceId: 0,
+}
+
+// A -> B, A -> C, B -> C (all forward), scenes in order A, B, C.
+let makeState = () => {
+  let sceneA = makeScene(
+    ~id="A",
+    ~hotspots=[
+      makeHotspot(~linkId="hAB", ~targetSceneId="B"),
+      makeHotspot(~linkId="hAC", ~targetSceneId="C"),
+    ],
+  )
+  let sceneB = makeScene(~id="B", ~hotspots=[makeHotspot(~linkId="hBC", ~targetSceneId="C")])
+  let sceneC = makeScene(~id="C", ~hotspots=[])
+  TestUtils.createMockState(
+    ~scenes=[sceneA, sceneB, sceneC],
+    ~activeIndex=0,
+    ~appMode=Interactive({uiMode: Viewing, navigation: IdleFsm, backgroundTask: None}),
+    (),
+  )
+}
+
+let forwardNumbers = (state: state): array<int> => {
+  let badges = HotspotSequence.deriveBadgeByLinkId(~state)
+  badges
+  ->Belt.Map.String.toArray
+  ->Belt.Array.keepMap(((_, badge)) =>
+    switch badge {
+    | HotspotSequence.Sequence(n) => Some(n)
+    | _ => None
+    }
+  )
+  ->Belt.SortArray.stableSortBy((a, b) => a - b)
+}
+
+let allHotspotLinkIds = (state: state): array<string> =>
+  SceneInventory.getActiveScenes(state.inventory, state.sceneOrder)->Belt.Array.flatMap(s =>
+    s.hotspots->Belt.Array.map(h => h.linkId)
+  )
+
+describe("Hotspot numbering lifecycle", () => {
+  test("initial numbers are 1..N", t => {
+    t->expect(forwardNumbers(makeState()))->Expect.toEqual([1, 2, 3])
+  })
+
+  test("removing a hotspot renumbers the rest without gaps", t => {
+    let state = HotspotHelpers.handleRemoveHotspot(makeState(), 0, 0)
+    t->expect(allHotspotLinkIds(state))->Expect.toEqual(["hAC", "hBC"])
+    t->expect(forwardNumbers(state))->Expect.toEqual([1, 2])
+  })
+
+  test("deleting a scene drops hotspots that point to it and keeps numbers contiguous", t => {
+    // Delete scene B (index 1): hAB is removed along with B's own hotspot hBC.
+    let state = SceneOperations.handleDeleteScene(makeState(), 1)
+    t->expect(allHotspotLinkIds(state))->Expect.toEqual(["hAC"])
+    t->expect(forwardNumbers(state))->Expect.toEqual([1])
+  })
+
+  test("link ids stay unique after a hotspot is removed and another is added", t => {
+    let usedAfterRemoval = Belt.Set.String.fromArray(
+      allHotspotLinkIds(HotspotHelpers.handleRemoveHotspot(makeState(), 0, 0)),
+    )
+    let newId = TourLogic.generateLinkId(usedAfterRemoval)
+    t->expect(Belt.Set.String.has(usedAfterRemoval, newId))->Expect.toBe(false)
+  })
+})
