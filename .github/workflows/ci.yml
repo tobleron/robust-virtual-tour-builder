@@ -56,6 +56,9 @@ jobs:
       - name: Run Full Test Suite
         run: npm test
 
+      - name: Check backend builds without default features (builder-runtime only)
+        run: cargo check --manifest-path backend/Cargo.toml --no-default-features --features builder-runtime
+
       - name: Build Frontend (Production)
         run: npm run build
 
