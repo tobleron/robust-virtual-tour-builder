@@ -28,6 +28,19 @@ let handleReorderScenes = (state: state, fromIndex: int, toIndex: int): state =>
           sceneOrder: updatedOrder,
           activeIndex: newActiveIndex,
           linkDraft: None,
+          // movingHotspot stores a scene index, which changes when scenes are reordered.
+          // Follow the scene by id (the hotspot index inside the scene is unchanged).
+          movingHotspot: state.movingHotspot->Option.flatMap(moving => {
+            let movingSceneId = switch moving.sceneId {
+            | Some(id) => Some(id)
+            | None => Belt.Array.get(state.sceneOrder, moving.sceneIndex)
+            }
+            movingSceneId->Option.flatMap(id =>
+              updatedOrder
+              ->Belt.Array.getIndexBy(orderId => orderId == id)
+              ->Option.map(newIndex => {...moving, sceneIndex: newIndex, sceneId: Some(id)})
+            )
+          }),
         }
       | None => state
       }
