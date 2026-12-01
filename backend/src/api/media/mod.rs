@@ -39,3 +39,10 @@ pub async fn generate_teaser(
         "Teaser generation is disabled in this build.".into(),
     ))
 }
+
+#[cfg(not(feature = "video-export"))]
+pub async fn transcode_video(_payload: Multipart) -> Result<HttpResponse, AppError> {
+    Err(AppError::NotImplemented(
+        "Video transcoding is disabled in this build.".into(),
+    ))
+}
