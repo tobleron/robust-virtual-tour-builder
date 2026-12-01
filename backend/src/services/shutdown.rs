@@ -229,29 +229,6 @@ pub async fn perform_shutdown_cleanup(
     );
 }
 
-#[cfg(feature = "portal-runtime")]
-pub async fn perform_portal_shutdown_cleanup(shutdown_manager: &ShutdownManager) {
-    tracing::info!("🛑 Initiating portal graceful shutdown...");
-    let drain_started = std::time::Instant::now();
-
-    let all_completed = shutdown_manager.wait_for_completion().await;
-
-    if !all_completed {
-        tracing::warn!("Some portal requests did not complete in time");
-    }
-
-    if let Err(e) = cleanup_temp_files().await {
-        tracing::error!(error = %e, "Portal temp file cleanup failed");
-    }
-
-    tracing::info!(
-        drain_ms = drain_started.elapsed().as_millis(),
-        completed_all_requests = all_completed,
-        remaining_requests = shutdown_manager.active_count(),
-        "✅ Portal graceful shutdown complete"
-    );
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
