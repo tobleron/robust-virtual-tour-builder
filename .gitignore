@@ -22,6 +22,7 @@ backend_log.txt
 dist/
 build/
 bin/
+!backend/src/bin/
 target/
 backend/target/
 _dev-system/analyzer/target/
