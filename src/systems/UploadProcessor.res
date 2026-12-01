@@ -135,6 +135,12 @@ let processUploads = (
                     () => Promise.resolve(emptyResult),
                   )
                 } else {
+                  // Advisory only: a 360 panorama should be 2:1. Never blocks or removes files.
+                  let _ = ImageValidator.warnNonEquirectangular(
+                    validFiles,
+                    ~onWarning=message =>
+                      UploadProcessorLogic.Utils.notify(message, "warning"),
+                  )
                   UploadProcessorLogic.handleFingerprinting(
                     validFiles,
                     startTime,

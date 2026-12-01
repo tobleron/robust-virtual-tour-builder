@@ -60,4 +60,22 @@ describe("ImageValidator", () => {
     t->expect(ImageValidator.isEquirectangularRatio(~width=0, ~height=100))->Expect.toBe(false)
     t->expect(ImageValidator.isEquirectangularRatio(~width=100, ~height=0))->Expect.toBe(false)
   })
+
+  test("equirectangularWarning is silent for 2:1 panoramas", t => {
+    t
+    ->expect(ImageValidator.equirectangularWarning(~name="pano.jpg", ~width=5760, ~height=2880))
+    ->Expect.toBe("")
+  })
+
+  test("equirectangularWarning explains a non-2:1 file", t => {
+    let message = ImageValidator.equirectangularWarning(
+      ~name="photo.jpg",
+      ~width=4000,
+      ~height=3000,
+    )
+    t->expect(message)->Expect.String.toContain("photo.jpg")
+    t->expect(message)->Expect.String.toContain("4000x3000")
+    t->expect(message)->Expect.String.toContain("1.33:1")
+    t->expect(message)->Expect.String.toContain("2:1")
+  })
 })
