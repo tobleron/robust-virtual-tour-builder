@@ -44,6 +44,7 @@ pub fn get_temp_path(extension: &str) -> PathBuf {
     path
 }
 
+#[cfg_attr(not(feature = "video-export"), allow(dead_code))]
 pub async fn get_temp_path_async(extension: &str) -> PathBuf {
     let mut path = temp_root();
     if let Err(e) = tokio::fs::create_dir_all(&path).await {
