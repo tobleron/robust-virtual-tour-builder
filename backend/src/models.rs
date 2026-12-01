@@ -36,6 +36,7 @@ pub enum AppError {
     IoError(std::io::Error),
     MultipartError(String),
     ImageError(String),
+    #[cfg_attr(not(feature = "video-export"), allow(dead_code))]
     FFmpegError(String),
     ZipError(String),
     InternalError(String),
