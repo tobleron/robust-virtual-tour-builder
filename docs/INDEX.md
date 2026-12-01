@@ -104,7 +104,6 @@ Located in [`.agent/workflows/`](../.agent/workflows/):
 - **Backend:** Rust (Actix-web) with image processing and FFmpeg
 - **Testing:** Vitest (unit) + Playwright (E2E)
 - **Database:** SQLite with SQLx
-- **Portal:** Multi-tenant customer gallery system
 
 ### Key Features (v5.3.6)
 - **Interactive 360° Viewer:** Dual-panorama crossfade system with Pannellum
@@ -113,7 +112,6 @@ Located in [`.agent/workflows/`](../.agent/workflows/):
 - **Teaser Video Generation:** Multiple render styles (Cinematic, CFR, Simple Crossfade)
 - **Self-Contained HTML Export:** Portable tour creation with custom branding
 - **Chunked Import/Export:** Resumable uploads for large projects
-- **Portal System:** Admin dashboard + customer gallery access
 - **Operation Lifecycle Tracking:** Unified progress monitoring for all long-running operations
 - **Recovery System:** Three-layer recovery (OperationJournal, RecoveryManager, PersistenceLayer)
 - **Navigation Supervisor:** Structured concurrency with abort signals for navigation tasks

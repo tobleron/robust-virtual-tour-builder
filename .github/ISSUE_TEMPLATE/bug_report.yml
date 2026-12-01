@@ -1,5 +1,5 @@
 name: Bug report
-description: Something in the builder or portal does not work as expected
+description: Something in the builder does not work as expected
 labels: [bug]
 body:
   - type: textarea

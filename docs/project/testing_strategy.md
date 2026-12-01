@@ -242,49 +242,6 @@ npm run budget:runtime
 
 ---
 
-## 6. Portal System Testing (v5.3.6)
-
-### Admin Dashboard Tests
-
-**Tour Management:**
-- Create new tour
-- Edit tour metadata
-- Delete tour
-- Assign tour to recipient
-
-**Recipient Management:**
-- Add recipient
-- Assign tour to recipient
-- Revoke access
-- Send access email
-
-**Access Code Generation:**
-- Generate short code
-- Verify code validity
-- Expire code
-- Regenerate code
-
-### Customer Gallery Tests
-
-**Access Authentication:**
-- Enter valid access code
-- Enter invalid access code
-- Expired code handling
-- Rate limiting on failed attempts
-
-**Tour Viewing:**
-- Load tour list
-- Open tour viewer
-- Navigate scenes
-- View on mobile
-
-**Shared Links:**
-- Click email link
-- Deep link authentication
-- Expired link handling
-
----
-
 ## 7. OperationLifecycle Testing (v5.3.6)
 
 ### Operation Tracking Tests
@@ -335,7 +292,6 @@ test("tracks navigation operation lifecycle", t => {
 **Priority 1 (High):**
 - [ ] VisualPipeline graph layout tests
 - [ ] OperationLifecycle progress tracking tests
-- [ ] Portal admin surface tests
 - [ ] NavigationSupervisor structured concurrency tests
 
 **Priority 2 (Medium):**
