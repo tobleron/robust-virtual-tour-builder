@@ -129,4 +129,19 @@ describe("Hotspot numbering lifecycle", () => {
     | None => t->expect("movingHotspot kept")->Expect.toBe("movingHotspot lost")
     }
   })
+
+  test("exported tour numbers match builder numbers, also after a delete and a reorder", t => {
+    let edited = SceneOperations.handleReorderScenes(
+      SceneOperations.handleDeleteScene(makeState(), 1),
+      0,
+      1,
+    )
+    let builderBadges = HotspotSequence.deriveBadgeByLinkId(~state=edited)
+    let exportedScenes = SceneInventory.getActiveScenes(edited.inventory, edited.sceneOrder)
+    let exportState = TourTemplateHtmlSupportRenderLogic.buildSequencingState(exportedScenes)
+    let exportBadges = HotspotSequence.deriveBadgeByLinkId(~state=exportState)
+    t
+    ->expect(Belt.Map.String.toArray(exportBadges))
+    ->Expect.toEqual(Belt.Map.String.toArray(builderBadges))
+  })
 })
