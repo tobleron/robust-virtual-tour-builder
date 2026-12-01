@@ -36,7 +36,7 @@ describe("ApiTypes", () => {
 
   test("CORS credentials configuration is documented", t => {
     // Document that customer API requests use credentials:include
-    // Actual implementation in PortalApi.res uses ~includeCredentials=true
+    // Requests to customer-facing endpoints send credentials
     let customerApiUsesCredentials = true
 
     t->expect(customerApiUsesCredentials)->Expect.toBe(true)
