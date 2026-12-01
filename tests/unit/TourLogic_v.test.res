@@ -111,4 +111,25 @@ describe("TourLogic", () => {
     t->expect(Array.getUnsafe(integrity.details, 0)["sourceScene"])->Expect.toBe("Scene2")
     t->expect(Array.getUnsafe(integrity.details, 0)["targetMissing"])->Expect.toBe("Scene3")
   })
+
+  test("generateLinkId never collides once A00..Z99 are used up", t => {
+    let letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+    let all = ref([])
+    for l in 0 to 25 {
+      for n in 0 to 99 {
+        let num = if n < 10 {
+          "0" ++ Belt.Int.toString(n)
+        } else {
+          Belt.Int.toString(n)
+        }
+        all :=
+          Belt.Array.concat(all.contents, [String.substring(letters, ~start=l, ~end=l + 1) ++ num])
+      }
+    }
+    let used = Belt.Set.String.fromArray(all.contents)
+    let first = generateLinkId(used)
+    t->expect(Belt.Set.String.has(used, first))->Expect.toBe(false)
+    let second = generateLinkId(Belt.Set.String.add(used, first))
+    t->expect(second != first)->Expect.toBe(true)
+  })
 })
