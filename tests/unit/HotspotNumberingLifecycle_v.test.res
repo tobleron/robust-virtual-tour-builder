@@ -107,4 +107,26 @@ describe("Hotspot numbering lifecycle", () => {
     let newId = TourLogic.generateLinkId(usedAfterRemoval)
     t->expect(Belt.Set.String.has(usedAfterRemoval, newId))->Expect.toBe(false)
   })
+
+  test("reordering scenes keeps a hotspot being moved attached to its scene", t => {
+    // Moving hotspot hBC lives in scene B (index 1). Move scene A to the end: B becomes index 0.
+    let base = makeState()
+    let state = {
+      ...base,
+      movingHotspot: Some({
+        sceneIndex: 1,
+        hotspotIndex: 0,
+        sceneId: Some("B"),
+        hotspotLinkId: Some("hBC"),
+      }),
+    }
+    let next = SceneOperations.handleReorderScenes(state, 0, 2)
+    t->expect(next.sceneOrder)->Expect.toEqual(["B", "C", "A"])
+    switch next.movingHotspot {
+    | Some(moving) =>
+      t->expect(moving.sceneIndex)->Expect.toBe(0)
+      t->expect(moving.sceneId)->Expect.toEqual(Some("B"))
+    | None => t->expect("movingHotspot kept")->Expect.toBe("movingHotspot lost")
+    }
+  })
 })
