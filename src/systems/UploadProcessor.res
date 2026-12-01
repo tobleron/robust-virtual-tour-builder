@@ -107,7 +107,7 @@ let processUploads = (
         if !isUp {
           updateProgress(100.0, "Error: Backend Offline", false, "Error")
           UploadProcessorLogic.Utils.notify(
-            "Backend Server Not Connected! Port 8080 is not running.",
+            "Backend server not connected. Start the builder with `npm start` and check that the backend is running.",
             "error",
           )
           OperationLifecycle.fail(opId, "Backend Offline")
