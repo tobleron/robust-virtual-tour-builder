@@ -286,7 +286,7 @@ let showLinkModal = (
 
         // Part 5 Helper: Auto-register in timeline for Visual Pipeline visibility
         let timelineItemJson = JsonParsers.Encoders.timelineItem({
-          id: "step_" ++ Date.now()->Float.toString,
+          id: "step_" ++ newLinkId ++ "_" ++ Date.now()->Float.toString,
           linkId: newLinkId,
           sceneId: switch Belt.Array.get(scenes, state.activeIndex) {
           | Some(s) => s.id
