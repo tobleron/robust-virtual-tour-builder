@@ -66,12 +66,12 @@
 │  - Auth Middleware      │  - Media Processing (EXIF, Quality)   │
 │  - Rate Limiter         │  - Project (Load/Save/Export)         │
 │  - CORS                 │  - Geocoding (OSM Nominatim)          │
-│                         │  - Portal (Admin + Customer)          │
+│                         │                                       │
 │  Endpoints              │                                       │
 │  - /api/media/*         │  Infrastructure                       │
 │  - /api/project/*       │  - SQLite Database                    │
 │  - /api/geocoding/*     │  - File Storage (Local/S3)            │
-│  - /api/portal/*        │  - FFmpeg (Video Encoding)            │
+│                         │  - FFmpeg (Video Encoding)            │
 │  - /api/health          │  - Headless Chrome (Teaser Capture)   │
 └─────────────────────────────────────────────────────────────────┘
 ```
@@ -191,46 +191,19 @@ backend/src/
 │   ├── project.rs           # Project CRUD
 │   ├── project_import.rs    # Chunked import
 │   ├── media/               # Image/video processing
-│   ├── portal/              # Portal admin + public
 │   ├── geocoding.rs         # Location services
 │   └── health.rs            # Health checks
 │
 ├── services/
 │   ├── media/               # Image processing logic
 │   ├── project/             # Project operations
-│   ├── geocoding/           # OSM integration
-│   └── portal.rs            # Portal business logic
+│   └── geocoding/           # OSM integration
 │
 └── pathfinder/
     ├── mod.rs               # Pathfinding entry
     ├── algorithms.rs        # A* search
     └── graph.rs             # Scene graph
 ```
-
-#### Portal System (v5.3.6)
-
-Multi-tenant customer gallery system:
-
-```
-Portal Admin Dashboard
-  ├─ Tour Management (create, edit, delete)
-  ├─ Recipient Management (assign tours to customers)
-  ├─ Access Code Generation (short codes for sharing)
-  └─ Analytics (view counts, engagement)
-
-Portal Customer Gallery
-  ├─ Branded Tour Viewer
-  ├─ Access Code Authentication
-  ├─ Tour List with Cover Images
-  └─ Shared Links (email invitations)
-```
-
-**Key Files:**
-- `backend/src/api/portal.rs` - Portal API façade
-- `backend/src/api/portal_admin_routes.rs` - Admin endpoints
-- `backend/src/api/portal_public_routes.rs` - Customer endpoints
-- `backend/src/services/portal.rs` - Portal business logic
-- `src/site/PortalApp.res` - Portal frontend bootstrap
 
 #### Media Processing Pipeline
 
@@ -415,7 +388,7 @@ cd backend && cargo test
 | `components/` | React UI components |
 | `utils/` | Pure utilities (logging, recovery, math) |
 | `bindings/` | External library bindings (Pannellum, Browser APIs) |
-| `site/` | Portal system (Admin + Customer surfaces) |
+| `site/` | Static site pages and routing |
 
 ### Backend (`backend/`)
 

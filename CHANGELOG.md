@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Insta360 quick start section in README
 
 ### Changed
+- Removed the unfinished customer portal (backend routes and services, frontend, build scripts, Docker and deploy scripts, docs). The builder is unchanged. The portal SQL migrations are kept because they are already applied on existing installs
 - Moved internal analysis notes from the repo root to `docs/internal/`
 - Stopped tracking `dist-portal/` build output (now git-ignored)
 - Synced `package-lock.json` so `npm ci` works on npm 10

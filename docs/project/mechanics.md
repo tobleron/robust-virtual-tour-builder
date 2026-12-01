@@ -296,42 +296,6 @@ Transition Flow:
 
 **Result:** Zero-flicker transitions between panoramas.
 
-## 7. Portal System (v5.3.6)
-
-### Multi-Tenant Architecture
-
-```
-Portal Admin Dashboard
-  ├─ Tour Management (create, edit, delete)
-  ├─ Recipient Management (assign tours)
-  ├─ Access Code Generation (short codes)
-  └─ Analytics (view counts)
-
-Portal Customer Gallery
-  ├─ Access Code Authentication
-  ├─ Tour List with Cover Images
-  ├─ Branded Tour Viewer
-  └─ Shared Links (email invitations)
-```
-
-### Portal State Management
-
-Separate state tree for portal surfaces:
-
-```rescript
-type portalState = {
-  admin: option<adminSession>,
-  customer: option<customerSession>,
-  tours: array<tour>,
-  assignments: array<assignment>
-}
-```
-
-**Key Files:**
-- `src/site/PortalApp.res` - Portal bootstrap
-- `src/site/PortalAppAdminSurface.res` - Admin dashboard
-- `src/site/PortalAppCustomerSurface.res` - Customer gallery
-
 ## 8. ReScript Migration Status
 
 **Current Logic Coverage: ~95%**
@@ -347,7 +311,6 @@ type portalState = {
 ```
 src/site/PageFramework.js     // Static site routing
 src/index.js                  // React DOM entry
-src/portal-index.js           // Portal entry
 ```
 
 All other logic is in ReScript.
@@ -435,7 +398,7 @@ src/
 ├── components/           # React UI components (70+ modules)
 ├── utils/                # Pure utilities (logging, recovery, math)
 ├── bindings/             # External library bindings
-├── site/                 # Portal system (Admin + Customer)
+├── site/                 # Static site pages and routing
 └── i18n/                 # Internationalization
 ```
 
@@ -451,7 +414,6 @@ backend/
 │   ├── api/              # REST API endpoints
 │   │   ├── media/        # Image/video processing
 │   │   ├── project/      # Project CRUD, import/export
-│   │   ├── portal/       # Portal admin + public
 │   │   └── geocoding/    # Location services
 │   ├── services/         # Business logic layer
 │   └── pathfinder/       # Navigation pathfinding
