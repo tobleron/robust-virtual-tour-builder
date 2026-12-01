@@ -75,4 +75,3 @@ backend/.env.local-builder
 .env
 
 # Portal build output
-dist-portal/
