@@ -85,7 +85,14 @@ let generateLinkId = (usedIds: Belt.Set.String.t) => {
 
   switch result.contents {
   | Some(id) => id
-  | None => "Z" ++ Belt.Int.toString(Math.Int.floor(Math.random() *. 99.0))->padStart(2, "0")
+  | None =>
+    // All 2600 short ids (A00..Z99) are taken: continue with Z100, Z101, ... and
+    // skip any id already in use, so a new link id can never collide.
+    let n = ref(100)
+    while Belt.Set.String.has(usedIds, "Z" ++ Belt.Int.toString(n.contents)) {
+      n := n.contents + 1
+    }
+    "Z" ++ Belt.Int.toString(n.contents)
   }
 }
 
