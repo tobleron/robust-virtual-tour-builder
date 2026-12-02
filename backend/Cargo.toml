@@ -49,7 +49,7 @@ actix-web-httpauth = "0.8"
 actix-session = { version = "0.10.1", features = ["cookie-session"] }
 argon2 = "0.5.3"
 sqlx = { version = "0.8", features = ["sqlite", "runtime-tokio", "macros", "chrono", "uuid"] }
-jsonwebtoken = "9.3"
+jsonwebtoken = "10.3"
 oauth2 = "4.4"
 
 actix-web-prom = "0.7"
