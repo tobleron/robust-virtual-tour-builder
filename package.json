@@ -72,7 +72,7 @@
     "rescript": "^12.0.2",
     "rescript-vitest": "^3.0.1",
     "tailwindcss": "^4.1.18",
-    "vitest": "^4.0.17",
+    "vitest": "^4.1.11",
     "wait-on": "^9.0.3"
   },
   "dependencies": {
