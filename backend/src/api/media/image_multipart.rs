@@ -11,31 +11,44 @@ pub struct MultipartImageData {
     pub metadata: Option<ExifMetadata>,
 }
 
-async fn read_field_content(field: &mut actix_multipart::Field) -> Result<Vec<u8>, AppError> {
-    let mut value = Vec::new();
-    while let Some(chunk) = field.try_next().await? {
-        value.extend_from_slice(&chunk);
+/// Largest accepted size for the small text fields (`is_optimized`, `metadata`, unknown fields).
+const MAX_FIELD_SIZE: usize = 1024 * 1024;
+
+async fn read_limited<S, E>(
+    mut stream: S,
+    max_size: usize,
+    initial_capacity: usize,
+) -> Result<Vec<u8>, AppError>
+where
+    S: futures_util::Stream<Item = Result<bytes::Bytes, E>> + Unpin,
+    AppError: From<E>,
+{
+    let mut data = Vec::with_capacity(initial_capacity.min(max_size));
+    while let Some(chunk) = stream.try_next().await? {
+        if data.len() + chunk.len() > max_size {
+            return Err(AppError::ImageError(format!(
+                "Upload exceeds limit of {}",
+                if max_size >= 1024 * 1024 {
+                    format!("{}MB", max_size / (1024 * 1024))
+                } else {
+                    format!("{}KB", max_size / 1024)
+                }
+            )));
+        }
+        data.extend_from_slice(&chunk);
     }
-    Ok(value)
+    Ok(data)
+}
+
+async fn read_field_content(field: &mut actix_multipart::Field) -> Result<Vec<u8>, AppError> {
+    read_limited(field, MAX_FIELD_SIZE, 1024).await
 }
 
 async fn read_file_field_content(
     field: &mut actix_multipart::Field,
     max_size: usize,
 ) -> Result<Vec<u8>, AppError> {
-    let mut data = Vec::with_capacity(32 * 1024 * 1024);
-    let mut total_size = 0;
-    while let Some(chunk) = field.try_next().await? {
-        total_size += chunk.len();
-        if total_size > max_size {
-            return Err(AppError::ImageError(format!(
-                "Upload exceeds limit of {}MB",
-                max_size / (1024 * 1024)
-            )));
-        }
-        data.extend_from_slice(&chunk);
-    }
-    Ok(data)
+    read_limited(field, max_size, 32 * 1024 * 1024).await
 }
 
 async fn process_file_field(
@@ -95,4 +108,41 @@ pub async fn read_multipart_image(mut payload: Multipart) -> Result<MultipartIma
         is_optimized,
         metadata,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use actix_multipart::MultipartError;
+    use bytes::Bytes;
+    use futures_util::stream;
+
+    fn chunks(
+        sizes: &[usize],
+    ) -> impl futures_util::Stream<Item = Result<Bytes, MultipartError>> + Unpin {
+        stream::iter(
+            sizes
+                .iter()
+                .map(|n| Ok(Bytes::from(vec![7u8; *n])))
+                .collect::<Vec<_>>(),
+        )
+    }
+
+    #[actix_web::test]
+    async fn read_limited_accepts_data_within_limit() {
+        let data = read_limited(chunks(&[10, 20, 30]), 60, 16).await.unwrap();
+        assert_eq!(data.len(), 60);
+    }
+
+    #[actix_web::test]
+    async fn read_limited_rejects_data_over_limit() {
+        let result = read_limited(chunks(&[40, 40]), 60, 16).await;
+        assert!(matches!(result, Err(AppError::ImageError(_))));
+    }
+
+    #[actix_web::test]
+    async fn small_fields_are_capped() {
+        let result = read_limited(chunks(&[MAX_FIELD_SIZE, 1]), MAX_FIELD_SIZE, 1024).await;
+        assert!(result.is_err());
+    }
 }
