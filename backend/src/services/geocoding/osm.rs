@@ -5,10 +5,10 @@ fn format_address_from_json(json: &serde_json::Value) -> Option<String> {
 
     let get_val = |keys: &[&str]| -> Option<String> {
         for key in keys {
-            if let Some(val) = address_obj.get(key).and_then(|v| v.as_str()) {
-                if !val.is_empty() {
-                    return Some(val.to_string());
-                }
+            if let Some(val) = address_obj.get(key).and_then(|v| v.as_str())
+                && !val.is_empty()
+            {
+                return Some(val.to_string());
             }
         }
         None

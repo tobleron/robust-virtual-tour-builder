@@ -15,12 +15,11 @@ pub fn get_suggested_name(original: &str) -> String {
         .and_then(|s| s.to_str())
         .unwrap_or(original);
 
-    if let Some(re) = &*FILENAME_REGEX {
-        if let Some(caps) = re.captures(base_name)
-            && caps.len() >= 3
-        {
-            return format!("{}_{}", &caps[1], &caps[2]);
-        }
+    if let Some(re) = &*FILENAME_REGEX
+        && let Some(caps) = re.captures(base_name)
+        && caps.len() >= 3
+    {
+        return format!("{}_{}", &caps[1], &caps[2]);
     }
 
     base_name.to_string()

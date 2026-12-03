@@ -134,11 +134,13 @@ fn apply_rate_limit_headers<B>(
 ) where
     B: MessageBody + 'static,
 {
-    if exhausted && retry_after > 0 && !res.headers().contains_key("x-ratelimit-after") {
-        if let Ok(value) = HeaderValue::from_str(&retry_after.to_string()) {
-            res.headers_mut()
-                .insert(HeaderName::from_static("x-ratelimit-after"), value);
-        }
+    if exhausted
+        && retry_after > 0
+        && !res.headers().contains_key("x-ratelimit-after")
+        && let Ok(value) = HeaderValue::from_str(&retry_after.to_string())
+    {
+        res.headers_mut()
+            .insert(HeaderName::from_static("x-ratelimit-after"), value);
     }
 
     if let Ok(value) = HeaderValue::from_str(scope) {

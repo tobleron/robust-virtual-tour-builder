@@ -252,7 +252,7 @@ pub fn build_desktop_blob_html(
         })
         .collect();
 
-    replacements.sort_by(|(path_a, _), (path_b, _)| path_b.len().cmp(&path_a.len()));
+    replacements.sort_by_key(|(path, _)| std::cmp::Reverse(path.len()));
 
     for (path, data_uri) in replacements {
         html = html.replace(&path, &data_uri);

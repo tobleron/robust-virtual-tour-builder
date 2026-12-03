@@ -36,15 +36,12 @@ fn extract_sanitized_filename(raw_value: &str) -> Option<String> {
 }
 
 fn is_active_inventory_entry(entry: &Value) -> bool {
-    match entry
+    let status = entry
         .get("status")
         .and_then(|status| status.as_object())
         .and_then(|obj| obj.get("status"))
-        .and_then(|status| status.as_str())
-    {
-        Some("Deleted") => false,
-        _ => true,
-    }
+        .and_then(|status| status.as_str());
+    !matches!(status, Some("Deleted"))
 }
 
 fn collect_scene_file_references(scene: &Value, acc: &mut HashSet<String>) {

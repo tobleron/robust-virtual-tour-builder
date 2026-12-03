@@ -12,6 +12,9 @@ use crate::services::media;
 
 const LIB_FILES: [&str; 2] = ["pannellum.js", "pannellum.css"];
 
+/// Resolution profile key ("4k", "2k", "hd") -> (file name, encoded bytes).
+pub(super) type ArtifactsByResolution = HashMap<&'static str, Vec<(String, Vec<u8>)>>;
+
 pub(super) struct SelectedProfiles {
     pub(super) include_4k: bool,
     pub(super) include_2k: bool,
@@ -25,7 +28,7 @@ pub(super) struct SelectedProfiles {
 pub(super) struct PreparedPackageAssets {
     pub(super) logo_asset: Option<(String, Vec<u8>)>,
     pub(super) lib_assets: HashMap<String, Vec<u8>>,
-    pub(super) artifacts_by_resolution: HashMap<&'static str, Vec<(String, Vec<u8>)>>,
+    pub(super) artifacts_by_resolution: ArtifactsByResolution,
 }
 
 pub(super) fn selected_profiles(fields: &HashMap<String, String>) -> SelectedProfiles {
@@ -167,8 +170,8 @@ fn process_scene_file(name: &str, path: &PathBuf) -> ProcessedResult {
 
 fn build_artifacts_by_resolution(
     processed_results: Vec<ProcessedResult>,
-) -> Result<HashMap<&'static str, Vec<(String, Vec<u8>)>>, String> {
-    let mut artifacts_by_resolution: HashMap<&'static str, Vec<(String, Vec<u8>)>> =
+) -> Result<ArtifactsByResolution, String> {
+    let mut artifacts_by_resolution: ArtifactsByResolution =
         HashMap::from([("4k", Vec::new()), ("2k", Vec::new()), ("hd", Vec::new())]);
 
     for result in processed_results {

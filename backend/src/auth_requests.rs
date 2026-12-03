@@ -7,12 +7,11 @@ use sqlx::SqlitePool;
 use uuid::Uuid;
 
 pub(super) fn extract_token(req: &ServiceRequest) -> Option<String> {
-    if let Some(header) = req.headers().get(header::AUTHORIZATION) {
-        if let Ok(header_str) = header.to_str() {
-            if let Some(token) = header_str.strip_prefix("Bearer ") {
-                return Some(token.to_string());
-            }
-        }
+    if let Some(header) = req.headers().get(header::AUTHORIZATION)
+        && let Ok(header_str) = header.to_str()
+        && let Some(token) = header_str.strip_prefix("Bearer ")
+    {
+        return Some(token.to_string());
     }
     if let Some(token) = req.cookie("auth_token") {
         return Some(token.value().to_string());

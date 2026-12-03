@@ -28,7 +28,7 @@ pub async fn init_session(
         .map_err(|e| format!("Invalid filename: {e}"))?;
 
     let chunk_size_bytes = normalize_chunk_size(requested_chunk_size_bytes)?;
-    let total_chunks = (size_bytes_usize + chunk_size_bytes - 1) / chunk_size_bytes;
+    let total_chunks = size_bytes_usize.div_ceil(chunk_size_bytes);
     if total_chunks == 0 {
         return Err("Could not determine chunk count".to_string());
     }

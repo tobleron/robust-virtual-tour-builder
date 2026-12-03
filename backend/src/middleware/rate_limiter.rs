@@ -108,6 +108,12 @@ impl RateLimiters {
     }
 }
 
+impl Default for RateLimiters {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 // ==========================================
 // RateLimitResponseTransformer
 // ==========================================

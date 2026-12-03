@@ -27,7 +27,7 @@ fn find_next_link<'a>(
     })
 }
 
-fn update_step_with_link(path: &mut Vec<Step>, link: &Hotspot) {
+fn update_step_with_link(path: &mut [Step], link: &Hotspot) {
     if let Some(last_step) = path.last_mut() {
         let (trans_yaw, trans_pitch) = get_hotspot_view(link);
         last_step.transition_target = Some(TransitionTarget {

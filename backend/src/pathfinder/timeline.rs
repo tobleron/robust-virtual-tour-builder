@@ -39,11 +39,12 @@ fn append_transition_step(
         timeline_item_id: Some(item.id.clone()),
     };
 
-    if let Some(last) = path.last_mut() {
-        if last.idx == start_scene_idx && last.transition_target.is_none() {
-            last.transition_target = Some(transition);
-            return;
-        }
+    if let Some(last) = path.last_mut()
+        && last.idx == start_scene_idx
+        && last.transition_target.is_none()
+    {
+        last.transition_target = Some(transition);
+        return;
     }
 
     path.push(Step {
@@ -73,14 +74,14 @@ fn process_timeline_item(
             let mut arrival_view = get_default_view();
 
             if let Some(mut target_idx) = target_idx_opt {
-                if let Some(h) = hotspot {
-                    if let (Some(ty), Some(tp)) = (h.target_yaw, h.target_pitch) {
-                        arrival_view = ArrivalView {
-                            yaw: ty,
-                            pitch: tp,
-                            hfov: None,
-                        };
-                    }
+                if let Some(h) = hotspot
+                    && let (Some(ty), Some(tp)) = (h.target_yaw, h.target_pitch)
+                {
+                    arrival_view = ArrivalView {
+                        yaw: ty,
+                        pitch: tp,
+                        hfov: None,
+                    };
                 }
 
                 if skip_auto_forward {

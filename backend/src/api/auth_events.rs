@@ -6,6 +6,9 @@ use crate::models::AppError;
 
 use super::{FAILED_LOGIN_WINDOW_MINUTES, LoginContext, TrustedDeviceRecord};
 
+// The flat argument list mirrors the auth_events INSERT it feeds; a struct here
+// would only reshuffle the same eight values at every call site.
+#[allow(clippy::too_many_arguments)]
 pub(super) async fn log_auth_event(
     pool: &SqlitePool,
     user_id: Option<&str>,

@@ -222,13 +222,12 @@ fn write_desktop_bundle(
     selected_profiles: &SelectedProfiles,
     package_assets: &PreparedPackageAssets,
 ) -> Result<(), String> {
-    if !selected_profiles.include_desktop_blob_2k {
-        if !selected_profiles.include_desktop_blob_hd_landscape_touch
-            && !selected_profiles.include_desktop_blob_2k_landscape_touch
-            && !selected_profiles.include_desktop_blob_4k_landscape_touch
-        {
-            return Ok(());
-        }
+    if !selected_profiles.include_desktop_blob_2k
+        && !selected_profiles.include_desktop_blob_hd_landscape_touch
+        && !selected_profiles.include_desktop_blob_2k_landscape_touch
+        && !selected_profiles.include_desktop_blob_4k_landscape_touch
+    {
+        return Ok(());
     }
 
     if selected_profiles.include_desktop_blob_2k {

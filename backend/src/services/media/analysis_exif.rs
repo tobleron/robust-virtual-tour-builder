@@ -60,7 +60,7 @@ pub fn extract_exif(input_data: &[u8], width: u32, height: u32) -> ExifMetadata 
                 exif::Value::Ascii(strings) if !strings.is_empty() => {
                     let s = String::from_utf8_lossy(&strings[0]);
                     let parts: Vec<f64> = s
-                        .split(|c: char| !c.is_digit(10) && c != '.' && c != '-')
+                        .split(|c: char| !c.is_ascii_digit() && c != '.' && c != '-')
                         .filter_map(|p| p.parse::<f64>().ok())
                         .collect();
                     if parts.len() >= 3 {

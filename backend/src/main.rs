@@ -129,21 +129,14 @@ async fn main() -> io::Result<()> {
     startup::validate_auth_config()?;
 
     // Initialize Database
-    let pool = DatabaseManager::new().await.map_err(|e| {
-        io::Error::new(
-            io::ErrorKind::Other,
-            format!("Failed to init database: {}", e),
-        )
-    })?;
+    let pool = DatabaseManager::connect()
+        .await
+        .map_err(|e| io::Error::other(format!("Failed to init database: {}", e)))?;
     let db_pool = web::Data::new(pool);
 
     // Initialize Storage
-    StorageManager::init().map_err(|e| {
-        io::Error::new(
-            io::ErrorKind::Other,
-            format!("Failed to init storage: {}", e),
-        )
-    })?;
+    StorageManager::init()
+        .map_err(|e| io::Error::other(format!("Failed to init storage: {}", e)))?;
 
     // Ensure logs directory exists - handled in init_logging
 
@@ -199,12 +192,7 @@ async fn main() -> io::Result<()> {
         .endpoint("/metrics")
         .registry(prometheus::default_registry().clone())
         .build()
-        .map_err(|e| {
-            io::Error::new(
-                io::ErrorKind::Other,
-                format!("Failed to init prometheus: {}", e),
-            )
-        })?;
+        .map_err(|e| io::Error::other(format!("Failed to init prometheus: {}", e)))?;
 
     // Initialize Rate Limiters
     let rate_limiters = web::Data::new(RateLimiters::new());
@@ -334,7 +322,7 @@ async fn main() -> io::Result<()> {
             }))
     })
     .workers(worker_count)
-    .shutdown_timeout(shutdown_timeout.as_secs() as u64);
+    .shutdown_timeout(shutdown_timeout.as_secs());
 
     tracing::info!(
         worker_count,
@@ -395,14 +383,14 @@ async fn main() -> io::Result<()> {
         }
         Ok(Err(server_err)) => {
             tracing::error!(error = ?server_err, "Backend HTTP server terminated with an error");
-            return Err(io::Error::new(
-                io::ErrorKind::Other,
-                format!("Backend HTTP server failed: {}", server_err),
-            ));
+            return Err(io::Error::other(format!(
+                "Backend HTTP server failed: {}",
+                server_err
+            )));
         }
         Err(join_err) => {
             tracing::error!(error = ?join_err, "Backend HTTP server task panicked");
-            return Err(io::Error::new(io::ErrorKind::Other, join_err));
+            return Err(io::Error::other(join_err));
         }
     }
 

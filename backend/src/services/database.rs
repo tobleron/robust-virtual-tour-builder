@@ -9,7 +9,7 @@ use std::time::Duration;
 pub struct DatabaseManager;
 
 impl DatabaseManager {
-    pub async fn new() -> Result<SqlitePool, AppError> {
+    pub async fn connect() -> Result<SqlitePool, AppError> {
         let database_url =
             env::var("DATABASE_URL").unwrap_or_else(|_| "sqlite://data/database.db".to_string());
 

@@ -27,10 +27,10 @@ pub fn generate_project_summary(project_data: &Value) -> Result<String, String> 
                 total_score += score;
                 score_count += 1;
             }
-            if let Some(stats) = quality.get("stats").and_then(|v| v.as_object()) {
-                if let Some(lum) = stats.get("avgLuminance").and_then(|v| v.as_u64()) {
-                    total_luminance += lum;
-                }
+            if let Some(stats) = quality.get("stats").and_then(|v| v.as_object())
+                && let Some(lum) = stats.get("avgLuminance").and_then(|v| v.as_u64())
+            {
+                total_luminance += lum;
             }
         }
     }

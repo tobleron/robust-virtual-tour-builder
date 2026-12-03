@@ -73,10 +73,10 @@ pub struct ImportAbortResponse {
 
 pub(crate) async fn import_project_from_zip_path(
     user: &User,
-    tmp_path: &std::path::PathBuf,
+    tmp_path: &std::path::Path,
 ) -> Result<ImportResponse, AppError> {
     // Extract metadata
-    let tmp_path_clone = tmp_path.clone();
+    let tmp_path_clone = tmp_path.to_path_buf();
     let (project_id, project_data) =
         web::block(move || project_logic::extract_project_metadata_from_zip(&tmp_path_clone))
             .await
@@ -86,7 +86,7 @@ pub(crate) async fn import_project_from_zip_path(
         StorageManager::ensure_project_dir(&user.id, &project_id).map_err(AppError::IoError)?;
 
     // Use shared logic for extraction
-    let tmp_path_clone = tmp_path.clone();
+    let tmp_path_clone = tmp_path.to_path_buf();
     let project_dir_clone = project_dir.clone();
     web::block(move || {
         project_logic::extract_zip_to_project_dir(&tmp_path_clone, &project_dir_clone)
