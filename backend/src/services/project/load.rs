@@ -4,6 +4,37 @@ use std::collections::HashSet;
 use std::io::{Read, Write};
 use zip::write::FileOptions;
 
+/// Largest accepted `project.json` after decompression.
+pub const MAX_PROJECT_JSON_BYTES: u64 = 64 * 1024 * 1024;
+/// Largest accepted total size of all entries after decompression (guards against zip bombs).
+pub const MAX_UNCOMPRESSED_TOTAL_BYTES: u64 = 4 * 1024 * 1024 * 1024;
+/// Largest accepted number of entries in a project archive.
+pub const MAX_ARCHIVE_ENTRIES: usize = 20_000;
+
+/// Checks the declared entry count and total uncompressed size of an archive.
+fn check_archive_budget(
+    entry_sizes: impl Iterator<Item = u64>,
+    max_entries: usize,
+    max_total: u64,
+) -> Result<(), String> {
+    let mut count = 0usize;
+    let mut total = 0u64;
+    for size in entry_sizes {
+        count += 1;
+        total = total.saturating_add(size);
+        if count > max_entries {
+            return Err(format!("Project archive has too many files (limit {})", max_entries));
+        }
+        if total > max_total {
+            return Err(format!(
+                "Project archive is too large when unpacked (limit {}MB)",
+                max_total / (1024 * 1024)
+            ));
+        }
+    }
+    Ok(())
+}
+
 /// Processes an uploaded project ZIP and returns a normalized version.
 ///
 /// It extract the `project.json`, validates it, ensures all image paths are
@@ -24,6 +55,18 @@ pub fn process_uploaded_project_zip(
     let mut archive =
         zip::ZipArchive::new(zip_file).map_err(|e| format!("Failed to read ZIP: {}", e))?;
 
+    let mut sizes = Vec::with_capacity(archive.len().min(MAX_ARCHIVE_ENTRIES + 1));
+    for i in 0..archive.len() {
+        if let Ok(file) = archive.by_index_raw(i) {
+            sizes.push(file.size());
+        }
+    }
+    check_archive_budget(
+        sizes.into_iter(),
+        MAX_ARCHIVE_ENTRIES,
+        MAX_UNCOMPRESSED_TOTAL_BYTES,
+    )?;
+
     // 1. Collect list of files in ZIP for validation
     let mut available_files = HashSet::new();
     for i in 0..archive.len() {
@@ -37,9 +80,16 @@ pub fn process_uploaded_project_zip(
         .by_name("project.json")
         .map_err(|e| format!("Missing project.json: {}", e))?;
     let mut project_json = String::new();
-    project_file
+    if project_file.size() > MAX_PROJECT_JSON_BYTES {
+        return Err("project.json is too large".to_string());
+    }
+    (&mut project_file)
+        .take(MAX_PROJECT_JSON_BYTES + 1)
         .read_to_string(&mut project_json)
         .map_err(|e| format!("Failed to read project.json: {}", e))?;
+    if project_json.len() as u64 > MAX_PROJECT_JSON_BYTES {
+        return Err("project.json is too large".to_string());
+    }
     drop(project_file);
 
     let project_data: serde_json::Value =
@@ -100,7 +150,9 @@ pub fn process_uploaded_project_zip(
                 .start_file(&normalized_path, options)
                 .map_err(|e| e.to_string())?;
 
-            std::io::copy(&mut file, &mut zip_writer).map_err(|e| e.to_string())?;
+            // Cap what is really copied, whatever the entry header claims.
+            let mut limited = (&mut file).take(MAX_UNCOMPRESSED_TOTAL_BYTES);
+            std::io::copy(&mut limited, &mut zip_writer).map_err(|e| e.to_string())?;
         }
     }
 
@@ -113,4 +165,44 @@ pub fn process_uploaded_project_zip(
         .map_err(|e| format!("Failed to rewind output file: {}", e))?;
 
     Ok(result_file)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn archive_budget_accepts_normal_archive() {
+        assert!(check_archive_budget([10u64, 20, 30].into_iter(), 10, 100).is_ok());
+    }
+
+    #[test]
+    fn archive_budget_rejects_too_many_entries() {
+        assert!(check_archive_budget([1u64; 5].into_iter(), 4, 100).is_err());
+    }
+
+    #[test]
+    fn archive_budget_rejects_oversized_total() {
+        assert!(check_archive_budget([60u64, 60].into_iter(), 10, 100).is_err());
+        assert!(check_archive_budget([u64::MAX, u64::MAX].into_iter(), 10, 100).is_err());
+    }
+
+    #[test]
+    fn oversized_project_json_is_rejected() {
+        let mut file = tempfile::tempfile().unwrap();
+        {
+            let mut writer = zip::ZipWriter::new(&mut file);
+            let options = FileOptions::default().compression_method(zip::CompressionMethod::Deflated);
+            writer.start_file("project.json", options).unwrap();
+            let chunk = vec![b' '; 1024 * 1024];
+            for _ in 0..(MAX_PROJECT_JSON_BYTES / (1024 * 1024) + 1) {
+                writer.write_all(&chunk).unwrap();
+            }
+            writer.finish().unwrap();
+        }
+        use std::io::Seek;
+        file.rewind().unwrap();
+        let result = process_uploaded_project_zip(file);
+        assert!(result.unwrap_err().contains("too large"));
+    }
 }
