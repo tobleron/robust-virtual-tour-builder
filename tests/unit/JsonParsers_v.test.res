@@ -224,4 +224,29 @@ describe("JsonParsers Domain", () => {
       }
     }
   })
+
+  test("project without schemaVersion (older file) still decodes", t => {
+    let json = JSON.parseOrThrow(`{"tourName": "Old Tour", "scenes": []}`)
+    switch JsonCombinators.Json.decode(json, JsonParsers.Domain.project) {
+    | Ok(p) => t->expect(p.tourName)->Expect.toBe("Old Tour")
+    | Error(_) => t->expect(true)->Expect.toBe(false)
+    }
+  })
+
+  test("exported project carries schemaVersion and round-trips", t => {
+    let json = JSON.parseOrThrow(`{"tourName": "Round Trip", "scenes": []}`)
+    switch JsonCombinators.Json.decode(json, JsonParsers.Domain.project) {
+    | Ok(p) => {
+        let encoded = JsonParsers.Encoders.project(p)
+        t
+        ->expect(JSON.stringify(encoded)->String.includes(`"schemaVersion":1`))
+        ->Expect.toBe(true)
+        switch JsonCombinators.Json.decode(encoded, JsonParsers.Domain.project) {
+        | Ok(p2) => t->expect(p2.tourName)->Expect.toBe("Round Trip")
+        | Error(_) => t->expect(true)->Expect.toBe(false)
+        }
+      }
+    | Error(_) => t->expect(true)->Expect.toBe(false)
+    }
+  })
 })
