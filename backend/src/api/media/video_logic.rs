@@ -13,7 +13,8 @@ pub enum TeaserOutputFormat {
 pub(crate) const TEASER_OUTPUT_FPS: f64 = 60.0;
 
 impl TeaserOutputFormat {
-    pub fn from_str(raw: &str) -> Self {
+    /// Lenient parse: anything that is not "mp4" becomes the default format.
+    pub fn from_name(raw: &str) -> Self {
         match raw.to_ascii_lowercase().as_str() {
             "mp4" => Self::Mp4,
             _ => Self::Webm,
@@ -102,6 +103,7 @@ pub async fn transcode_video(input_str: String, output_str: String) -> Result<Pa
     Ok(PathBuf::from(output_str))
 }
 
+#[allow(clippy::too_many_arguments)] // teaser generation threads the same ten inputs through four layers
 pub fn generate_teaser_sync(
     project_data: Value,
     session_id: String,

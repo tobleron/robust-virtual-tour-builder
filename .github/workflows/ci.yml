@@ -53,13 +53,7 @@ jobs:
       - name: Check Rust formatting
         run: cargo fmt --manifest-path backend/Cargo.toml --check
 
-      - name: Check Rust lints (clippy, builder-runtime features)
-        run: cargo clippy --manifest-path backend/Cargo.toml --no-default-features --features builder-runtime --lib --bins -- -D warnings
-
-      - name: Check Rust lints (clippy, default features)
-        # Informational for now: this surface needs a first pass over the
-        # findings before it can gate merges.
-        continue-on-error: true
+      - name: Check Rust lints (clippy)
         run: cargo clippy --manifest-path backend/Cargo.toml --lib --bins -- -D warnings
 
       - name: Build ReScript

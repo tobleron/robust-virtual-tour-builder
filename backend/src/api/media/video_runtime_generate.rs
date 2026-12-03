@@ -7,6 +7,7 @@ use crate::api::media::video_logic::TeaserOutputFormat;
 use crate::api::media::video_logic_support::{HeadlessMotionProfile, MotionManifestV1};
 use serde_json::Value;
 
+#[allow(clippy::too_many_arguments)] // teaser generation threads the same ten inputs through four layers
 pub fn generate_teaser_sync(
     project_data: Value,
     session_id: String,
