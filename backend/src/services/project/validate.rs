@@ -77,10 +77,8 @@ pub fn validate_and_clean_project(
         }
 
         // Fallback: Check 'file' property (URL or direct path) if not found by name
-        if !image_found {
-            if let Some(filename) = get_scene_filename(scene, "file") {
-                image_found = archive_contains_file(available_files, &filename);
-            }
+        if !image_found && let Some(filename) = get_scene_filename(scene, "file") {
+            image_found = archive_contains_file(available_files, &filename);
         }
 
         if !image_found {
@@ -186,29 +184,23 @@ pub fn validate_and_clean_project(
         }
 
         // 4. Circular AutoForward Check
-        if let Some(true) = scene["isAutoForward"].as_bool() {
-            if let Some(hotspots) = scene["hotspots"].as_array() {
-                if hotspots.iter().any(|h| {
-                    resolve_hotspot_target_id(
-                        h,
-                        &scene_ids,
-                        &scene_name_to_id,
-                        &scene_norm_name_to_id,
-                    )
+        if let Some(true) = scene["isAutoForward"].as_bool()
+            && let Some(hotspots) = scene["hotspots"].as_array()
+            && hotspots.iter().any(|h| {
+                resolve_hotspot_target_id(h, &scene_ids, &scene_name_to_id, &scene_norm_name_to_id)
                     .map(|target_id| target_id == scene_id)
                     .unwrap_or(false)
-                }) {
-                    tracing::warn!(
-                        "Scene '{}': circular AutoForward detected, disabling",
-                        scene_name
-                    );
-                    scene["isAutoForward"] = serde_json::json!(false);
-                    report.warnings.push(format!(
-                        "Scene '{}': circular AutoForward loop detected and disabled",
-                        scene_name
-                    ));
-                }
-            }
+            })
+        {
+            tracing::warn!(
+                "Scene '{}': circular AutoForward detected, disabling",
+                scene_name
+            );
+            scene["isAutoForward"] = serde_json::json!(false);
+            report.warnings.push(format!(
+                "Scene '{}': circular AutoForward loop detected and disabled",
+                scene_name
+            ));
         }
     }
 

@@ -163,13 +163,14 @@ impl From<String> for ProjectStatus {
     }
 }
 
-impl ToString for ProjectStatus {
-    fn to_string(&self) -> String {
-        match self {
-            ProjectStatus::Draft => "draft".to_string(),
-            ProjectStatus::Published => "published".to_string(),
-            ProjectStatus::Archived => "archived".to_string(),
-        }
+impl std::fmt::Display for ProjectStatus {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let value = match self {
+            ProjectStatus::Draft => "draft",
+            ProjectStatus::Published => "published",
+            ProjectStatus::Archived => "archived",
+        };
+        f.write_str(value)
     }
 }
 

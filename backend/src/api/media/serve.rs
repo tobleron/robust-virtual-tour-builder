@@ -139,16 +139,15 @@ pub async fn serve_project_file(
         .map_err(AppError::IoError)?;
     let etag = build_weak_etag(metadata.len(), metadata.modified().ok());
 
-    if let Some(if_none_match) = req.headers().get(IF_NONE_MATCH) {
-        if let Ok(if_none_match_val) = if_none_match.to_str() {
-            if matches_if_none_match(if_none_match_val, &etag) {
-                return Ok(HttpResponse::NotModified()
-                    .insert_header((ETAG, etag.clone()))
-                    .insert_header((CACHE_CONTROL, "public, max-age=3600"))
-                    .insert_header((VARY, "Accept-Encoding"))
-                    .finish());
-            }
-        }
+    if let Some(if_none_match) = req.headers().get(IF_NONE_MATCH)
+        && let Ok(if_none_match_val) = if_none_match.to_str()
+        && matches_if_none_match(if_none_match_val, &etag)
+    {
+        return Ok(HttpResponse::NotModified()
+            .insert_header((ETAG, etag.clone()))
+            .insert_header((CACHE_CONTROL, "public, max-age=3600"))
+            .insert_header((VARY, "Accept-Encoding"))
+            .finish());
     }
 
     match actix_files::NamedFile::open(&file_path) {
@@ -176,7 +175,7 @@ pub async fn serve_project_file(
                 let mut buffer = [0u8; 12];
                 // Use a separate file handle to avoid messing with named_file's internal pointer
                 if let Ok(mut f) = tokio::fs::File::open(&file_path).await {
-                    if let Ok(_) = f.read_exact(&mut buffer).await {
+                    if f.read_exact(&mut buffer).await.is_ok() {
                         let detected_mime = if buffer.starts_with(b"RIFF")
                             && &buffer[8..12] == b"WEBP"
                         {

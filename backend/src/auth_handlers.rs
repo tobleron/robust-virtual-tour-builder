@@ -108,10 +108,10 @@ pub(super) fn decode_token(token: &str) -> Result<Claims, AppError> {
 }
 
 pub(super) fn is_step_up_verified(req: &HttpRequest) -> bool {
-    if let Some(claims) = req.extensions().get::<Claims>() {
-        if let Some(until_ts) = claims.step_up_verified_until {
-            return (Utc::now().timestamp() as usize) <= until_ts;
-        }
+    if let Some(claims) = req.extensions().get::<Claims>()
+        && let Some(until_ts) = claims.step_up_verified_until
+    {
+        return (Utc::now().timestamp() as usize) <= until_ts;
     }
     false
 }

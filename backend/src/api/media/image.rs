@@ -26,7 +26,7 @@ static IMAGE_MEMORY_BUDGET: Lazy<Arc<Semaphore>> = Lazy::new(|| {
 
 fn estimate_required_permits(upload_bytes: usize) -> u32 {
     let estimated_peak_bytes = upload_bytes.saturating_mul(8);
-    let permits = ((estimated_peak_bytes / MEMORY_PERMIT_BYTES).max(1)).min(64);
+    let permits = (estimated_peak_bytes / MEMORY_PERMIT_BYTES).clamp(1, 64);
     permits as u32
 }
 

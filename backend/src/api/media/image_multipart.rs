@@ -55,12 +55,11 @@ async fn process_file_field(
     field: &mut actix_multipart::Field,
     original_filename: &mut Option<String>,
 ) -> Result<Vec<u8>, AppError> {
-    if original_filename.is_none() {
-        if let Some(cd) = field.content_disposition() {
-            if let Some(fname) = cd.get_filename() {
-                *original_filename = Some(fname.to_string());
-            }
-        }
+    if original_filename.is_none()
+        && let Some(cd) = field.content_disposition()
+        && let Some(fname) = cd.get_filename()
+    {
+        *original_filename = Some(fname.to_string());
     }
     read_file_field_content(field, MAX_UPLOAD_SIZE).await
 }
