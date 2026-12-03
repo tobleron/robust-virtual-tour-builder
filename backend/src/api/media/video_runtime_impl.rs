@@ -134,6 +134,7 @@ pub fn resolve_capture_viewport(tab: &Tab, session_id: &str) -> Result<Page::Vie
     Ok(viewport)
 }
 
+#[allow(clippy::too_many_arguments)] // teaser generation threads the same ten inputs through four layers
 pub fn generate_teaser_sync(
     project_data: Value,
     session_id: String,

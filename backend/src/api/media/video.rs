@@ -95,7 +95,7 @@ pub async fn generate_teaser(
                 bytes.extend_from_slice(&chunk);
             }
             if let Ok(s) = String::from_utf8(bytes) {
-                output_format = video_logic::TeaserOutputFormat::from_str(s.trim());
+                output_format = video_logic::TeaserOutputFormat::from_name(s.trim());
             }
         } else if name == "render_engine" {
             let mut bytes = Vec::new();
