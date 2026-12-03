@@ -1,7 +1,7 @@
 use rayon::prelude::*;
 use std::io::{Cursor, Write};
 use std::time::Instant;
-use zip::write::FileOptions;
+use zip::write::SimpleFileOptions;
 
 use crate::api::media::image_tasks;
 use crate::api::utils::{PROCESSED_IMAGE_WIDTH, WEBP_QUALITY};
@@ -90,7 +90,7 @@ pub fn resize_image_batch_sync(data: Vec<u8>) -> Result<Vec<u8>, String> {
     let mut zip_buffer = Cursor::new(Vec::new());
     {
         let mut zip = zip::ZipWriter::new(&mut zip_buffer);
-        let options = FileOptions::default()
+        let options = SimpleFileOptions::default()
             .compression_method(zip::CompressionMethod::Stored)
             .unix_permissions(0o755);
         let targets = [("4k.webp", 4096), ("2k.webp", 2048), ("hd.webp", 1280)];
