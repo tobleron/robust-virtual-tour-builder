@@ -11,6 +11,19 @@ pub const MAX_UNCOMPRESSED_TOTAL_BYTES: u64 = 4 * 1024 * 1024 * 1024;
 /// Largest accepted number of entries in a project archive.
 pub const MAX_ARCHIVE_ENTRIES: usize = 20_000;
 
+/// Newest `project.json` layout this server understands. Files without `schemaVersion` are version 1.
+pub const SUPPORTED_PROJECT_SCHEMA_VERSION: u64 = 1;
+
+fn check_schema_version(project: &serde_json::Value) -> Result<(), String> {
+    match project.get("schemaVersion").and_then(|v| v.as_u64()) {
+        Some(v) if v > SUPPORTED_PROJECT_SCHEMA_VERSION => Err(format!(
+            "This project was saved by a newer version of the app (project format {}, supported {}). Please update the app.",
+            v, SUPPORTED_PROJECT_SCHEMA_VERSION
+        )),
+        _ => Ok(()),
+    }
+}
+
 /// Checks the declared entry count and total uncompressed size of an archive.
 fn check_archive_budget(
     entry_sizes: impl Iterator<Item = u64>,
@@ -94,6 +107,8 @@ pub fn process_uploaded_project_zip(
 
     let project_data: serde_json::Value =
         serde_json::from_str(&project_json).map_err(|e| format!("Invalid project.json: {}", e))?;
+
+    check_schema_version(&project_data)?;
 
     // 3. Validate and clean project
     let (mut validated_project, validation_report) =
@@ -185,6 +200,18 @@ mod tests {
     fn archive_budget_rejects_oversized_total() {
         assert!(check_archive_budget([60u64, 60].into_iter(), 10, 100).is_err());
         assert!(check_archive_budget([u64::MAX, u64::MAX].into_iter(), 10, 100).is_err());
+    }
+
+    #[test]
+    fn schema_version_missing_or_current_is_accepted() {
+        assert!(check_schema_version(&serde_json::json!({"scenes": []})).is_ok());
+        assert!(check_schema_version(&serde_json::json!({"schemaVersion": 1})).is_ok());
+    }
+
+    #[test]
+    fn newer_schema_version_is_rejected_with_clear_message() {
+        let err = check_schema_version(&serde_json::json!({"schemaVersion": 2})).unwrap_err();
+        assert!(err.contains("newer version"));
     }
 
     #[test]

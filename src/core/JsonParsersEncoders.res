@@ -111,8 +111,12 @@ let logoFile = (f: Types.file) => {
   }
 }
 
+/* Version of the project.json layout. Older files without it are treated as version 1. */
+let projectSchemaVersion = 1
+
 let project = (p: Types.project) => {
   Encode.object([
+    ("schemaVersion", Encode.int(projectSchemaVersion)),
     ("tourName", Encode.string(p.tourName)),
     ("scenes", Encode.array(scene)(SceneInventory.getActiveScenes(p.inventory, p.sceneOrder))),
     ("inventory", inventory(p.inventory)),
