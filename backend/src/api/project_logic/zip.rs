@@ -4,7 +4,7 @@ use std::fs;
 use std::io::{Read, Write};
 use std::path::PathBuf;
 use uuid::Uuid;
-use zip::write::FileOptions;
+use zip::write::SimpleFileOptions;
 
 use crate::models::AppError;
 
@@ -60,7 +60,7 @@ pub fn extract_zip_to_project_dir(zip_path: &PathBuf, project_dir: &PathBuf) -> 
             None => continue,
         };
 
-        if file.name().ends_with('/') {
+        if file.is_dir() {
             fs::create_dir_all(&outpath).map_err(|e| e.to_string())?;
         } else {
             if let Some(p) = outpath.parent() {
@@ -84,7 +84,7 @@ pub fn create_project_zip_sync(
 ) -> Result<(), std::io::Error> {
     let file = fs::File::create(&zip_path)?;
     let mut zip = zip::ZipWriter::new(file);
-    let options = FileOptions::default()
+    let options = SimpleFileOptions::default()
         .compression_method(zip::CompressionMethod::Stored)
         .unix_permissions(0o755);
     zip.start_file("project.json", options)?;
@@ -152,7 +152,7 @@ mod tests {
         // Create malicious ZIP
         let file = fs::File::create(&zip_path).expect("failed to create zip file");
         let mut zip = zip::ZipWriter::new(file);
-        let options = zip::write::FileOptions::default();
+        let options = zip::write::SimpleFileOptions::default();
 
         // This name is malicious
         zip.start_file("../outside.txt", options)
@@ -178,13 +178,14 @@ mod tests {
 
         let file = fs::File::create(&zip_path).expect("failed to create zip file");
         let mut zip = zip::ZipWriter::new(file);
-        let options = zip::write::FileOptions::default();
+        let options = zip::write::SimpleFileOptions::default();
 
         zip.start_file("images/safe.webp", options)
             .expect("failed to start zip file");
         zip.write_all(b"safe").expect("failed to write to zip");
 
-        // Use backslash which sanitize_filename replaces on all platforms
+        // A backslash is a path separator for the archive reader, so this entry
+        // must land in a subdirectory of the project, never outside it.
         zip.start_file("images/dodgy\\file.webp", options)
             .expect("failed to start zip file");
         zip.write_all(b"dodgy").expect("failed to write to zip");
@@ -196,11 +197,15 @@ mod tests {
         assert!(project_dir.join("images").is_dir());
         assert!(project_dir.join("images").join("safe.webp").exists());
 
-        let dodgy_path = project_dir.join("images").join("dodgy_file.webp");
+        let dodgy_path = project_dir.join("images").join("dodgy").join("file.webp");
         assert!(
             dodgy_path.exists(),
-            "Sanitized dodgy path should exist at {:?}",
+            "Backslash entry should be extracted under the project directory, at {:?}",
             dodgy_path
+        );
+        assert!(
+            !tmp.path().join("dodgy").exists(),
+            "Nothing may be written outside the project directory"
         );
     }
 
@@ -268,7 +273,7 @@ mod tests {
         let mut entries = HashSet::new();
         for i in 0..archive.len() {
             let entry = archive.by_index(i).expect("failed to read zip entry");
-            entries.insert(entry.name().to_string());
+            entries.insert(entry.name().expect("valid entry name").to_string());
         }
 
         assert!(entries.contains("images/001.webp"));
