@@ -50,6 +50,9 @@ jobs:
       - name: Enforce Main Release Guard
         run: ./scripts/guard-main-release.sh main
 
+      - name: Check Rust formatting
+        run: cargo fmt --manifest-path backend/Cargo.toml --check
+
       - name: Build ReScript
         run: npm run res:build
 
