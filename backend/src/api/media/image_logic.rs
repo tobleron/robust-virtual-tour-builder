@@ -107,7 +107,7 @@ pub fn resize_image_batch_sync(data: Vec<u8>) -> Result<Vec<u8>, String> {
 
         for result in results {
             let (filename, data) = result?;
-            zip.start_file(filename, options.clone())
+            zip.start_file(filename, options)
                 .map_err(|e| e.to_string())?;
             zip.write_all(&data).map_err(|e| e.to_string())?;
         }

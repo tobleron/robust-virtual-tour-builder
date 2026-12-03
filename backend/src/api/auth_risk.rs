@@ -10,6 +10,15 @@ use super::{
     MAX_OTP_ISSUES_PER_HOUR_DEFAULT, RiskDecision, TrustedDeviceRecord,
 };
 
+/// Most recent successful login: (when, country, region, latitude, longitude).
+pub(super) type LastSuccessLogin = (
+    chrono::DateTime<Utc>,
+    Option<String>,
+    Option<String>,
+    Option<f64>,
+    Option<f64>,
+);
+
 pub(super) async fn enforce_failed_login_rate_limit(
     pool: &SqlitePool,
     user_id: Option<&str>,
@@ -49,13 +58,7 @@ pub(super) fn haversine_km(lat1: f64, lon1: f64, lat2: f64, lon2: f64) -> f64 {
 }
 
 pub(super) fn evaluate_geo_anomaly(
-    last_success: Option<&(
-        chrono::DateTime<Utc>,
-        Option<String>,
-        Option<String>,
-        Option<f64>,
-        Option<f64>,
-    )>,
+    last_success: Option<&LastSuccessLogin>,
     context: &LoginContext,
 ) -> bool {
     let Some((last_at, last_country, last_region, last_lat, last_lon)) = last_success else {

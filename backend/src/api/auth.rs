@@ -125,6 +125,9 @@ fn parse_user_agent_family(ua: &str) -> Option<String> { auth_context::parse_use
 #[rustfmt::skip]
 fn evaluate_ip_reputation(req: &HttpRequest) -> IpReputation { auth_context::evaluate_ip_reputation(req) }
 
+// Thin forwarding wrapper around the shared auth event logger; the flat argument
+// list mirrors the INSERT it feeds, so grouping it would add noise, not clarity.
+#[allow(clippy::too_many_arguments)]
 async fn log_auth_event(
     pool: &SqlitePool,
     user_id: Option<&str>,
@@ -212,13 +215,7 @@ fn haversine_km(lat1: f64, lon1: f64, lat2: f64, lon2: f64) -> f64 {
 }
 
 fn evaluate_geo_anomaly(
-    last_success: Option<&(
-        chrono::DateTime<Utc>,
-        Option<String>,
-        Option<String>,
-        Option<f64>,
-        Option<f64>,
-    )>,
+    last_success: Option<&auth_risk::LastSuccessLogin>,
     context: &LoginContext,
 ) -> bool {
     auth_risk::evaluate_geo_anomaly(last_success, context)

@@ -2,7 +2,7 @@ use serde_json::Value;
 use std::collections::HashSet;
 use std::fs;
 use std::io::{Read, Write};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use uuid::Uuid;
 use zip::write::FileOptions;
 
@@ -34,7 +34,7 @@ pub fn extract_project_metadata_from_zip(
     Ok((id, data))
 }
 
-pub fn extract_zip_to_project_dir(zip_path: &PathBuf, project_dir: &PathBuf) -> Result<(), String> {
+pub fn extract_zip_to_project_dir(zip_path: &Path, project_dir: &Path) -> Result<(), String> {
     let file = fs::File::open(zip_path).map_err(|e| e.to_string())?;
     let mut archive = zip::ZipArchive::new(file).map_err(|e| e.to_string())?;
 
@@ -42,18 +42,16 @@ pub fn extract_zip_to_project_dir(zip_path: &PathBuf, project_dir: &PathBuf) -> 
         let mut file = archive.by_index(i).map_err(|e| e.to_string())?;
         let outpath = match file.enclosed_name() {
             Some(path) => {
-                let mut safe_path = project_dir.clone();
+                let mut safe_path = project_dir.to_path_buf();
                 for component in path.components() {
-                    match component {
-                        std::path::Component::Normal(name) => {
-                            if let Some(name_str) = name.to_str() {
-                                let sanitized = crate::api::utils::sanitize_filename(name_str)
-                                    .map_err(|e| format!("Invalid path component: {}", e))?;
-                                safe_path.push(sanitized);
-                            }
-                        }
-                        _ => {} // enclosed_name already handles .. and root
+                    if let std::path::Component::Normal(name) = component
+                        && let Some(name_str) = name.to_str()
+                    {
+                        let sanitized = crate::api::utils::sanitize_filename(name_str)
+                            .map_err(|e| format!("Invalid path component: {}", e))?;
+                        safe_path.push(sanitized);
                     }
+                    // Any other component kind is already handled by enclosed_name
                 }
                 safe_path
             }
@@ -63,10 +61,10 @@ pub fn extract_zip_to_project_dir(zip_path: &PathBuf, project_dir: &PathBuf) -> 
         if file.name().ends_with('/') {
             fs::create_dir_all(&outpath).map_err(|e| e.to_string())?;
         } else {
-            if let Some(p) = outpath.parent() {
-                if !p.exists() {
-                    fs::create_dir_all(p).map_err(|e| e.to_string())?;
-                }
+            if let Some(p) = outpath.parent()
+                && !p.exists()
+            {
+                fs::create_dir_all(p).map_err(|e| e.to_string())?;
             }
             let mut outfile = fs::File::create(&outpath).map_err(|e| e.to_string())?;
             std::io::copy(&mut file, &mut outfile).map_err(|e| e.to_string())?;
