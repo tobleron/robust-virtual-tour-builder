@@ -9,6 +9,7 @@ pub fn headless_backend_origin_impl() -> String {
     super::video_logic_support::headless_backend_origin()
 }
 
+#[allow(clippy::too_many_arguments)] // teaser generation threads the same ten inputs through four layers
 pub fn generate_teaser_sync_impl(
     project_data: Value,
     session_id: String,
