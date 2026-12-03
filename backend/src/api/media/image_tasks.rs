@@ -1,5 +1,5 @@
 use std::io::{Cursor, Write};
-use zip::write::FileOptions;
+use zip::write::SimpleFileOptions;
 
 use crate::api::utils::{PROCESSED_IMAGE_WIDTH, TINY_WEBP_QUALITY, WEBP_QUALITY};
 use crate::models::{ExifMetadata, MetadataResponse};
@@ -176,7 +176,7 @@ pub fn create_zip_response(
     let mut zip_buffer = Cursor::new(Vec::new());
     {
         let mut zip = zip::ZipWriter::new(&mut zip_buffer);
-        let options = FileOptions::default()
+        let options = SimpleFileOptions::default()
             .compression_method(zip::CompressionMethod::Stored)
             .unix_permissions(0o755);
 

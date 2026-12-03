@@ -3,7 +3,7 @@ use std::collections::HashMap;
 
 use minify_html::{Cfg, minify};
 use zip::ZipWriter;
-use zip::write::FileOptions;
+use zip::write::SimpleFileOptions;
 
 use super::TARGETS;
 use super::package_assets::{PreparedPackageAssets, SelectedProfiles};
@@ -34,7 +34,7 @@ fn minify_export_html(html: &str) -> Vec<u8> {
 
 pub(super) fn write_root_launcher(
     zip: &mut ZipWriter<std::fs::File>,
-    options: FileOptions,
+    options: SimpleFileOptions,
     selected_profiles: &SelectedProfiles,
 ) -> Result<(), String> {
     let include_web_only = selected_profiles.include_4k
@@ -64,7 +64,7 @@ pub(super) fn write_root_launcher(
 
 pub(super) fn write_shared_assets(
     zip: &mut ZipWriter<std::fs::File>,
-    options: FileOptions,
+    options: SimpleFileOptions,
     selected_profiles: &SelectedProfiles,
     package_assets: &PreparedPackageAssets,
 ) -> Result<(), String> {
@@ -113,7 +113,7 @@ pub(super) fn write_shared_assets(
 
 pub(super) fn write_image_assets(
     zip: &mut ZipWriter<std::fs::File>,
-    options: FileOptions,
+    options: SimpleFileOptions,
     selected_profiles: &SelectedProfiles,
     artifacts_by_resolution: &HashMap<&'static str, Vec<(String, Vec<u8>)>>,
 ) -> Result<(), String> {
@@ -152,7 +152,7 @@ pub(super) fn write_image_assets(
 
 pub(super) fn write_tour_htmls(
     zip: &mut ZipWriter<std::fs::File>,
-    options: FileOptions,
+    options: SimpleFileOptions,
     fields: &HashMap<String, String>,
     selected_profiles: &SelectedProfiles,
 ) -> Result<(), String> {
@@ -189,7 +189,7 @@ pub(super) fn write_tour_htmls(
 
 pub(super) fn write_supporting_files(
     zip: &mut ZipWriter<std::fs::File>,
-    options: FileOptions,
+    options: SimpleFileOptions,
     fields: &HashMap<String, String>,
     selected_profiles: &SelectedProfiles,
     package_assets: &PreparedPackageAssets,
@@ -201,7 +201,7 @@ pub(super) fn write_supporting_files(
 
 pub(super) fn write_project_metadata(
     zip: &mut ZipWriter<std::fs::File>,
-    options: FileOptions,
+    options: SimpleFileOptions,
     fields: &HashMap<String, String>,
 ) -> Result<(), String> {
     if let Some(project_data) = fields.get("project_data") {
@@ -217,7 +217,7 @@ pub(super) fn write_project_metadata(
 
 fn write_desktop_bundle(
     zip: &mut ZipWriter<std::fs::File>,
-    options: FileOptions,
+    options: SimpleFileOptions,
     fields: &HashMap<String, String>,
     selected_profiles: &SelectedProfiles,
     package_assets: &PreparedPackageAssets,
@@ -319,7 +319,7 @@ fn write_desktop_bundle(
 
 fn write_web_only_support(
     zip: &mut ZipWriter<std::fs::File>,
-    options: FileOptions,
+    options: SimpleFileOptions,
     fields: &HashMap<String, String>,
     selected_profiles: &SelectedProfiles,
 ) -> Result<(), String> {
@@ -358,7 +358,7 @@ fn write_web_only_support(
 
 fn write_desktop_support(
     zip: &mut ZipWriter<std::fs::File>,
-    options: FileOptions,
+    options: SimpleFileOptions,
     selected_profiles: &SelectedProfiles,
 ) -> Result<(), String> {
     if selected_profiles.include_desktop_blob_2k {

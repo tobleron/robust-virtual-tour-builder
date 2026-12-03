@@ -1,7 +1,7 @@
 use base64::{Engine as _, engine::general_purpose::STANDARD as BASE64_STANDARD};
 use std::io::Write;
 use zip::ZipWriter;
-use zip::write::FileOptions;
+use zip::write::SimpleFileOptions;
 
 pub fn target_dimensions(src_w: u32, src_h: u32, max_width: u32) -> (u32, u32) {
     if src_w <= max_width {
@@ -15,7 +15,7 @@ pub fn target_dimensions(src_w: u32, src_h: u32, max_width: u32) -> (u32, u32) {
 
 pub fn write_zip_file(
     zip: &mut ZipWriter<std::fs::File>,
-    options: FileOptions,
+    options: SimpleFileOptions,
     path: &str,
     data: &[u8],
 ) -> Result<(), String> {

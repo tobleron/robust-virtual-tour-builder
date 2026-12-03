@@ -2,7 +2,7 @@
 use super::validate::validate_and_clean_project;
 use std::collections::HashSet;
 use std::io::{Read, Write};
-use zip::write::FileOptions;
+use zip::write::SimpleFileOptions;
 
 /// Largest accepted `project.json` after decompression.
 pub const MAX_PROJECT_JSON_BYTES: u64 = 64 * 1024 * 1024;
@@ -86,8 +86,10 @@ pub fn process_uploaded_project_zip(
     // 1. Collect list of files in ZIP for validation
     let mut available_files = HashSet::new();
     for i in 0..archive.len() {
-        if let Ok(file) = archive.by_index(i) {
-            available_files.insert(file.name().to_string());
+        if let Ok(file) = archive.by_index(i)
+            && let Ok(name) = file.name()
+        {
+            available_files.insert(name.to_string());
         }
     }
 
@@ -133,7 +135,7 @@ pub fn process_uploaded_project_zip(
     let output_file =
         tempfile::NamedTempFile::new().map_err(|e| format!("Failed to create temp file: {}", e))?;
     let mut zip_writer = zip::ZipWriter::new(output_file);
-    let options = FileOptions::default()
+    let options = SimpleFileOptions::default()
         .compression_method(zip::CompressionMethod::Stored)
         .unix_permissions(0o755);
 
@@ -153,7 +155,10 @@ pub fn process_uploaded_project_zip(
             .by_index(i)
             .map_err(|e| format!("Failed to read file {}: {}", i, e))?;
 
-        let filename = file.name().to_string();
+        let filename = file
+            .name()
+            .map_err(|e| format!("Invalid file name in archive: {}", e))?
+            .to_string();
 
         // Use hardened sanitization logic
         if let Some(normalized_path) =
@@ -223,7 +228,7 @@ mod tests {
         {
             let mut writer = zip::ZipWriter::new(&mut file);
             let options =
-                FileOptions::default().compression_method(zip::CompressionMethod::Deflated);
+                SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated);
             writer.start_file("project.json", options).unwrap();
             let chunk = vec![b' '; 1024 * 1024];
             for _ in 0..(MAX_PROJECT_JSON_BYTES / (1024 * 1024) + 1) {

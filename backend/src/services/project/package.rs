@@ -6,7 +6,7 @@ mod package_output;
 
 use std::collections::HashMap;
 use zip::ZipWriter;
-use zip::write::FileOptions;
+use zip::write::SimpleFileOptions;
 
 use crate::services::project::package_utils;
 
@@ -34,7 +34,7 @@ fn target_dimensions(src_w: u32, src_h: u32, max_width: u32) -> (u32, u32) {
 
 fn write_zip_file(
     zip: &mut ZipWriter<std::fs::File>,
-    options: FileOptions,
+    options: SimpleFileOptions,
     path: &str,
     data: &[u8],
 ) -> Result<(), String> {
@@ -97,7 +97,7 @@ pub fn create_tour_package(
 
         let file = std::fs::File::create(&output_zip_path).map_err(|e| e.to_string())?;
         let mut zip = zip::ZipWriter::new(file);
-        let options = FileOptions::default()
+        let options = SimpleFileOptions::default()
             .compression_method(zip::CompressionMethod::Stored)
             .unix_permissions(0o755);
 
