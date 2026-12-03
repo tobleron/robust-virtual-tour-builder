@@ -36,7 +36,10 @@ fn check_archive_budget(
         count += 1;
         total = total.saturating_add(size);
         if count > max_entries {
-            return Err(format!("Project archive has too many files (limit {})", max_entries));
+            return Err(format!(
+                "Project archive has too many files (limit {})",
+                max_entries
+            ));
         }
         if total > max_total {
             return Err(format!(
@@ -219,7 +222,8 @@ mod tests {
         let mut file = tempfile::tempfile().unwrap();
         {
             let mut writer = zip::ZipWriter::new(&mut file);
-            let options = FileOptions::default().compression_method(zip::CompressionMethod::Deflated);
+            let options =
+                FileOptions::default().compression_method(zip::CompressionMethod::Deflated);
             writer.start_file("project.json", options).unwrap();
             let chunk = vec![b' '; 1024 * 1024];
             for _ in 0..(MAX_PROJECT_JSON_BYTES / (1024 * 1024) + 1) {

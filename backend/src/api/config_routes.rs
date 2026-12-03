@@ -228,4 +228,3 @@ pub(super) fn configure_api(cfg: &mut web::ServiceConfig, limiters: &RateLimiter
 
 #[cfg(not(feature = "builder-runtime"))]
 pub(super) fn configure_api(_cfg: &mut web::ServiceConfig, _limiters: &RateLimiters) {}
-
