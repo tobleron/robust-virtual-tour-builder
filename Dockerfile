@@ -18,7 +18,8 @@ RUN npm install -g npm@11.6.2
 RUN npm ci
 RUN npm run build
 
-FROM rust:1.88-bookworm AS backend-builder
+# Pinned to the toolchain CI builds with. zip 9.9 needs rustc 1.89 or newer.
+FROM rust:1.100-bookworm AS backend-builder
 WORKDIR /app/backend
 ENV CARGO_PROFILE_RELEASE_LTO=false
 ENV CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16

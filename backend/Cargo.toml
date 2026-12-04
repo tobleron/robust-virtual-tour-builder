@@ -2,6 +2,8 @@
 name = "backend"
 version = "5.3.11"
 edition = "2024"
+# zip 9.9 needs 1.89; keep this at or below the toolchain the Docker image pins.
+rust-version = "1.89"
 default-run = "backend"
 build = "build.rs"
 
