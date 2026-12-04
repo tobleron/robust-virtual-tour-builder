@@ -53,18 +53,23 @@ pub(super) async fn send_email_or_log(
 
         Ok(())
     } else {
+        let production = super::is_production();
         tracing::warn!(
             module = "AuthApi",
             to = %to_email,
             subject = %subject,
-            "RESEND_API_KEY missing; email not sent via provider (logged for dev fallback)"
+            production,
+            "RESEND_API_KEY missing; email not sent via provider"
         );
-        tracing::info!(module = "AuthApi", body = %html_body, "EMAIL_DEV_FALLBACK_BODY");
-        if super::is_production() {
+        if production {
             return Err(AppError::InternalError(
                 "Email provider is not configured in production.".into(),
             ));
         }
+        // Development only. The body carries verification and password reset
+        // links, which are as sensitive as a password, so it never reaches the
+        // logs of a production deployment.
+        tracing::info!(module = "AuthApi", body = %html_body, "EMAIL_DEV_FALLBACK_BODY");
         Ok(())
     }
 }
