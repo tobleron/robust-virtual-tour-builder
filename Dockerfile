@@ -23,7 +23,7 @@ FROM rust:1.100-bookworm AS backend-builder
 WORKDIR /app/backend
 ENV CARGO_PROFILE_RELEASE_LTO=false
 ENV CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16
-COPY backend/Cargo.toml backend/Cargo.lock ./
+COPY backend/Cargo.toml backend/Cargo.lock backend/build.rs ./
 COPY backend/src ./src
 COPY backend/migrations ./migrations
 RUN cargo build --release
