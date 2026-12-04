@@ -38,7 +38,7 @@ pub async fn serve_project_file(
         .cloned()
         .ok_or(AppError::Unauthorized("Authentication required".into()))?;
 
-    tracing::info!(user_id = %user.id, project_id = %project_id, filename = %filename, "SERVE_PROJECT_FILE_START");
+    tracing::info!(user_id = %user.id, project_id = %project_id, "SERVE_PROJECT_FILE_START");
 
     // Security Check: Sanitize
     let safe_filename = match sanitize_filename(&filename) {
@@ -60,9 +60,10 @@ pub async fn serve_project_file(
     let thumbnails_path = project_path.join("thumbnails").join(&safe_filename);
     let root_path = project_path.join(&safe_filename);
 
-    tracing::info!(
-        path = ?images_path,
-        thumbnails_path = ?thumbnails_path,
+    // Absolute paths stay out of the logs: they carry the server's layout and
+    // the user's directory names.
+    tracing::debug!(
+        project_id = %project_id,
         "Checking images/ and thumbnails/ subdirs for file request"
     );
 
@@ -73,13 +74,13 @@ pub async fn serve_project_file(
     // 4. If filename has extension, check images/filename_without_extension (Legacy fallback)
 
     let file_path = if images_path.exists() && images_path.is_file() {
-        tracing::info!(path = ?images_path, "Serving from images/ subdir");
+        tracing::debug!(project_id = %project_id, subdir = "images", "Serving from images/ subdir");
         images_path
     } else if thumbnails_path.exists() && thumbnails_path.is_file() {
-        tracing::info!(path = ?thumbnails_path, "Serving from thumbnails/ subdir");
+        tracing::debug!(project_id = %project_id, subdir = "thumbnails", "Serving from thumbnails/ subdir");
         thumbnails_path
     } else if root_path.exists() && root_path.is_file() {
-        tracing::info!(path = ?root_path, "Serving from project root");
+        tracing::debug!(project_id = %project_id, subdir = "root", "Serving from project root");
         root_path
     } else {
         // Fallback: Check if file exists without extension
@@ -92,7 +93,7 @@ pub async fn serve_project_file(
                 let image_no_ext = project_path.join("images").join(stem_str.as_ref());
                 if image_no_ext.exists() && image_no_ext.is_file() {
                     tracing::warn!(
-                        path = ?image_no_ext,
+                        project_id = %project_id,
                         original = %safe_filename,
                         "Serving extensionless fallback from images/"
                     );
@@ -101,7 +102,7 @@ pub async fn serve_project_file(
                     let thumbnail_no_ext = project_path.join("thumbnails").join(stem_str.as_ref());
                     if thumbnail_no_ext.exists() && thumbnail_no_ext.is_file() {
                         tracing::warn!(
-                            path = ?thumbnail_no_ext,
+                            project_id = %project_id,
                             original = %safe_filename,
                             "Serving extensionless fallback from thumbnails/"
                         );
@@ -242,7 +243,7 @@ pub async fn serve_project_file(
             Ok(response)
         }
         Err(e) => {
-            tracing::error!(path = ?file_path, error = %e, "FAILED_TO_OPEN_FILE");
+            tracing::error!(project_id = %project_id, error = %e, "FAILED_TO_OPEN_FILE");
             Err(AppError::IoError(e))
         }
     }
