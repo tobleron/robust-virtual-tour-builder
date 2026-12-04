@@ -30,18 +30,36 @@ RUN cargo build --release
 
 FROM debian:bookworm-slim
 WORKDIR /app/backend
+
+# curl is here for the healthcheck below; ffmpeg is required at runtime by the
+# video export path.
 RUN apt-get update \
-  && apt-get install -y --no-install-recommends ca-certificates ffmpeg \
-  && rm -rf /var/lib/apt/lists/*
+  && apt-get install -y --no-install-recommends ca-certificates curl ffmpeg \
+  && rm -rf /var/lib/apt/lists/* \
+  && groupadd --system --gid 10001 app \
+  && useradd --system --uid 10001 --gid app --home-dir /app --shell /usr/sbin/nologin app
 
 COPY --from=backend-builder /app/backend/target/release/backend /app/backend/backend
 COPY --from=backend-builder /app/backend/migrations /app/backend/migrations
 COPY --from=frontend-builder /app/dist /app/dist
 COPY --from=frontend-builder /app/public /app/public
 
+# The server writes its SQLite database and uploads under data/, the geocoding
+# cache under ../cache and logs under ../logs, all relative to /app/backend.
+RUN mkdir -p /app/backend/data /app/cache /app/logs \
+  && chown -R app:app /app/backend/data /app/cache /app/logs
+
 ENV NODE_ENV=production
 ENV RUST_LOG=info
 ENV PORT=8080
 EXPOSE 8080
+
+USER app
+
+# /health is the cheap liveness route: it does not touch the database or disk,
+# so a degraded disk does not make the container look dead. Use /api/health for
+# the deeper readiness check.
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+  CMD curl -fsS "http://127.0.0.1:${PORT}/health" || exit 1
 
 CMD ["/app/backend/backend"]
