@@ -12,7 +12,6 @@ COPY src ./src
 COPY tests ./tests
 COPY css ./css
 COPY public ./public
-COPY lib ./lib
 COPY jsconfig.json ./
 COPY index.html ./
 RUN npm install -g npm@11.6.2
