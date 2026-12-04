@@ -17,6 +17,16 @@ Complete guide for deploying via Cloudflare Tunnel to expose the application at 
 - Security considerations
 - What Tunnel does NOT solve
 
+### [Backup, Restore and Upgrade](./backup-restore.md)
+What holds state, consistent backups of the SQLite database while the server
+runs, restore procedure, and what an upgrade does to your data.
+
+**Key Topics:**
+- WAL-safe backup with `sqlite3 .backup` / `VACUUM INTO`
+- Restore and rollback
+- Forward-only migrations at startup
+- Volumes and healthcheck in the container image
+
 ---
 
 ## Planned Documents
