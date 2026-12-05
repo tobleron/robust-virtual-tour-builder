@@ -1,7 +1,55 @@
 # Architecture Overview
 
-**Last Updated:** March 19, 2026  
-**Version:** 5.3.6
+**Last Updated:** December 5, 2026  
+**Version:** 5.3.11
+
+---
+
+## Current Shape of the System
+
+Two halves, one process at runtime.
+
+- **Frontend**: ReScript compiled in-source to `.bs.js` next to each `.res` file, with React for the view layer, bundled by rsbuild into `dist/`. `src/` is the source of truth; the compiled `.bs.js` files and `lib/` are build output.
+- **Backend**: a Rust service on actix-web that serves the API under `/api/*` and the built frontend from `dist/`, so a deployment is one origin and one port. It runs on SQLite through sqlx, with migrations applied at startup and forward-only.
+
+### Cargo features
+
+`backend/Cargo.toml` defines two features, both on by default:
+
+| Feature | What it adds | Why it can be turned off |
+|---|---|---|
+| `builder-runtime` | the builder API surface | a build without it is not a builder |
+| `video-export` | the teaser/video export path, including `headless_chrome` | it is the heaviest dependency in the tree; `--no-default-features --features builder-runtime` gives a builder without video export, and is what fits on a small machine |
+
+CI checks both configurations: the full test suite runs on the default features, and a separate step runs `cargo check --no-default-features --features builder-runtime`.
+
+### Where state lives
+
+| Path | Contents |
+|---|---|
+| `data/database.db` | the SQLite database, in WAL mode |
+| `data/` | uploaded project assets |
+| `cache/geocoding.json` | reverse-geocoding cache |
+| `logs/` | rotating log files |
+
+The container creates these as uid 10001 and chowns them to the app user; [backup-restore.md](../operations/backup-restore.md) covers consistent backups while the server runs.
+
+### Endpoints that report state
+
+- `/health` is liveness: it answers without touching the database or the disk, which is what the container healthcheck uses.
+- `/api/health` is readiness: it probes the database and checks that the data and cache directories are writable. It is reachable without a session, so it names directories rather than their full paths.
+
+### How it is deployed
+
+Either `scripts/setup-local-builder.sh` for a single machine, or the container image built by `.github/workflows/docker.yml` (non-root, `ffmpeg` for export, Rust version pinned in the `Dockerfile` to satisfy the dependency minimum). [deployment.md](../operations/deployment.md) covers the Cloudflare Tunnel setup.
+
+### Where to read next
+
+- [MAP.md](../../MAP.md): directory-level topology.
+- [DATA_FLOW.md](../../DATA_FLOW.md): how a project moves through the system.
+- [async_processing.md](./async_processing.md): the queue and worker design, currently a proposal.
+- [robustness.md](./robustness.md): circuit breakers, retry and rate limiting.
+- [docs/guides/release.md](../guides/release.md): how a version is cut.
 
 ---
 
