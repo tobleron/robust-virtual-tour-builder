@@ -5,6 +5,8 @@
 
 ---
 
+New contributors: start with [CONTRIBUTING.md](../CONTRIBUTING.md) for setup, the test commands and the pull request rules.
+
 ## 📚 Documentation Structure
 
 ### [Architecture](./architecture/)
