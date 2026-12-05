@@ -301,7 +301,7 @@ Start here depending on intent:
 
 ## Development & Contribution Guide
 
-Development setup, tooling, and `_dev-system` guidance now live in [DEVELOPERS_README.md](DEVELOPERS_README.md).
+Start with [CONTRIBUTING.md](CONTRIBUTING.md) for the path from a fresh clone to a merged pull request, then [DEVELOPERS_README.md](DEVELOPERS_README.md) for setup, tooling and `_dev-system` guidance.
 
 ## License
 

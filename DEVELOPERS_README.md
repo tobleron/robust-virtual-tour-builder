@@ -2,6 +2,8 @@
 
 This repository uses a dual-reader model: `README.md` is now exclusively for end-users, while this `DEVELOPERS_README.md` is the reference for contributors and maintainers working on the code.
 
+If you are here to make a change rather than to read about the code, start with [CONTRIBUTING.md](CONTRIBUTING.md): it has the requirements, the commands CI runs, and the branch and review rules.
+
 ## Before You Touch Code
 1. Read `MAP.md` and `DATA_FLOW.md` to understand the topology and primary data flows.
 2. Review `AGENTS.md` plus the relevant workflow guide under `.agent/workflows/` before editing the matching language (`rescript-standards.md` for `.res`, `rust-standards.md` for `.rs`, `testing-standards.md` for tests, etc.).
