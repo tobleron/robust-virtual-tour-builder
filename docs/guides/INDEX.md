@@ -9,6 +9,9 @@ Implementation guides and AI agent configuration documentation.
 ### [Implementation Guide](./implementation.md)
 Project-specific implementation mappings and development procedures.
 
+### [Troubleshooting](./troubleshooting.md)
+Symptom to cause to fix, for the build, the tests, the dev server, health checks and the Docker image.
+
 ### [AI Agents Guide](./ai_agents.md)
 AI agent configurations, parallelization strategies, and capacity planning.
 
