@@ -70,3 +70,11 @@ lto = true           # Link-Time Optimization for smaller, faster binaries
 codegen-units = 1    # Single codegen unit for maximum optimization
 opt-level = 3        # Maximum optimization level
 strip = true         # Strip debug symbols from binary
+
+# The transcode benchmark calls into the video-export module, which does not
+# exist when the crate is built without that feature. Without this gate,
+# `cargo test --no-default-features --features builder-runtime` fails to compile
+# the test target instead of skipping it.
+[[test]]
+name = "bench_transcode"
+required-features = ["video-export"]
