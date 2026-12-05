@@ -55,7 +55,7 @@ jsonwebtoken = "9.3"
 oauth2 = "4.4"
 
 actix-web-prom = "0.7"
-prometheus = "0.13"
+prometheus = "0.14"
 tempfile = "3.24.0"
 tracing-appender = "0.2.4"
 tracing-tree = "0.4.1"
