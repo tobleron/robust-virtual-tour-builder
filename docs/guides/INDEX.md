@@ -9,6 +9,9 @@ Implementation guides and AI agent configuration documentation.
 ### [Implementation Guide](./implementation.md)
 Project-specific implementation mappings and development procedures.
 
+### [Release Process and Versioning](./release.md)
+Where the version lives, how the scripts bump it, and the commands that cut a release.
+
 ### [Troubleshooting](./troubleshooting.md)
 Symptom to cause to fix, for the build, the tests, the dev server, health checks and the Docker image.
 
