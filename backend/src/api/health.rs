@@ -64,13 +64,28 @@ fn cache_dir_from_env() -> PathBuf {
         .map_or_else(|| PathBuf::from("../cache"), PathBuf::from)
 }
 
+/// A short name for a directory: its last path component.
+///
+/// `/api/health` is reachable without a session, so the response must not
+/// disclose the absolute layout of the host filesystem. The panel only needs to
+/// tell "cache" from "data", and the full path stays in the server's own config
+/// and logs.
+fn dir_label(path: &Path) -> String {
+    path.file_name()
+        .map(|name| name.to_string_lossy().into_owned())
+        .unwrap_or_else(|| ".".to_string())
+}
+
+/// Check that a directory exists and is writable, without putting the path in
+/// the returned message: this message travels in a public HTTP response and
+/// into Sentry.
 fn probe_dir_writable(path: &Path, probe_name: &str) -> Result<(), String> {
     std::fs::create_dir_all(path)
-        .map_err(|e| format!("create_dir_all failed for '{}': {}", path.display(), e))?;
+        .map_err(|e| format!("{} directory is not usable: {}", probe_name, e.kind()))?;
 
     let probe_file = path.join(format!(".health_probe_{}", probe_name));
     std::fs::write(&probe_file, b"ok")
-        .map_err(|e| format!("write failed for '{}': {}", probe_file.display(), e))?;
+        .map_err(|e| format!("{} directory is not writable: {}", probe_name, e.kind()))?;
 
     let _ = std::fs::remove_file(&probe_file);
     Ok(())
@@ -85,7 +100,12 @@ pub async fn health_check(db_pool: web::Data<SqlitePool>) -> impl Responder {
         .await;
     let (db_ok, db_message) = match db_probe {
         Ok(_) => (true, None),
-        Err(e) => (false, Some(format!("database probe failed: {}", e))),
+        Err(e) => {
+            // The driver error can carry the database path; keep it in the log
+            // and out of the public response.
+            tracing::error!(module = "Health", error = %e, "DATABASE_PROBE_FAILED");
+            (false, Some("database probe failed".to_string()))
+        }
     };
 
     // Disk health: ensure cache/database directories are writable.
@@ -133,8 +153,8 @@ pub async fn health_check(db_pool: web::Data<SqlitePool>) -> impl Responder {
         },
         disk: HealthDisk {
             status: if disk_ok { "ok" } else { "error" }.to_string(),
-            cache_dir: cache_dir.display().to_string(),
-            database_dir: database_dir.display().to_string(),
+            cache_dir: dir_label(&cache_dir),
+            database_dir: dir_label(&database_dir),
         },
         cache: HealthCache {
             #[cfg(feature = "builder-runtime")]
@@ -213,5 +233,70 @@ mod tests {
     fn sqlite_dir_handles_nested_path() {
         let dir = sqlite_data_dir_from_url("sqlite://foo/bar/baz.db");
         assert_eq!(dir, PathBuf::from("foo/bar"));
+    }
+
+    #[test]
+    fn dir_label_keeps_only_the_last_component() {
+        assert_eq!(dir_label(Path::new("/home/alice/app/data")), "data");
+        assert_eq!(dir_label(Path::new("../cache")), "cache");
+        assert_eq!(dir_label(Path::new("data")), "data");
+        assert_eq!(dir_label(Path::new("/")), ".");
+    }
+
+    #[test]
+    fn probe_error_message_does_not_disclose_the_path() {
+        let dir = std::env::temp_dir().join(format!("health_probe_{}", std::process::id()));
+        std::fs::create_dir_all(&dir).expect("create temp dir");
+        // A file where a directory is expected makes create_dir_all fail.
+        let blocker = dir.join("blocker");
+        std::fs::write(&blocker, b"x").expect("write blocker file");
+
+        let err = probe_dir_writable(&blocker.join("sub"), "cache").expect_err("probe must fail");
+        assert!(
+            !err.contains(&dir.display().to_string()),
+            "message leaked the path: {err}"
+        );
+        assert!(!err.contains('/'), "message leaked a path separator: {err}");
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn health_response_serializes_directory_labels_not_paths() {
+        let response = HealthResponse {
+            status: "ok".to_string(),
+            timestamp: "2026-01-01T00:00:00Z".to_string(),
+            db: HealthComponent {
+                status: "ok".to_string(),
+                message: None,
+            },
+            disk: HealthDisk {
+                status: "ok".to_string(),
+                cache_dir: dir_label(Path::new("/srv/app/cache")),
+                database_dir: dir_label(Path::new("/srv/app/data")),
+            },
+            cache: HealthCache {
+                cache_size: 0,
+                max_cache_size: 0,
+                hits: 0,
+                misses: 0,
+                hit_rate: 0.0,
+            },
+            runtime: HealthRuntime { active_sessions: 0 },
+        };
+
+        let json = serde_json::to_string(&response).expect("serialize health response");
+        assert!(
+            json.contains("\"cacheDir\":\"cache\""),
+            "unexpected json: {json}"
+        );
+        assert!(
+            json.contains("\"databaseDir\":\"data\""),
+            "unexpected json: {json}"
+        );
+        assert!(
+            !json.contains("/srv"),
+            "json leaked an absolute path: {json}"
+        );
     }
 }
