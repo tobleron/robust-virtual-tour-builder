@@ -25,7 +25,11 @@ Those are the maintainer's decision, not a contribution.
 | npm | 11.6.2 | CI pins this exact version |
 | Rust | 1.89 or newer | `backend/Cargo.toml` declares `rust-version`; the crate uses edition 2024 |
 | ffmpeg | any recent | video export and the backend tests |
+| OpenSSL headers | any supported release | `openssl-sys` builds through `native-tls`; without the headers the backend fails at `Could not find directory of OpenSSL installation` |
+| pkg-config | any recent | OpenSSL discovery |
 | git | any recent | |
+
+Install the system packages first: `libssl-dev` and `pkg-config` on Debian or Ubuntu (`apt-get install libssl-dev pkg-config`), `openssl-devel` and `pkgconf-pkg-config` on Fedora (`dnf install openssl-devel pkgconf-pkg-config`), `openssl` and `pkgconf` through Homebrew on macOS.
 
 Docker is optional. The image builds in CI; you do not need it locally to contribute.
 
@@ -76,6 +80,8 @@ npm run budget:bundle
 - `cd backend && cargo test` runs only the Rust tests.
 
 The runtime budget suite (Playwright, `npm run budget:ci`) is off in CI by default because it is slow; run it when you touch the viewer, the export path or anything that changes bundle size.
+
+The `video-export` feature is on by default, so a plain `cargo test` builds the whole crate. On a small machine (2 GB is not enough for the default build) use the builder-only configuration instead: `cargo check --no-default-features --features builder-runtime`.
 
 If a test needs a browser, `npm run test:e2e` uses Playwright; install Chromium once with `npx playwright install chromium`.
 
