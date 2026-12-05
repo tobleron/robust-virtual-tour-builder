@@ -1,0 +1,50 @@
+name: Coverage
+
+# A report, not a gate: coverage runs on main after a merge and on request, so a
+# pull request still gets its answer from CI in a few minutes.
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - 'backend/**'
+      - '.github/workflows/coverage.yml'
+
+concurrency:
+  group: coverage-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend coverage
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v7
+
+      - name: Setup Rust
+        uses: actions-rust-lang/setup-rust-toolchain@v1
+        with:
+          toolchain: stable
+          components: llvm-tools-preview
+
+      - name: Install cargo-llvm-cov
+        uses: taiki-e/install-action@cargo-llvm-cov
+
+      - name: Install System Dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+
+      - name: Run the backend tests with coverage
+        run: |
+          cargo llvm-cov --manifest-path backend/Cargo.toml \
+            --lcov --output-path backend-lcov.info --summary-only
+
+      - name: Keep the report
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-coverage
+          path: backend-lcov.info
+          if-no-files-found: error
