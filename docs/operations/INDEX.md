@@ -29,6 +29,11 @@ runs, restore procedure, and what an upgrade does to your data.
 
 ---
 
+### [Readiness Report](./readiness-report.md)
+What a week of hardening put in place, what it did not, the known risks, and the decisions that belong to the owner.
+
+---
+
 ## Planned Documents
 
 ### Monitoring (TODO)
