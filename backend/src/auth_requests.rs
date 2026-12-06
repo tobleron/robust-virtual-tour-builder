@@ -1,4 +1,8 @@
 // @efficiency-role: service-orchestrator
+// actix middleware helpers return `HttpResponse` as their error type. Clippy's
+// `result_large_err` fires on that by size alone; boxing it would only move the
+// allocation around on a path these functions take when a request is rejected.
+#![allow(clippy::result_large_err)]
 use crate::auth::decode_token;
 use crate::models::User;
 use actix_web::{HttpMessage, HttpResponse, dev::ServiceRequest, http::header, web};

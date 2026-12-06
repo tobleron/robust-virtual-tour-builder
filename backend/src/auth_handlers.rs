@@ -24,8 +24,12 @@ pub(super) fn new_auth_service() -> Result<AuthService, AppError> {
     let token_url = TokenUrl::new("https://www.googleapis.com/oauth2/v3/token".to_string())
         .map_err(|e| AppError::InternalError(format!("Invalid Token URL: {}", e)))?;
 
+    // oauth2 5 builds the client in steps instead of taking every endpoint at once.
     let client =
-        BasicClient::new(client_id, Some(client_secret), auth_url, Some(token_url))
+        BasicClient::new(client_id)
+            .set_client_secret(client_secret)
+            .set_auth_uri(auth_url)
+            .set_token_uri(token_url)
             .set_redirect_uri(
                 RedirectUrl::new(env::var("GOOGLE_REDIRECT_URL").unwrap_or_else(|_| {
                     "http://localhost:8080/api/auth/google/callback".to_string()
