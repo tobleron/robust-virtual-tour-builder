@@ -23,9 +23,21 @@ MARKERS=(
   "pub async fn dev_signin"
 )
 
+# ripgrep is not installed on every runner. Without a fallback the search
+# below returns nothing and the guard passes without looking, which is worse
+# than not having it: it reads as a check that ran.
+if command -v rg >/dev/null 2>&1; then
+  search() { rg -n -F --glob '!**/*.md' --glob '!**/*.sql' "$1" "${SEARCH_ROOTS[@]}" || true; }
+elif command -v grep >/dev/null 2>&1; then
+  search() { grep -rnF --exclude='*.md' --exclude='*.sql' -- "$1" "${SEARCH_ROOTS[@]}" || true; }
+else
+  echo "::error::Neither rg nor grep is available; the release guard cannot run."
+  exit 2
+fi
+
 violations=""
 for marker in "${MARKERS[@]}"; do
-  match=$(rg -n -F --glob '!**/*.md' --glob '!**/*.sql' "$marker" "${SEARCH_ROOTS[@]}" || true)
+  match=$(search "$marker")
   if [ -n "$match" ]; then
     violations="${violations}\n[marker] ${marker}\n${match}\n"
   fi
