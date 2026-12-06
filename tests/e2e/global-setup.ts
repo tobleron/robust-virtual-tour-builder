@@ -64,10 +64,7 @@ async function ensureLocalOwner(): Promise<void> {
   console.log('Global Setup: created the local owner account for the e2e run.');
 }
 
-async function globalSetup(config: FullConfig) {
-  const { baseURL } = config.projects[0].use;
-  void baseURL;
-
+async function globalSetup(_config: FullConfig) {
   await waitForBackend();
   await ensureLocalOwner();
 }
