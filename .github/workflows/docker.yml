@@ -2,6 +2,27 @@ name: Docker image
 
 on:
   workflow_dispatch:
+  # A pull request that touches the Dockerfile or the Rust manifest can break the
+  # image without failing `Build and Test`; that is how a declared test target
+  # took the image down on main for a day. Build on the PR too, so the failure
+  # lands before the merge.
+  pull_request:
+    paths:
+      - 'Dockerfile'
+      - '.dockerignore'
+      - 'backend/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'rescript.json'
+      - 'rsbuild.config.mjs'
+      - 'tailwind.config.js'
+      - 'postcss.config.js'
+      - 'scripts/**'
+      - 'src/**'
+      - 'css/**'
+      - 'lib/**'
+      - 'public/**'
+      - 'index.html'
   push:
     branches:
       - main
