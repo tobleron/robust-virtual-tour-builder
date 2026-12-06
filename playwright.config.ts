@@ -140,7 +140,9 @@ export default defineConfig({
       'npm run res:build && concurrently --kill-others -n "BACK,FRONT" -c "blue,green" "npm run dev:backend" "npm run dev:frontend"',
     url: 'http://localhost:3000',
     reuseExistingServer: isBudgetMode ? false : true,
-    timeout: 120 * 1000,
+    // The dev stack has to compile ReScript and start rsbuild before it answers;
+    // 120 seconds is tight on a cold CI runner.
+    timeout: 240 * 1000,
     env: {
       ...process.env,
       DISABLE_TELEMETRY: 'true',
