@@ -26,6 +26,10 @@ ENV CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16
 COPY backend/Cargo.toml backend/Cargo.lock backend/build.rs ./
 COPY backend/src ./src
 COPY backend/migrations ./migrations
+# The manifest declares a test target (bench_transcode). Cargo parses the whole
+# manifest before building, so the file has to be present even though a release
+# build never compiles it.
+COPY backend/tests ./tests
 RUN cargo build --release
 
 FROM debian:bookworm-slim
