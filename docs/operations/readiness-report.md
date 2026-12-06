@@ -28,13 +28,38 @@ It is not yet a finished enterprise product, and this report says where. The hon
 ## What is not in place
 
 1. **Coverage depth.** 26.8% of backend lines, and the number is a report, not a gate. The frontend has no coverage measurement at all. The upload, import and export paths, which are where a crafted input would land, are the least covered.
-2. **Four dependency upgrades do not pass.** `jsonwebtoken` 9 to 10, `prometheus` 0.14, `reqwest` 0.12 and `actions-rust-lang/setup-rust-toolchain` v2 fail in the full test step, as they did on December 1. `rand` waits on a rebase. Until they are worked through, the repo is a version behind on four dependencies.
+2. **22 Rust advisories are open, and four dependency upgrades do not pass.** The audit section below lists them; most trace to three upgrades that fail the test suite today. `jsonwebtoken` 9 to 10, `prometheus` 0.14, `reqwest` 0.12 and `actions-rust-lang/setup-rust-toolchain` v2 fail in the full test step, as they did on December 1. `rand` waits on a rebase. Until they are worked through, the repo is a version behind on four dependencies.
 3. **No performance gate in CI.** The runtime budget suite is disabled (`ENABLE_RUNTIME_BUDGETS: 'false'`), so a regression in the viewer would not be caught before merge. The bundle budget does run.
 4. **No monitoring or alerting runbook.** Sentry is wired into the backend (`sentry` crate, health endpoint reports failures through it), but no page documents the DSN setup, what to alert on, or who responds. `docs/operations/INDEX.md` lists monitoring and incident response as TODO.
 5. **The image is built, not published.** `.github/workflows/docker.yml` builds on `main` and pushes nowhere, so there is no signed, versioned artifact to deploy from.
 6. **Branch protection is minimal by design.** `Build and Test` is required, but a branch need not be up to date and no review is required. That fits a single maintainer; it would not satisfy a team that requires review.
 7. **No Node version contract.** `package.json` has no `engines` field, and CI pins Node 20 while a fresh clone on Node 22 works. Contributors can land on any version without a warning.
 8. **Portal migrations remain.** The unfinished portal was removed, but its SQL migrations stay because they are already applied on existing installs. That is deliberate and still a piece of surface area to explain.
+
+## Dependency audit, first run
+
+The audit workflow ran for the first time on December 6, 2026. Until then nothing in the repo checked the Rust advisory database, so these are not new problems, only newly visible ones.
+
+`cargo audit` against `backend/Cargo.lock` (659 crates): **22 vulnerabilities** and 13 warnings (unmaintained, unsound, yanked).
+
+| Crate | Version | Advisory | Fix | Reachability |
+|---|---|---|---|---|
+| `actix-web` | 4.12.1 | RUSTSEC-2026-0447, compressed request bodies exhaust memory before extractor limits | >= 4.18.2 | The HTTP entry point; a request body is attacker-controlled |
+| `libsqlite3-sys` | 0.30.1 | RUSTSEC-2026-0459, bundled SQLite CVE | >= 0.39.0 | The database layer; needs a `sqlx` upgrade |
+| `rustls` | 0.21.12, 0.23.36 | RUSTSEC-2026-0346/0348/0349/0285 | >= 0.23.46 | 0.21 arrives through `reqwest` 0.11 |
+| `rustls-webpki` | 0.101.7 | RUSTSEC-2026-0098/0099/0104/0382 | >= 0.103.16 | Same chain: `reqwest` 0.11 |
+| `rsa` | 0.9.10 | RUSTSEC-2023-0071, Marvin attack | >= 0.10.0 | `jsonwebtoken` 9 |
+| `actix-files` | 0.6.10 | RUSTSEC-2026-0443, hidden file disclosure through Windows short names | >= 0.7.4 | Windows hosts only |
+| `h2` | 0.3.27 | RUSTSEC-2026-0258, unbounded empty DATA frames | >= 0.4.16 | Arrives with the HTTP stack |
+| `tokio` | 1.49.0 | RUSTSEC-2026-0386, `AsyncFd` I/O safety | >= 1.51.6 | Only if `AsyncFd` is used |
+| `rand` | 0.8.5, 0.9.2 | RUSTSEC-2026-0097, unsound with a custom logger | >= 0.9.3 / 0.8.6 | Needs a custom `log` logger to matter |
+| `crossbeam-epoch`, `event-listener`, `rkyv`, `protobuf`, `cookie`, `webpki-roots`, `webpki-root-certs` | | pointer/recursion/root-store issues | patch or minor bumps | Mostly transitive, none on a path this app exercises directly |
+
+The pattern is clear: three upgrades that are already open as pull requests (`reqwest` 0.12, `jsonwebtoken` 10, and the actix stack) remove most of this list. They fail the full test step today, which is exactly why they are still open.
+
+`npm audit` on the same run: **0 vulnerabilities** in production dependencies, 5 (4 moderate, 1 high) across all dependencies, all in the `vitest` and `picomatch` development chain.
+
+What this changes: the "dependency security" row above is honest about the pipeline, not about the result. The pipeline now sees the problem; the upgrades that fix it are the next body of work.
 
 ## Known risks
 
