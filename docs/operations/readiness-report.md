@@ -1,0 +1,62 @@
+# Readiness Report
+
+**Date:** December 6, 2026
+**Scope:** one week of hardening, December 1 to December 6, against the goals in [docs/ENTERPRISE_PLAN.md](../ENTERPRISE_PLAN.md).
+**Question this answers:** can a company adopt, audit and operate this builder with confidence? Where it cannot yet, what is missing?
+
+## Summary
+
+The repo now has the things a reviewer looks for first: a security policy and a private reporting path, dependency audits, format and lint gates in CI, a container that runs as a non-root user and builds in CI, a backup and restore procedure, contributor documentation, and release mechanics that are written down rather than remembered.
+
+It is not yet a finished enterprise product, and this report says where. The honest gaps are test coverage depth (26.8% of backend lines), four dependency upgrades that do not pass the test suite, no performance gate in CI, and no monitoring or alerting story beyond Sentry being wired into the code.
+
+## What is in place
+
+| Area | State | Where |
+|---|---|---|
+| Security policy | Private vulnerability reporting through GitHub, supported-version statement, scope | `SECURITY.md` |
+| Dependency security | CI fails on a high-severity npm production advisory; a scheduled workflow reports Rust and npm advisories weekly | `.github/workflows/ci.yml`, `.github/workflows/audit.yml` |
+| Quality gates | `cargo fmt --check`, clippy with `-D warnings` on the default feature set, ReScript warnings as errors, full test suite, bundle budgets | `.github/workflows/ci.yml` |
+| Tests | 202 frontend test files (vitest), 94 + 95 backend unit tests, 5 integration test binaries | `npm test` |
+| Coverage | Backend coverage reported on `main` under `cargo-llvm-cov`: 112 files, 3599 of 13423 lines (26.8%), lcov artifact kept | `.github/workflows/coverage.yml` |
+| Container | Non-root (uid 10001), `ffmpeg` present, healthcheck on `/health`, pinned Rust toolchain, image built in CI on `main` | `Dockerfile`, `.github/workflows/docker.yml` |
+| Operations | WAL-safe backup, restore and upgrade procedure; readiness versus liveness endpoints documented | `docs/operations/backup-restore.md` |
+| Onboarding | Requirements, the exact CI commands, branch and review rules, PR template, troubleshooting guide | `CONTRIBUTING.md`, `docs/guides/` |
+| Release mechanics | Version source of truth, prefix-to-bump table, the commands that cut a release | `docs/guides/release.md` |
+| Repo settings | Branch protection on `main` requires the `Build and Test` check; force-push and branch deletion disabled; Dependabot alerts, security updates and secret scanning on | GitHub settings |
+
+## What is not in place
+
+1. **Coverage depth.** 26.8% of backend lines, and the number is a report, not a gate. The frontend has no coverage measurement at all. The upload, import and export paths, which are where a crafted input would land, are the least covered.
+2. **Four dependency upgrades do not pass.** `jsonwebtoken` 9 to 10, `prometheus` 0.14, `reqwest` 0.12 and `actions-rust-lang/setup-rust-toolchain` v2 fail in the full test step, as they did on December 1. `rand` waits on a rebase. Until they are worked through, the repo is a version behind on four dependencies.
+3. **No performance gate in CI.** The runtime budget suite is disabled (`ENABLE_RUNTIME_BUDGETS: 'false'`), so a regression in the viewer would not be caught before merge. The bundle budget does run.
+4. **No monitoring or alerting runbook.** Sentry is wired into the backend (`sentry` crate, health endpoint reports failures through it), but no page documents the DSN setup, what to alert on, or who responds. `docs/operations/INDEX.md` lists monitoring and incident response as TODO.
+5. **The image is built, not published.** `.github/workflows/docker.yml` builds on `main` and pushes nowhere, so there is no signed, versioned artifact to deploy from.
+6. **Branch protection is minimal by design.** `Build and Test` is required, but a branch need not be up to date and no review is required. That fits a single maintainer; it would not satisfy a team that requires review.
+7. **No Node version contract.** `package.json` has no `engines` field, and CI pins Node 20 while a fresh clone on Node 22 works. Contributors can land on any version without a warning.
+8. **Portal migrations remain.** The unfinished portal was removed, but its SQL migrations stay because they are already applied on existing installs. That is deliberate and still a piece of surface area to explain.
+
+## Known risks
+
+- **A regression in the export pipeline is invisible until someone exports.** The export path has unit tests around its inputs and budgets, but the end-to-end render is only covered by the budget suite that CI does not run.
+- **The audit workflows are reports.** A new advisory against a dependency nobody is upgrading will show up in a log and nowhere else; nothing opens an issue or notifies a person yet.
+- **The public health endpoint.** `/api/health` no longer discloses host paths, but it still answers without a session and still reports cache hit rates and session counts. That is a deliberate trade for operator visibility; it is worth a second look before exposing an instance publicly.
+- **`main` is the adopter path.** With branch protection requiring only a green check, a merge to `main` is a release-grade event that one green run gates.
+
+## Decisions for the owner
+
+1. **Release.** A release candidate is tagged from `main` as `v5.4.0-rc.1` with the notes in `CHANGELOG.md`. Promoting it to `v5.4.0` is a decision, not a formality: it is what adopters on `main` will be told is current, and the version in `package.json` moves at that point.
+2. **Publish the image.** Building in CI is done; publishing to a registry (GHCR or elsewhere) needs a decision about visibility and supply chain.
+3. **Tighten branch protection.** Requiring an up-to-date branch and, if anyone else ever contributes, a review.
+4. **Coverage targets.** Whether to add a frontend measurement and a floor for the backend, and which number the floor should be.
+5. **Runtime budgets in CI.** Turning them on costs CI minutes and catches viewer regressions; leaving them off keeps merges fast.
+6. **Portal migrations.** Whether to keep carrying them indefinitely or write a short note on retiring them.
+7. **Licensing.** Commercial terms are untouched by this plan and any question about them is the owner's.
+
+## Verification log
+
+- `main` at `9cc32d50`: CI green, 7 minutes 47 seconds, bundle budget passed, npm production audit clean (run 47456712751).
+- Docker image build on `main` green after three Dockerfile fixes (run 47243084263).
+- Coverage workflow on `main` green, artifact `backend-coverage` uploaded (run 47456726532).
+- Fresh clone on Node 22 with npm 10.9.9: `npm ci`, `npm run res:build` and `npm run build` succeeded with no extra steps; the backend build needs OpenSSL development headers, now listed in `CONTRIBUTING.md`.
+- Local: backend unit tests for the health response and the path-label helper pass; clippy clean with `--no-default-features --features builder-runtime`.
