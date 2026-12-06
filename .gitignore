@@ -23,6 +23,7 @@ dist/
 build/
 bin/
 target/
+coverage/
 backend/target/
 _dev-system/analyzer/target/
 _dev-system/analyzer/.cargo/
@@ -35,7 +36,6 @@ css/output.css
 *.swo
 
 # ReScript artifacts
-coverage
 lib/
 *.bs.js
 *.bs.mjs
