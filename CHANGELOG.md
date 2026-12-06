@@ -18,6 +18,7 @@ How a release is cut, and what each script writes: [docs/guides/release.md](docs
 - Backend coverage reporting on `main` under `cargo-llvm-cov`, with the lcov report kept as a workflow artifact
 
 ### Changed
+- Dependency upgrades that clear most of the Rust advisory list: `actix-web` 4.21, `actix-files` 0.7, `actix-web-prom` 0.10 with `prometheus` 0.14, `jsonwebtoken` 10.4 on the pure-Rust crypto backend, `reqwest` 0.12 and `oauth2` 5.0, plus patch bumps to `tokio` 1.54, `rustls` 0.23.48, `rand` 0.8.6/0.9.3 and `crossbeam-epoch` 0.9.21. `oauth2` 5 drops `reqwest` 0.11, which is what kept `h2` 0.3 and `rustls` 0.21 in the graph
 - Removed the unfinished customer portal (backend routes and services, frontend, build scripts, Docker and deploy scripts, docs). The builder is unchanged. The portal SQL migrations are kept because they are already applied on existing installs
 - Moved internal analysis notes from the repo root to `docs/internal/`
 - Stopped tracking `dist-portal/` build output (now git-ignored)

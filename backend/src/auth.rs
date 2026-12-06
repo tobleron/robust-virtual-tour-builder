@@ -1,4 +1,8 @@
 // @efficiency-role: functional-service
+// actix middleware helpers return `HttpResponse` as their error type. Clippy's
+// `result_large_err` fires on that by size alone; boxing it would only move the
+// allocation around on a path these functions take when a request is rejected.
+#![allow(clippy::result_large_err)]
 #[path = "auth_handlers.rs"]
 mod auth_handlers;
 #[path = "auth_requests.rs"]
@@ -13,6 +17,7 @@ use actix_web::{
 };
 use futures_util::future::LocalBoxFuture;
 use oauth2::basic::BasicClient;
+use oauth2::{EndpointNotSet, EndpointSet};
 use serde::{Deserialize, Serialize};
 use std::future::{Ready, ready};
 use std::rc::Rc;
@@ -23,7 +28,11 @@ use std::rc::Rc;
 
 #[allow(dead_code)]
 pub struct AuthService {
-    pub google_client: BasicClient,
+    // oauth2 5 tracks which endpoints are configured in the type, so the field
+    // has to name the state the client is actually built in: auth and token
+    // URLs set, the rest not.
+    pub google_client:
+        BasicClient<EndpointSet, EndpointNotSet, EndpointNotSet, EndpointNotSet, EndpointSet>,
 }
 
 #[allow(dead_code)]
