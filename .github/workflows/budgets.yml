@@ -1,0 +1,69 @@
+name: Runtime budgets
+
+# The runtime budget suite drives a real browser against a dev server: a few
+# minutes of Playwright work that would sit in front of every pull request if it
+# lived in CI. It runs after a merge to main instead, so a viewer regression is
+# caught within one merge.
+#
+# Pinned to ubuntu-24.04: `ubuntu-latest` now resolves to 26.04, which the
+# Playwright release in this repo does not support ("Playwright does not support
+# chromium on ubuntu26.04-x64"). The pin is what makes the browser install work.
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - 'src/**'
+      - 'css/**'
+      - 'public/**'
+      - 'index.html'
+      - 'rsbuild.config.mjs'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'tests/e2e/**'
+      - 'scripts/runtime-budget-config.mjs'
+      - 'scripts/check-runtime-budgets.mjs'
+      - 'playwright.config.ts'
+      - '.github/workflows/budgets.yml'
+
+concurrency:
+  group: budgets-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  budgets:
+    name: Runtime budgets
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Pin npm version
+        run: npm install -g npm@11.6.2
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Run Runtime Budget Suite
+        run: npm run test:e2e:budgets
+
+      - name: Enforce Runtime Budgets
+        run: npm run budget:runtime
+
+      - name: Keep the metrics
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: runtime-budget-metrics
+          path: artifacts/perf-budget-metrics.json
+          if-no-files-found: warn
