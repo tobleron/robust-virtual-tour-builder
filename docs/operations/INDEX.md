@@ -29,6 +29,9 @@ runs, restore procedure, and what an upgrade does to your data.
 
 ---
 
+### [Legacy Portal Migrations](./legacy-portal-migrations.md)
+Why seven migrations for the removed portal are still in the tree, and what a safe retirement would take.
+
 ### [Readiness Report](./readiness-report.md)
 What a week of hardening put in place, what it did not, the known risks, and the decisions that belong to the owner.
 
