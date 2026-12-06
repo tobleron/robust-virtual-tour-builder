@@ -5,17 +5,29 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.4.0] - 2026-12-06
+
+### Added
+- Publish the container image to GHCR and clear most of the Rust advisories
+
 How a release is cut, and what each script writes: [docs/guides/release.md](docs/guides/release.md).
 
 ## [Unreleased]
+
+_Nothing yet._
+
+## [5.4.0] - 2026-12-06
 
 ### Added
 - Issue templates for bug reports and feature requests
 - Insta360 quick start section in README
 - A `schemaVersion` in saved projects. A project from a newer format is rejected with a clear message; older files without the field still load
-- A container healthcheck and a non-root user (uid 10001) in the image, and a workflow that builds the image on `main`
-- `SECURITY.md`, `CONTRIBUTING.md`, a pull request template, a troubleshooting guide and a release guide
+- A container healthcheck and a non-root user (uid 10001) in the image
+- The container image is published to GitHub Container Registry on every push to `main`: public, tagged by version and by commit, with a signed build provenance attestation and an SBOM
+- `SECURITY.md`, `CONTRIBUTING.md`, a pull request template, a troubleshooting guide, a release guide, a container image guide and a note on the legacy portal migrations
 - Backend coverage reporting on `main` under `cargo-llvm-cov`, with the lcov report kept as a workflow artifact
+- Frontend coverage in the coverage workflow
+- Runtime budgets run on `main` in their own workflow under a `ci` preset calibrated for hosted runner hardware, with the metrics kept as an artifact
 
 ### Changed
 - Dependency upgrades that clear most of the Rust advisory list: `actix-web` 4.21, `actix-files` 0.7, `actix-web-prom` 0.10 with `prometheus` 0.14, `jsonwebtoken` 10.4 on the pure-Rust crypto backend, `reqwest` 0.12 and `oauth2` 5.0, plus patch bumps to `tokio` 1.54, `rustls` 0.23.48, `rand` 0.8.6/0.9.3 and `crossbeam-epoch` 0.9.21. `oauth2` 5 drops `reqwest` 0.11, which is what kept `h2` 0.3 and `rustls` 0.21 in the graph
@@ -25,6 +37,7 @@ How a release is cut, and what each script writes: [docs/guides/release.md](docs
 - Synced `package-lock.json` so `npm ci` works on npm 10
 - The backend declares `rust-version = "1.89"`, and the image builds on a current Rust toolchain instead of 1.88
 - The container answers `/health` for liveness and keeps `/api/health` for readiness, so a degraded disk does not make the container look dead
+- `main` requires an up-to-date branch before merging, on top of the `Build and Test` check
 
 ### Fixed
 - Image uploads cap the small multipart fields at 1 MB. Before, only the file field was limited
@@ -33,11 +46,14 @@ How a release is cut, and what each script writes: [docs/guides/release.md](docs
 - File serving no longer logs absolute user paths
 - `/api/health` no longer returns the host's absolute cache and database directories; it names them instead
 - The transcode benchmark is skipped when the crate is built without the `video-export` feature
+- The image build copies `backend/tests`, which the manifest declares, and the image now builds on pull requests too, so a manifest change cannot take it down unnoticed
+- The end-to-end setup creates the local owner account on a fresh install, where every page used to redirect to `/setup`
 
 ### Security
 - `zip` 9.9, for the parser differential on untrusted archives (CVSS 9.9), and `rustls-webpki` 0.103.17
 - `exifreader` 4.57, for the denial of service on crafted images
 - CI fails on a high-severity npm production advisory, and a scheduled workflow reports Rust and npm advisories weekly
+- The first audit run reported 22 Rust advisories. The dependency upgrades above clear the actix stack, `jsonwebtoken`/`rsa`, and the `reqwest` 0.11 chain (`h2` 0.3, `rustls` 0.21, `rustls-webpki` 0.101). `h2` 0.3 stays until `actix-http` moves to `h2` 0.4, and `libsqlite3-sys` needs a `sqlx` 0.9 upgrade
 
 ## [5.3.11] - 2026-04-16
 
