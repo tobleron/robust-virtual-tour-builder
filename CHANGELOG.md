@@ -12,12 +12,31 @@ How a release is cut, and what each script writes: [docs/guides/release.md](docs
 ### Added
 - Issue templates for bug reports and feature requests
 - Insta360 quick start section in README
+- A `schemaVersion` in saved projects. A project from a newer format is rejected with a clear message; older files without the field still load
+- A container healthcheck and a non-root user (uid 10001) in the image, and a workflow that builds the image on `main`
+- `SECURITY.md`, `CONTRIBUTING.md`, a pull request template, a troubleshooting guide and a release guide
+- Backend coverage reporting on `main` under `cargo-llvm-cov`, with the lcov report kept as a workflow artifact
 
 ### Changed
 - Removed the unfinished customer portal (backend routes and services, frontend, build scripts, Docker and deploy scripts, docs). The builder is unchanged. The portal SQL migrations are kept because they are already applied on existing installs
 - Moved internal analysis notes from the repo root to `docs/internal/`
 - Stopped tracking `dist-portal/` build output (now git-ignored)
 - Synced `package-lock.json` so `npm ci` works on npm 10
+- The backend declares `rust-version = "1.89"`, and the image builds on a current Rust toolchain instead of 1.88
+- The container answers `/health` for liveness and keeps `/api/health` for readiness, so a degraded disk does not make the container look dead
+
+### Fixed
+- Image uploads cap the small multipart fields at 1 MB. Before, only the file field was limited
+- Importing a project archive is limited in unpacked size, entry count and `project.json` size, so a crafted archive cannot exhaust memory or disk
+- Password reset and verification links are no longer written to the log when `RESEND_API_KEY` is missing
+- File serving no longer logs absolute user paths
+- `/api/health` no longer returns the host's absolute cache and database directories; it names them instead
+- The transcode benchmark is skipped when the crate is built without the `video-export` feature
+
+### Security
+- `zip` 9.9, for the parser differential on untrusted archives (CVSS 9.9), and `rustls-webpki` 0.103.17
+- `exifreader` 4.57, for the denial of service on crafted images
+- CI fails on a high-severity npm production advisory, and a scheduled workflow reports Rust and npm advisories weekly
 
 ## [5.3.11] - 2026-04-16
 
