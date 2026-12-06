@@ -18,6 +18,7 @@ It is not yet a finished enterprise product, and this report says where. The hon
 | Dependency security | CI fails on a high-severity npm production advisory; a scheduled workflow reports Rust and npm advisories weekly | `.github/workflows/ci.yml`, `.github/workflows/audit.yml` |
 | Quality gates | `cargo fmt --check`, clippy with `-D warnings` on the default feature set, ReScript warnings as errors, full test suite, bundle budgets | `.github/workflows/ci.yml` |
 | Tests | 202 frontend test files (vitest), 94 + 95 backend unit tests, 5 integration test binaries | `npm test` |
+| Runtime budgets | Playwright suite on `main` under the `ci` preset: rapid navigation p95 1036 ms, 118 long tasks, memory growth 1.0; bulk upload 91 s; long simulation 6 distinct scenes, 77 long tasks. Metrics artifact kept | `.github/workflows/budgets.yml` |
 | Coverage | Backend coverage reported on `main` under `cargo-llvm-cov`: 112 files, 3599 of 13423 lines (26.8%), lcov artifact kept | `.github/workflows/coverage.yml` |
 | Container | Non-root (uid 10001), `ffmpeg` present, healthcheck on `/health`, pinned Rust toolchain, image built in CI on `main` | `Dockerfile`, `.github/workflows/docker.yml` |
 | Operations | WAL-safe backup, restore and upgrade procedure; readiness versus liveness endpoints documented | `docs/operations/backup-restore.md` |
@@ -27,9 +28,9 @@ It is not yet a finished enterprise product, and this report says where. The hon
 
 ## What is not in place
 
-1. **Coverage depth.** 26.8% of backend lines, and the number is a report, not a gate. The frontend has no coverage measurement at all. The upload, import and export paths, which are where a crafted input would land, are the least covered.
+1. **Coverage depth.** 26.8% of backend lines and 54.7% of frontend lines, both reported and neither gated. The upload, import and export paths, which are where a crafted input would land, are the least covered.
 2. **22 Rust advisories are open, and four dependency upgrades do not pass.** The audit section below lists them; most trace to three upgrades that fail the test suite today. `jsonwebtoken` 9 to 10, `prometheus` 0.14, `reqwest` 0.12 and `actions-rust-lang/setup-rust-toolchain` v2 fail in the full test step, as they did on December 1. `rand` waits on a rebase. Until they are worked through, the repo is a version behind on four dependencies.
-3. **No performance gate in CI.** The runtime budget suite is disabled (`ENABLE_RUNTIME_BUDGETS: 'false'`), so a regression in the viewer would not be caught before merge. The bundle budget does run.
+3. **The runtime gate is coarse.** The budget suite runs on `main` after a merge, not on pull requests, and it runs under the `ci` preset because a hosted runner draws WebGL in software: the first measured run showed 118 long tasks where the same suite allows 25 on a machine with a real GPU. On that hardware the gate catches a regression of roughly a doubling, not a subtle one, and nothing here measures the app on real hardware.
 4. **No monitoring or alerting runbook.** Sentry is wired into the backend (`sentry` crate, health endpoint reports failures through it), but no page documents the DSN setup, what to alert on, or who responds. `docs/operations/INDEX.md` lists monitoring and incident response as TODO.
 5. **The image is built, not published.** `.github/workflows/docker.yml` builds on `main` and pushes nowhere, so there is no signed, versioned artifact to deploy from.
 6. **Branch protection is minimal by design.** `Build and Test` is required, but a branch need not be up to date and no review is required. That fits a single maintainer; it would not satisfy a team that requires review.
@@ -63,7 +64,7 @@ What this changes: the "dependency security" row above is honest about the pipel
 
 ## Known risks
 
-- **A regression in the export pipeline is invisible until someone exports.** The export path has unit tests around its inputs and budgets, but the end-to-end render is only covered by the budget suite that CI does not run.
+- **A regression in the export pipeline is invisible until someone exports.** The export path has unit tests around its inputs and budgets, but the end-to-end render is only covered by the budget suite, which runs after a merge on `main` and against the coarse `ci` thresholds described above.
 - **The audit workflows are reports.** A new advisory against a dependency nobody is upgrading will show up in a log and nowhere else; nothing opens an issue or notifies a person yet.
 - **The public health endpoint.** `/api/health` no longer discloses host paths, but it still answers without a session and still reports cache hit rates and session counts. That is a deliberate trade for operator visibility; it is worth a second look before exposing an instance publicly.
 - **`main` is the adopter path.** With branch protection requiring only a green check, a merge to `main` is a release-grade event that one green run gates.
@@ -86,7 +87,7 @@ On December 6, 2026 the owner answered the list above with "do as recommended". 
 |---|---|
 | Branch protection | `main` now requires the branch to be up to date with `main` before merging, in addition to the `Build and Test` check. Reviews stay off: with a single maintainer, a required approval would block the owner's own pull requests. Force-push and branch deletion stay disabled. |
 | Coverage | The frontend suite now reports coverage in the coverage workflow, as a report. No floor is set on either side yet; a threshold picked before the number is stable would either be meaningless or block work. |
-| Runtime budgets | They run on `main` in their own workflow, after a merge, not on pull requests. That catches a viewer regression within one merge without putting ten minutes of browser work in front of every PR. |
+| Runtime budgets | They run on `main` in their own workflow, after a merge, not on pull requests. The suite needed three environment fixes before it measured anything: the workflow is pinned to `ubuntu-24.04` (Playwright does not support 26.04), the backend is built before the suite starts (the dev server was timing out), and the e2e global setup creates the local owner account (a fresh install redirects every page to `/setup`). First measured run on `main`: rapid navigation p95 1036 ms against 2000, 118 long tasks against 150, memory growth 1.0 against 3.0, bulk upload 91 s against 180 s, long simulation 6 distinct scenes against a minimum of 2. |
 | Portal migrations | Documented in [legacy-portal-migrations.md](./legacy-portal-migrations.md), with the condition for retiring them and the three things a safe retirement needs. |
 | Release | **Held for the owner.** Promoting `v5.4.0-rc.1` to a full release changes what adopters are told is current, and that is his call, not a maintenance step. |
 | Publish the image | **Held for the owner.** Publishing outside the repo is beyond the access granted for this work. |
@@ -96,6 +97,7 @@ On December 6, 2026 the owner answered the list above with "do as recommended". 
 
 - `main` at `9cc32d50`: CI green, 7 minutes 47 seconds, bundle budget passed, npm production audit clean (run 47456712751).
 - Docker image build on `main` green after three Dockerfile fixes (run 47243084263).
-- Coverage workflow on `main` green, artifact `backend-coverage` uploaded (run 47456726532).
+- Coverage workflow on `main` green, artifact `backend-coverage` uploaded (run 47456726532). Frontend side: 202 files, 1039 tests, 54.72% lines and 41.18% branches; backend 112 files, 3599 of 13423 lines (26.8%).
+- Budget workflow on `main` at `250333f9` green, 3 tests in 3.3 minutes, `[budget][runtime][PASS]` (run 47636109028).
 - Fresh clone on Node 22 with npm 10.9.9: `npm ci`, `npm run res:build` and `npm run build` succeeded with no extra steps; the backend build needs OpenSSL development headers, now listed in `CONTRIBUTING.md`.
 - Local: backend unit tests for the health response and the path-label helper pass; clippy clean with `--no-default-features --features builder-runtime`.
