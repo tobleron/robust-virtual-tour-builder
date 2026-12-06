@@ -35,6 +35,7 @@ css/output.css
 *.swo
 
 # ReScript artifacts
+coverage
 lib/
 *.bs.js
 *.bs.mjs
