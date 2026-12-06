@@ -78,6 +78,20 @@ What this changes: the "dependency security" row above is honest about the pipel
 6. **Portal migrations.** Whether to keep carrying them indefinitely or write a short note on retiring them.
 7. **Licensing.** Commercial terms are untouched by this plan and any question about them is the owner's.
 
+## Decisions applied
+
+On December 6, 2026 the owner answered the list above with "do as recommended". What that meant in practice:
+
+| Decision | What was done |
+|---|---|
+| Branch protection | `main` now requires the branch to be up to date with `main` before merging, in addition to the `Build and Test` check. Reviews stay off: with a single maintainer, a required approval would block the owner's own pull requests. Force-push and branch deletion stay disabled. |
+| Coverage | The frontend suite now reports coverage in the coverage workflow, as a report. No floor is set on either side yet; a threshold picked before the number is stable would either be meaningless or block work. |
+| Runtime budgets | They run on `main` in their own workflow, after a merge, not on pull requests. That catches a viewer regression within one merge without putting ten minutes of browser work in front of every PR. |
+| Portal migrations | Documented in [legacy-portal-migrations.md](./legacy-portal-migrations.md), with the condition for retiring them and the three things a safe retirement needs. |
+| Release | **Held for the owner.** Promoting `v5.4.0-rc.1` to a full release changes what adopters are told is current, and that is his call, not a maintenance step. |
+| Publish the image | **Held for the owner.** Publishing outside the repo is beyond the access granted for this work. |
+| Licensing | **Held for the owner.** The plan does not touch license terms. |
+
 ## Verification log
 
 - `main` at `9cc32d50`: CI green, 7 minutes 47 seconds, bundle budget passed, npm production audit clean (run 47456712751).
