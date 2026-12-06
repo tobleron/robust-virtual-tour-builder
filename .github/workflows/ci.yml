@@ -18,10 +18,10 @@ jobs:
     name: Build and Test
     runs-on: ubuntu-latest
     env:
-      # The runtime budget suite drives a real browser against a dev server and
-      # adds minutes to a run. It runs after a merge to main, where a viewer
-      # regression is worth catching, and not in front of every pull request.
-      ENABLE_RUNTIME_BUDGETS: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+      # The runtime budget suite lives in its own workflow (.github/workflows/
+      # budgets.yml): it needs a browser and a runner image Playwright supports,
+      # and it would add minutes to every pull request here.
+      ENABLE_RUNTIME_BUDGETS: 'false'
 
     steps:
       - name: Checkout Code
@@ -77,14 +77,3 @@ jobs:
       - name: Enforce Bundle Budgets
         run: npm run budget:bundle
 
-      - name: Install Playwright Chromium
-        if: ${{ env.ENABLE_RUNTIME_BUDGETS == 'true' }}
-        run: npx playwright install --with-deps chromium
-
-      - name: Run Runtime Budget Suite
-        if: ${{ env.ENABLE_RUNTIME_BUDGETS == 'true' }}
-        run: npm run test:e2e:budgets
-
-      - name: Enforce Runtime Budgets
-        if: ${{ env.ENABLE_RUNTIME_BUDGETS == 'true' }}
-        run: npm run budget:runtime
