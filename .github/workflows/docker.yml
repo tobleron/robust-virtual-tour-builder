@@ -57,19 +57,20 @@ jobs:
       - name: Set up Buildx
         uses: docker/setup-buildx-action@v4
 
-      - name: Read the project version
-        id: version
-        run: echo "version=$(jq -r .version package.json)" >> "$GITHUB_OUTPUT"
-
       - name: Image metadata
         id: meta
         uses: docker/metadata-action@v5
         with:
           images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+          # A version tag comes from a release tag and from nothing else. An
+          # earlier version of this workflow also stamped the package.json
+          # version on every main build, so `v5.4.0` moved onto a later commit
+          # with each merge after the release. Main builds now move `latest`
+          # and their own commit tag only, which is what makes a version tag
+          # safe to pin.
           tags: |
             type=ref,event=tag
             type=raw,value=latest,enable={{is_default_branch}}
-            type=raw,value=v${{ steps.version.outputs.version }},enable={{is_default_branch}}
             type=sha,format=short,prefix=sha-
 
       - name: Log in to GHCR
@@ -80,7 +81,7 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      # Builds on every pull request and publishes on main, on a version tag, or
+      # Builds on every pull request and publishes on main, on a release tag, or
       # when dispatched by hand. The image is public: anyone can pull it.
       - name: Build and publish
         id: build
