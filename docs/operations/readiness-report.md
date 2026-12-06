@@ -8,7 +8,7 @@
 
 The repo now has the things a reviewer looks for first: a security policy and a private reporting path, dependency audits, format and lint gates in CI, a container that runs as a non-root user and builds in CI, a backup and restore procedure, contributor documentation, and release mechanics that are written down rather than remembered.
 
-It is not yet a finished enterprise product, and this report says where. The honest gaps are test coverage depth (26.8% of backend lines), four dependency upgrades that do not pass the test suite, no performance gate in CI, and no monitoring or alerting story beyond Sentry being wired into the code.
+It is not yet a finished enterprise product, and this report says where. The honest gaps are test coverage depth (26.8% of backend lines), 8 Rust advisories that mostly wait on upstream releases, a performance gate that runs after a merge and only catches a large regression on hosted hardware, and no monitoring or alerting story beyond Sentry being wired into the code.
 
 ## What is in place
 
@@ -16,11 +16,11 @@ It is not yet a finished enterprise product, and this report says where. The hon
 |---|---|---|
 | Security policy | Private vulnerability reporting through GitHub, supported-version statement, scope | `SECURITY.md` |
 | Dependency security | CI fails on a high-severity npm production advisory; a scheduled workflow reports Rust and npm advisories weekly. After the 5.4.0 upgrades and the follow-up patch, `cargo audit` reports 8 vulnerabilities, down from 22 | `.github/workflows/ci.yml`, `.github/workflows/audit.yml` |
-| Quality gates | `cargo fmt --check`, clippy with `-D warnings` on the default feature set, ReScript warnings as errors, full test suite, bundle budgets | `.github/workflows/ci.yml` |
+| Quality gates | `cargo fmt --check`, clippy with `-D warnings` on the default feature set, ReScript warnings as errors, full test suite, bundle budgets, and a release guard that blocks dev-only auth markers from production-bound code | `.github/workflows/ci.yml`, `scripts/guard-main-release.sh` |
 | Tests | 202 frontend test files (vitest), 94 + 95 backend unit tests, 5 integration test binaries | `npm test` |
 | Runtime budgets | Playwright suite on `main` under the `ci` preset: rapid navigation p95 1036 ms, 118 long tasks, memory growth 1.0; bulk upload 91 s; long simulation 6 distinct scenes, 77 long tasks. Metrics artifact kept | `.github/workflows/budgets.yml` |
 | Coverage | Backend coverage reported on `main` under `cargo-llvm-cov`: 112 files, 3599 of 13423 lines (26.8%), lcov artifact kept | `.github/workflows/coverage.yml` |
-| Container | Non-root (uid 10001), `ffmpeg` present, healthcheck on `/health`, pinned Rust toolchain, image built in CI on `main` | `Dockerfile`, `.github/workflows/docker.yml` |
+| Container | Non-root (uid 10001), `ffmpeg` present, healthcheck on `/health`, pinned Rust toolchain. Published public to GHCR on every push to `main`, tagged by version and commit, with a provenance attestation and an SBOM | `Dockerfile`, `.github/workflows/docker.yml`, `docs/operations/container-image.md` |
 | Operations | WAL-safe backup, restore and upgrade procedure; readiness versus liveness endpoints documented | `docs/operations/backup-restore.md` |
 | Onboarding | Requirements, the exact CI commands, branch and review rules, PR template, troubleshooting guide | `CONTRIBUTING.md`, `docs/guides/` |
 | Release mechanics | Version source of truth, prefix-to-bump table, the commands that cut a release | `docs/guides/release.md` |
