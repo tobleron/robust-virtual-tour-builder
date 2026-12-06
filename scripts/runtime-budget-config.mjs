@@ -17,6 +17,21 @@ const BUDGET_PRESETS = {
     maxSimulationLongTasks: 40,
     maxSimulationMemoryGrowthRatio: 3.0,
   },
+  // A GitHub Actions runner draws WebGL in software (the browser log says
+  // "GPU stall due to ReadPixels"), so the same twenty scene switches produce
+  // an order of magnitude more long tasks than on a developer machine. The
+  // first measured CI run gave 110 long tasks with p95 inside the sandbox
+  // budget, so this preset is calibrated from that run: it catches a doubling
+  // on CI hardware, and the sandbox preset stays the bar for a real GPU.
+  ci: {
+    maxRapidNavigationP95Ms: 2000,
+    maxRapidNavigationLongTasks: 150,
+    maxRapidNavigationMemoryGrowthRatio: 3.0,
+    maxBulkUploadLatencyMs: 180000,
+    minSimulationDistinctSceneSwitches: 2,
+    maxSimulationLongTasks: 150,
+    maxSimulationMemoryGrowthRatio: 3.5,
+  },
 };
 
 function parseNumber(value, fallback) {
@@ -31,7 +46,7 @@ export function resolveBudgetPresetName(env = process.env) {
   const override = env.BUDGET_PRESET;
   if (override) {
     const normalized = override.trim().toLowerCase();
-    if (normalized === 'baseline' || normalized === 'sandbox') {
+    if (normalized === 'baseline' || normalized === 'sandbox' || normalized === 'ci') {
       return normalized;
     }
   }
@@ -59,4 +74,5 @@ export function getBudgetConfig(env = process.env) {
 export const PRESET_DETAILS = Object.freeze({
   baseline: BUDGET_PRESETS.baseline,
   sandbox: BUDGET_PRESETS.sandbox,
+  ci: BUDGET_PRESETS.ci,
 });
