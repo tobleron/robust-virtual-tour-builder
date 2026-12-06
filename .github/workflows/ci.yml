@@ -18,7 +18,10 @@ jobs:
     name: Build and Test
     runs-on: ubuntu-latest
     env:
-      ENABLE_RUNTIME_BUDGETS: 'false'
+      # The runtime budget suite drives a real browser against a dev server and
+      # adds minutes to a run. It runs after a merge to main, where a viewer
+      # regression is worth catching, and not in front of every pull request.
+      ENABLE_RUNTIME_BUDGETS: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
 
     steps:
       - name: Checkout Code
