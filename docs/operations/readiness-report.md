@@ -15,7 +15,7 @@ It is not yet a finished enterprise product, and this report says where. The hon
 | Area | State | Where |
 |---|---|---|
 | Security policy | Private vulnerability reporting through GitHub, supported-version statement, scope | `SECURITY.md` |
-| Dependency security | CI fails on a high-severity npm production advisory; a scheduled workflow reports Rust and npm advisories weekly | `.github/workflows/ci.yml`, `.github/workflows/audit.yml` |
+| Dependency security | CI fails on a high-severity npm production advisory; a scheduled workflow reports Rust and npm advisories weekly. After the 5.4.0 upgrades, `cargo audit` reports 9 vulnerabilities, down from 22 | `.github/workflows/ci.yml`, `.github/workflows/audit.yml` |
 | Quality gates | `cargo fmt --check`, clippy with `-D warnings` on the default feature set, ReScript warnings as errors, full test suite, bundle budgets | `.github/workflows/ci.yml` |
 | Tests | 202 frontend test files (vitest), 94 + 95 backend unit tests, 5 integration test binaries | `npm test` |
 | Runtime budgets | Playwright suite on `main` under the `ci` preset: rapid navigation p95 1036 ms, 118 long tasks, memory growth 1.0; bulk upload 91 s; long simulation 6 distinct scenes, 77 long tasks. Metrics artifact kept | `.github/workflows/budgets.yml` |
@@ -29,10 +29,10 @@ It is not yet a finished enterprise product, and this report says where. The hon
 ## What is not in place
 
 1. **Coverage depth.** 26.8% of backend lines and 54.7% of frontend lines, both reported and neither gated. The upload, import and export paths, which are where a crafted input would land, are the least covered.
-2. **22 Rust advisories are open, and four dependency upgrades do not pass.** The audit section below lists them; most trace to three upgrades that fail the test suite today. `jsonwebtoken` 9 to 10, `prometheus` 0.14, `reqwest` 0.12 and `actions-rust-lang/setup-rust-toolchain` v2 fail in the full test step, as they did on December 1. `rand` waits on a rebase. Until they are worked through, the repo is a version behind on four dependencies.
+2. **9 Rust advisories are open, and five of them wait on an upstream release.** 5.4.0 cleared 13 of the 22 by upgrading the actix stack, `jsonwebtoken`, `reqwest` and `oauth2`. What is left is listed in the audit section: `h2` 0.3 needs `actix-http` to move to `h2` 0.4, `libsqlite3-sys` needs a `sqlx` 0.9 upgrade, `rsa` and `crypto-bigint` are pinned by `jsonwebtoken`'s crypto backend, `curve25519-dalek` comes through the same backend, `cookie` 0.16 needs `actix-session` 0.12, and `rkyv` and `webpki-root-certs` are patch bumps nobody has taken yet.
 3. **The runtime gate is coarse.** The budget suite runs on `main` after a merge, not on pull requests, and it runs under the `ci` preset because a hosted runner draws WebGL in software: the first measured run showed 118 long tasks where the same suite allows 25 on a machine with a real GPU. On that hardware the gate catches a regression of roughly a doubling, not a subtle one, and nothing here measures the app on real hardware.
 4. **No monitoring or alerting runbook.** Sentry is wired into the backend (`sentry` crate, health endpoint reports failures through it), but no page documents the DSN setup, what to alert on, or who responds. `docs/operations/INDEX.md` lists monitoring and incident response as TODO.
-5. **The image is built, not published.** `.github/workflows/docker.yml` builds on `main` and pushes nowhere, so there is no signed, versioned artifact to deploy from.
+5. **The image is published, and nothing deploys from it yet.** `ghcr.io/tobleron/robust-virtual-tour-builder` is public, tagged by version and commit, with a signed provenance attestation and an SBOM. There is no deployment path that consumes it: no compose file, no Helm chart, no documented upgrade procedure for someone running it.
 6. **Branch protection is minimal by design.** `Build and Test` is required, but a branch need not be up to date and no review is required. That fits a single maintainer; it would not satisfy a team that requires review.
 7. **No Node version contract.** `package.json` has no `engines` field, and CI pins Node 20 while a fresh clone on Node 22 works. Contributors can land on any version without a warning.
 8. **Portal migrations remain.** The unfinished portal was removed, but its SQL migrations stay because they are already applied on existing installs. That is deliberate and still a piece of surface area to explain.
@@ -41,7 +41,9 @@ It is not yet a finished enterprise product, and this report says where. The hon
 
 The audit workflow ran for the first time on December 6, 2026. Until then nothing in the repo checked the Rust advisory database, so these are not new problems, only newly visible ones.
 
-`cargo audit` against `backend/Cargo.lock` (659 crates): **22 vulnerabilities** and 13 warnings (unmaintained, unsound, yanked).
+`cargo audit` against `backend/Cargo.lock` (659 crates): **22 vulnerabilities** and 13 warnings (unmaintained, unsound, yanked). The run after the 5.4.0 upgrades, against 665 crates, reports **9 vulnerabilities** and 9 warnings.
+
+The table below is the first run, kept as the record of what the pipeline saw when it was turned on. The list after the upgrades follows it.
 
 | Crate | Version | Advisory | Fix | Reachability |
 |---|---|---|---|---|
@@ -56,7 +58,22 @@ The audit workflow ran for the first time on December 6, 2026. Until then nothin
 | `rand` | 0.8.5, 0.9.2 | RUSTSEC-2026-0097, unsound with a custom logger | >= 0.9.3 / 0.8.6 | Needs a custom `log` logger to matter |
 | `crossbeam-epoch`, `event-listener`, `rkyv`, `protobuf`, `cookie`, `webpki-roots`, `webpki-root-certs` | | pointer/recursion/root-store issues | patch or minor bumps | Mostly transitive, none on a path this app exercises directly |
 
-The pattern is clear: three upgrades that are already open as pull requests (`reqwest` 0.12, `jsonwebtoken` 10, and the actix stack) remove most of this list. They fail the full test step today, which is exactly why they are still open.
+The pattern is clear: three upgrades that were already open as pull requests (`reqwest` 0.12, `jsonwebtoken` 10, and the actix stack) removed most of this list. 5.4.0 took all three.
+
+### After the 5.4.0 upgrades
+
+| Crate | Version | Advisory | Fix | What it needs |
+|---|---|---|---|---|
+| `h2` | 0.3.27 | RUSTSEC-2026-0258, unbounded empty DATA frames | >= 0.4.16 | `actix-http` 3.22 still depends on `h2` 0.3; nothing to do here until actix moves |
+| `libsqlite3-sys` | 0.30.1 | RUSTSEC-2026-0459, bundled SQLite CVE | >= 0.39.0 | A `sqlx` 0.9 upgrade, which changes the query macros |
+| `rsa` | 0.9.10 | RUSTSEC-2023-0071, Marvin attack | >= 0.10.0 | `jsonwebtoken` 10's `rust_crypto` backend pins `rsa` 0.9. This app signs and verifies HS256 only, so RSA is never exercised |
+| `crypto-bigint` | 0.5.5 | RUSTSEC-2026-0387, timing variability | >= 0.7.6 | Arrives through `rsa` 0.9 |
+| `curve25519-dalek` | 4.1.3 | RUSTSEC-2026-0620, AVX-512 scalar multiplication | >= 5.1.0 | Arrives through `ed25519-dalek` in the same backend |
+| `cookie` | 0.16.2 | RUSTSEC-2026-0594, nonce reuse after fork | >= 0.18.3 | `actix-session` 0.10 pins `cookie` 0.16; 0.12 uses 0.18 |
+| `rkyv` | 0.7.46 | RUSTSEC-2026-0235, archive validation | >= 0.8.17 | Transitive; a patch bump nobody has taken |
+| `webpki-root-certs` | 1.0.5 | RUSTSEC-2026-0383, distrusted intermediates | >= 1.0.10 | A patch bump |
+
+`npm audit` after the upgrade: 0 production vulnerabilities; the 5 in the `vitest` development chain are unchanged.
 
 `npm audit` on the same run: **0 vulnerabilities** in production dependencies, 5 (4 moderate, 1 high) across all dependencies, all in the `vitest` and `picomatch` development chain.
 
@@ -99,5 +116,8 @@ On December 6, 2026 the owner answered the list above with "do as recommended". 
 - Docker image build on `main` green after three Dockerfile fixes (run 47243084263).
 - Coverage workflow on `main` green, artifact `backend-coverage` uploaded (run 47456726532). Frontend side: 202 files, 1039 tests, 54.72% lines and 41.18% branches; backend 112 files, 3599 of 13423 lines (26.8%).
 - Budget workflow on `main` at `250333f9` green, 3 tests in 3.3 minutes, `[budget][runtime][PASS]` (run 47636109028).
+- Audit workflow after the 5.4.0 upgrades: 9 vulnerabilities, 9 warnings (run 47655046927).
+- Image published to `ghcr.io/tobleron/robust-virtual-tour-builder`, public, tagged `latest`, `v5.4.0` and `sha-b83e7a4`.
+- `v5.4.0` released on December 6, 2026: https://github.com/tobleron/robust-virtual-tour-builder/releases/tag/v5.4.0
 - Fresh clone on Node 22 with npm 10.9.9: `npm ci`, `npm run res:build` and `npm run build` succeeded with no extra steps; the backend build needs OpenSSL development headers, now listed in `CONTRIBUTING.md`.
 - Local: backend unit tests for the health response and the path-label helper pass; clippy clean with `--no-default-features --features builder-runtime`.
