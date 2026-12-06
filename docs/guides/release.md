@@ -52,6 +52,8 @@ git push origin main
 git push origin v5.4.0
 ```
 
+Pushing the tag also builds and publishes the release image, and that is the only thing that produces a `v<version>` image tag. Record the image tag, the commit and the digest in the release notes.
+
 Then create a GitHub release from the tag, using the changelog section as the body. That release is what [SECURITY.md](../../SECURITY.md) refers to as "the latest release on `main`": security fixes go to the newest release, older versions are not patched.
 
 `scripts/update-changelog.js` inserts a `## [x.y.z] - date` section and sorts the entry into Added, Fixed or Changed by commit prefix. Keep `## [Unreleased]` for work that has landed but has no version yet; it is what a reader of `main` sees between releases.
