@@ -1,0 +1,65 @@
+name: Audit
+
+# A report, not a gate: CI already fails a pull request on a high-severity npm
+# production advisory. This workflow is the wider, slower sweep (all npm
+# dependencies including dev, plus the Rust advisory database) and it runs on a
+# schedule so a new advisory against code that has not changed still shows up.
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - 'package.json'
+      - 'package-lock.json'
+      - 'backend/Cargo.toml'
+      - 'backend/Cargo.lock'
+      - '.github/workflows/audit.yml'
+  schedule:
+    - cron: '0 6 * * 1'
+
+concurrency:
+  group: audit-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rust:
+    name: Rust advisories
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v7
+
+      - name: Setup Rust
+        uses: actions-rust-lang/setup-rust-toolchain@v1
+        with:
+          toolchain: stable
+
+      - name: Install cargo-audit
+        uses: taiki-e/install-action@cargo-audit
+
+      - name: cargo audit
+        # Report only. A new advisory is not a reason to block work already in
+        # flight; it is a reason to read this log.
+        continue-on-error: true
+        run: cargo audit --file backend/Cargo.lock
+
+  node:
+    name: npm advisories
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '20'
+
+      - name: npm audit (all dependencies)
+        continue-on-error: true
+        run: npm audit --audit-level=low
+
+      - name: npm audit (production dependencies only)
+        continue-on-error: true
+        run: npm audit --omit=dev --audit-level=low
