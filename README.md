@@ -5,9 +5,9 @@
 ![GitHub Stars](https://img.shields.io/github/stars/tobleron/robust-virtual-tour-builder)
 
 <!-- METADATA_START -->
-**Version:** 5.3.11 (Build 0)  
+**Version:** 5.4.0 (Build 0)  
 **Directing Developer:** Arto Kalishian  
-**Release Date:** April 16, 2026  
+**Release Date:** December 6, 2026  
 **Status:** Commercial Ready
 <!-- METADATA_END -->
 

@@ -59,7 +59,7 @@ Then create a GitHub release from the tag, using the changelog section as the bo
 ## Before you tag
 
 - CI on `main` is green: formatting, clippy, the full test suite, the builder-only build, the production frontend build and the bundle budgets all ran.
-- The image build passed. It is a separate workflow (`.github/workflows/docker.yml`) and does not run on pull requests.
+- The image build passed. It is a separate workflow (`.github/workflows/docker.yml`) that builds on pull requests and publishes to GHCR from `main`.
 - `scripts/guard-main-release.sh` passed. It runs in CI on `main` and fails the build if development-only authentication markers (`ALLOW_DEV_AUTH_BOOTSTRAP`, `DEV_AUTH_*`, `/api/auth/dev-login` and friends) reach production-bound code.
 - The `README.md` metadata block matches `package.json`; nothing regenerates it.
 
