@@ -78,9 +78,14 @@ jobs:
           # treats the missing firefox and webkit as a setup error unless it is
           # told that a subset is intended.
           SKIP_BROWSER_PROVISIONING: '1'
+          # Software WebGL on a hosted runner is far slower than a real GPU;
+          # the preset is calibrated from the first measured CI run.
+          BUDGET_PRESET: ci
         run: npm run test:e2e:budgets
 
       - name: Enforce Runtime Budgets
+        env:
+          BUDGET_PRESET: ci
         run: npm run budget:runtime
 
       - name: Keep the metrics
