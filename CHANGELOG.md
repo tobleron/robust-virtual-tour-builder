@@ -5,16 +5,23 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [5.4.0] - 2026-12-06
-
-### Added
-- Publish the container image to GHCR and clear most of the Rust advisories
-
 How a release is cut, and what each script writes: [docs/guides/release.md](docs/guides/release.md).
 
 ## [Unreleased]
 
 _Nothing yet._
+
+## [5.4.1] - 2026-12-06
+
+### Changed
+- A container image version tag now comes from a release tag and from nothing else. Before this, every `main` build stamped the `package.json` version, so `v5.4.0` was rewritten on each merge after the release and ended up on a later commit than the release itself. `latest` and `sha-<short>` stay as the rolling tags, and `docs/operations/container-image.md` documents digest pinning and which digest is which for 5.4.0
+- `actix-session` 0.12, which keeps the session stack on the current release line and drops a duplicate `derive_more`
+
+### Fixed
+- The main release guard now actually runs. It searched with `rg`, ripgrep is not installed on the runner, and the error was swallowed, so every CI run reported the guard as passed without looking for a single dev-only auth marker. It falls back to `grep`, fails loudly when neither tool exists, and CI installs ripgrep
+
+### Security
+- `webpki-root-certs` 1.0.10, for the bundled root store trusting distrusted emSign intermediates
 
 ## [5.4.0] - 2026-12-06
 
