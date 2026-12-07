@@ -39,17 +39,14 @@ What a week of hardening put in place, what it did not, the known risks, and the
 
 ## Planned Documents
 
-### Monitoring (TODO)
-- Uptime monitoring setup
-- Error tracking (Sentry, LogRocket)
-- Performance monitoring
-- Log aggregation
+### [Running the Container](./container-deployment.md)
+The operator path for the published image: what has to be set, what holds state,
+how to upgrade and roll back, health endpoints, logs, and first-line troubleshooting.
 
-### Incident Response (TODO)
-- Incident classification
-- Response procedures
-- Communication templates
-- Post-incident review process
+### [Monitoring and Incident Response](./monitoring.md)
+The signals the application exposes (`/health`, `/api/health`, `/metrics`, Sentry,
+the log files), what to alert on, and what to check first for each common failure.
+Says plainly what is still missing: no uptime monitor, no alert routing, no dashboards.
 
 ---
 
