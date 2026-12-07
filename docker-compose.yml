@@ -1,0 +1,47 @@
+# Run the published image with Docker Compose.
+#
+#   printf 'JWT_SECRET=%s\nSESSION_KEY=%s\n' "$(openssl rand -hex 32)" "$(openssl rand -hex 32)" > .env
+#   docker compose up -d
+#
+# Then open http://localhost:8080. A fresh install redirects to /setup, where
+# you create the owner account.
+#
+# To pin a release instead of tracking `latest`, set VTB_VERSION=v5.4.1 in .env,
+# or replace `image:` with a digest reference:
+#   image: ghcr.io/tobleron/robust-virtual-tour-builder@sha256:<digest>
+#
+# Nothing here publishes the port outside the host's firewall by itself, and
+# /metrics has no authentication: put this behind a reverse proxy and do not
+# expose the container port directly to the internet. See
+# docs/operations/container-deployment.md.
+
+services:
+  builder:
+    image: ghcr.io/tobleron/robust-virtual-tour-builder:${VTB_VERSION:-latest}
+    restart: unless-stopped
+    ports:
+      - "${VTB_PORT:-8080}:8080"
+    environment:
+      # Required. NODE_ENV=production is baked into the image, so the server
+      # refuses to start without both of these. 64 bytes or more each.
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env, at least 64 bytes}
+      SESSION_KEY: ${SESSION_KEY:?set SESSION_KEY in .env, at least 64 bytes}
+      # Optional. Everything else has a working default inside the image.
+      # SENTRY_DSN: ${SENTRY_DSN:-}
+      # RESEND_API_KEY: ${RESEND_API_KEY:-}
+      # EMAIL_FROM: ${EMAIL_FROM:-}
+      # CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-}
+      # GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      # GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+    volumes:
+      # The SQLite database and uploaded media live together here. This is the
+      # volume to back up; see docs/operations/backup-restore.md.
+      - vtb-data:/app/backend/data
+      - vtb-cache:/app/cache
+      # diagnostic.log, error.log and telemetry.log, written without rotation.
+      - vtb-logs:/app/logs
+
+volumes:
+  vtb-data:
+  vtb-cache:
+  vtb-logs:
