@@ -64,7 +64,7 @@
     "@rsbuild/plugin-react": "^1.4.2",
     "@tailwindcss/postcss": "^4.1.18",
     "@testing-library/react": "^16.3.1",
-    "@vitest/coverage-v8": "^4.1.11",
+    "@vitest/coverage-v8": "^5.1.2",
     "@vitest/ui": "^4.0.17",
     "autoprefixer": "^10.4.23",
     "concurrently": "^9.2.5",
