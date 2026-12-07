@@ -59,22 +59,22 @@
   "homepage": "https://github.com/tobleron/robust-virtual-tour-builder#readme",
   "devDependencies": {
     "@axe-core/cli": "^4.14.1",
-    "@playwright/test": "^1.58.1",
+    "@playwright/test": "^1.65.2",
     "@rsbuild/core": "^1.7.2",
     "@rsbuild/plugin-react": "^1.4.2",
-    "@tailwindcss/postcss": "^4.1.18",
-    "@testing-library/react": "^16.3.1",
+    "@tailwindcss/postcss": "^4.3.5",
+    "@testing-library/react": "^16.3.3",
     "@vitest/coverage-v8": "^4.1.11",
     "@vitest/ui": "^4.0.17",
-    "autoprefixer": "^10.4.23",
+    "autoprefixer": "^10.7.1",
     "concurrently": "^9.2.5",
     "jsdom": "^27.4.0",
     "postcss": "^8.5.34",
-    "rescript": "^12.0.2",
+    "rescript": "^12.3.1",
     "rescript-vitest": "^3.0.1",
     "tailwindcss": "^4.1.18",
     "vitest": "^4.1.11",
-    "wait-on": "^9.0.3"
+    "wait-on": "^9.5.1"
   },
   "dependencies": {
     "@glennsl/rescript-json-combinators": "^1.5.1",
