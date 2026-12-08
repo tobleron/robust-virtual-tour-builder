@@ -15,6 +15,7 @@ on:
       - 'tests/**'
       - 'package.json'
       - 'package-lock.json'
+      - 'vitest.config.mjs'
       - '.github/workflows/coverage.yml'
 
 concurrency:
