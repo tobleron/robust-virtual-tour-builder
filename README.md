@@ -21,6 +21,7 @@ Quick links:
 - [Try it](#try-it)
 - [How to use it](#how-to-use-it)
 - [Insta360 quick start](#insta360-quick-start)
+- [Docker quick start](#docker-quick-start)
 - [Stable setup](#stable-setup)
 - [Donations & maintenance](#donations--maintenance)
 - [Developer guide](#development--contribution-guide)
@@ -101,6 +102,27 @@ Tips:
 - Use the highest quality export your camera offers. The builder optimizes images for the web on upload.
 - Name files in walking order (`01-entrance.jpg`, `02-living-room.jpg`) so scenes stay organized.
 - Something not working with your camera's files? [Open an issue](https://github.com/tobleron/robust-virtual-tour-builder/issues/new/choose) with your camera model and export settings.
+
+## Docker Quick Start
+
+If you would rather not build the app locally, run the published container image. You need Docker with the Compose plugin, and nothing else.
+
+```bash
+git clone https://github.com/tobleron/robust-virtual-tour-builder.git
+cd robust-virtual-tour-builder
+printf 'JWT_SECRET=%s\nSESSION_KEY=%s\n' "$(openssl rand -hex 32)" "$(openssl rand -hex 32)" > .env
+docker compose up -d
+```
+
+Open `http://localhost:8080`. A fresh install has no owner yet, so every page redirects to `/setup`, where you create the first account.
+
+Notes:
+- `JWT_SECRET` and `SESSION_KEY` are required. The server refuses to start in production without them, so keep the `.env` you generated.
+- The compose file follows `latest`. Set `VTB_VERSION=v5.4.1` in `.env` to hold a release, or replace `image:` with a digest reference to pin exactly. Tags and digests are listed in [container-image.md](docs/operations/container-image.md).
+- The `vtb-data` volume holds the database and every uploaded photo. That volume is the instance, so back it up as [backup-restore.md](docs/operations/backup-restore.md) describes.
+- Do not publish the container port straight to the internet. `/metrics` has no authentication, so put a reverse proxy in front of it.
+
+The full operator path, covering every variable, bind mounts, upgrades, health checks and troubleshooting, is in [docs/operations/container-deployment.md](docs/operations/container-deployment.md).
 
 ## Stable Setup
 
@@ -292,6 +314,7 @@ Key references:
 
 Start here depending on intent:
 - **Stable setup / hosting:** [docs/operations/local-builder-setup.md](docs/operations/local-builder-setup.md), [docs/operations/deployment.md](docs/operations/deployment.md)
+- **Container:** [docs/operations/container-deployment.md](docs/operations/container-deployment.md), [docs/operations/container-image.md](docs/operations/container-image.md), [docs/operations/monitoring.md](docs/operations/monitoring.md)
 - **Architecture:** [docs/architecture/INDEX.md](docs/architecture/INDEX.md)
 - **Project behavior:** [docs/project/INDEX.md](docs/project/INDEX.md)
 - **Security / auth / licensing:** [docs/security/INDEX.md](docs/security/INDEX.md)
