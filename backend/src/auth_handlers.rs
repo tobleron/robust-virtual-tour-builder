@@ -106,7 +106,7 @@ pub(super) fn decode_token(token: &str) -> Result<Claims, AppError> {
 
     decode::<Claims>(token, &key, &validation)
         .map(|data| data.claims)
-    .map_err(|e| AppError::Unauthorized(format!("Invalid token: {}", e)))
+        .map_err(|e| AppError::Unauthorized(format!("Invalid token: {}", e)))
 }
 
 pub(super) fn is_step_up_verified(req: &HttpRequest) -> bool {
