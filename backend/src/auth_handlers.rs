@@ -89,12 +89,11 @@ pub(super) fn encode_token(
         step_up_verified_until,
     };
 
-    encode(
-        &Header::default(),
-        &claims,
-        &EncodingKey::from_secret(secret.as_bytes()),
-    )
-    .map_err(|e| AppError::InternalError(format!("Token creation failed: {}", e)))
+    let key = EncodingKey::from_secret(secret.as_bytes())
+        .map_err(|e| AppError::InternalError(format!("Token signing key rejected: {}", e)))?;
+
+    encode(&Header::default(), &claims, &key)
+        .map_err(|e| AppError::InternalError(format!("Token creation failed: {}", e)))
 }
 
 pub(super) fn decode_token(token: &str) -> Result<Claims, AppError> {
@@ -102,12 +101,11 @@ pub(super) fn decode_token(token: &str) -> Result<Claims, AppError> {
         .map_err(|_| AppError::InternalError("JWT_SECRET must be set".to_string()))?;
     let validation = Validation::default();
 
-    decode::<Claims>(
-        token,
-        &DecodingKey::from_secret(secret.as_bytes()),
-        &validation,
-    )
-    .map(|data| data.claims)
+    let key = DecodingKey::from_secret(secret.as_bytes())
+        .map_err(|e| AppError::InternalError(format!("Token verification key rejected: {}", e)))?;
+
+    decode::<Claims>(token, &key, &validation)
+        .map(|data| data.claims)
     .map_err(|e| AppError::Unauthorized(format!("Invalid token: {}", e)))
 }
 
