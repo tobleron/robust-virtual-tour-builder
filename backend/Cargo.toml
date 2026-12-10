@@ -50,7 +50,7 @@ fs2 = "0.4"
 actix-web-httpauth = "0.8"
 actix-session = { version = "0.12", features = ["cookie-session"] }
 argon2 = "0.5.3"
-sqlx = { version = "0.8", default-features = false, features = ["sqlite", "runtime-tokio", "macros", "migrate", "chrono", "uuid"] }
+sqlx = { version = "0.9", default-features = false, features = ["sqlite", "runtime-tokio", "macros", "migrate", "chrono", "uuid"] }
 jsonwebtoken = { version = "12", default-features = false, features = ["rust_crypto"] }
 oauth2 = "5.0"
 
