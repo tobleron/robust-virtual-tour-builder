@@ -1,0 +1,83 @@
+name: Dependency lock refresh
+
+# Regenerates package-lock.json and backend/Cargo.lock on a branch and commits
+# the result, so a dependency change that needs a resolver can be made from a
+# pull request without a local Rust or npm toolchain.
+#
+# Dispatch it on the branch you are working on. It refuses to run on main, so a
+# lock change always lands through the branch's pull request and its checks.
+# Commits pushed with the workflow token do not start other workflows, so
+# dispatch CI on the branch afterwards.
+
+on:
+  workflow_dispatch:
+    inputs:
+      npm_specs:
+        description: "Optional npm packages to install, for example vitest@4.1.12. Empty means a plain npm install --package-lock-only."
+        required: false
+        default: ""
+      cargo_packages:
+        description: "Optional Cargo packages to update, space separated, for example cookie rsa. Empty means cargo update."
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency:
+  group: deps-lock-refresh-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    if: github.ref_name != 'main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout the dispatched branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Pin npm
+        run: npm install -g npm@11.6.2
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Refresh the npm lock
+        run: |
+          if [ -n "${{ inputs.npm_specs }}" ]; then
+            npm install --package-lock-only --no-audit --no-fund ${{ inputs.npm_specs }}
+          else
+            npm install --package-lock-only --no-audit --no-fund
+          fi
+
+      - name: Refresh the Cargo lock
+        working-directory: backend
+        run: |
+          if [ -n "${{ inputs.cargo_packages }}" ]; then
+            for pkg in ${{ inputs.cargo_packages }}; do
+              cargo update -p "$pkg"
+            done
+          else
+            cargo update
+          fi
+
+      - name: Commit the refreshed locks
+        run: |
+          set -euo pipefail
+          if git diff --quiet -- package-lock.json backend/Cargo.lock; then
+            echo "Lockfiles are already current; nothing to commit."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package-lock.json backend/Cargo.lock
+          git commit -m "chore(deps): refresh lockfiles"
+          git push origin "HEAD:${{ github.ref_name }}"
+          echo "Committed the refreshed lockfiles. Dispatch CI on this branch; a push from this token does not start workflows."
