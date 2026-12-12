@@ -15,8 +15,12 @@ concurrency:
 
 jobs:
   e2e:
-    name: Browser tests
+    name: Browser tests (${{ matrix.shard }}/3)
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     # The whole Playwright suite in chromium, on every pull request. It runs
     # beside Build and Test rather than inside it, so a browser regression shows
     # up on the pull request instead of after a merge, and the budget suite keeps
@@ -25,6 +29,12 @@ jobs:
     # Chromium only on purpose: the other two engines triple the runtime, and the
     # suite's provisioning check treats them as a setup error unless it is told a
     # subset is intended.
+    #
+    # Three shards because the suite runs with a single worker (playwright.config
+    # keeps workers at 1 to avoid backend session collisions), and the first full
+    # run passed forty minutes without finishing. Each shard gets its own runner
+    # and its own dev stack, so the wall time drops to roughly a third while each
+    # job still runs one test at a time.
     env:
       SKIP_BROWSER_PROVISIONING: '1'
       CI: 'true'
@@ -66,13 +76,13 @@ jobs:
         run: npx playwright install --with-deps chromium
 
       - name: Run the browser suite
-        run: npx playwright test --project=chromium
+        run: npx playwright test --project=chromium --shard=${{ matrix.shard }}/3
 
       - name: Keep the Playwright report
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.shard }}
           path: playwright-report
           retention-days: 7
 
