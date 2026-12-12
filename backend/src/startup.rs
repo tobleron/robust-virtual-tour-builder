@@ -37,15 +37,19 @@ pub fn init_logging() -> (
         );
     }));
 
-    // Initialize Sentry
-    let sentry_guard = sentry::init(sentry::ClientOptions {
-        dsn: std::env::var("SENTRY_DSN")
+    // Initialize Sentry. `ClientOptions` is `#[non_exhaustive]` since 0.49, so it
+    // cannot be built with a struct literal that spreads `..Default::default()`;
+    // the fields are set on a default value instead, and the sampling rate
+    // through its builder method.
+    #[allow(clippy::field_reassign_with_default)]
+    let sentry_guard = {
+        let mut options = sentry::ClientOptions::default();
+        options.dsn = std::env::var("SENTRY_DSN")
             .ok()
-            .and_then(|s| s.parse().ok()),
-        release: sentry::release_name!(),
-        traces_sample_rate: 1.0,
-        ..Default::default()
-    });
+            .and_then(|s| s.parse().ok());
+        options.release = sentry::release_name!();
+        sentry::init(options.traces_sample_rate(1.0))
+    };
 
     // Initialize tracing
     let log_dir = std::env::var("LOG_DIR").unwrap_or_else(|_| "../logs".to_string());
