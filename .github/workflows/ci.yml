@@ -14,6 +14,68 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  e2e:
+    name: Browser tests
+    runs-on: ubuntu-latest
+    # The whole Playwright suite in chromium, on every pull request. It runs
+    # beside Build and Test rather than inside it, so a browser regression shows
+    # up on the pull request instead of after a merge, and the budget suite keeps
+    # its own workflow.
+    #
+    # Chromium only on purpose: the other two engines triple the runtime, and the
+    # suite's provisioning check treats them as a setup error unless it is told a
+    # subset is intended.
+    env:
+      SKIP_BROWSER_PROVISIONING: '1'
+      CI: 'true'
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Pin npm version
+        run: npm install -g npm@11.6.2
+
+      - name: Install Dependencies
+        run: npm ci
+
+      # The suite starts the dev stack itself and waits 120 seconds for it. An
+      # uncompiled backend spends far longer than that in rustc, so it is built
+      # here first, the same way the budget workflow does it.
+      - name: Setup Rust
+        uses: actions-rust-lang/setup-rust-toolchain@v1
+        with:
+          toolchain: stable
+          cache: true
+
+      - name: Build the backend
+        run: cargo build --manifest-path backend/Cargo.toml
+
+      - name: Install System Dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Run the browser suite
+        run: npx playwright test --project=chromium
+
+      - name: Keep the Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: playwright-report
+          retention-days: 7
+
   test:
     name: Build and Test
     runs-on: ubuntu-latest
