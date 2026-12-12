@@ -84,21 +84,19 @@ pub fn init_logging() -> (
         .with_filter(tracing_subscriber::filter::LevelFilter::INFO);
     */
 
-    // 0.49 split the legacy combined layer in two: `LogLayer` turns tracing events
-    // into Sentry events, `SpanLayer` turns spans into transactions. The filters
-    // keep the volume where it was, with debug lines staying in diagnostic.log.
-    let sentry_logs =
-        sentry_tracing::LogLayer::new().with_filter(tracing_subscriber::filter::LevelFilter::WARN);
-    let sentry_spans =
-        sentry_tracing::SpanLayer::new().with_filter(tracing_subscriber::filter::LevelFilter::INFO);
+    // 0.49 deprecates the combined layer in favour of `LogLayer` for events and
+    // `SpanLayer` for transactions, but those live behind sentry's `tracing` and
+    // `logs` features, and splitting the layer changes what reaches Sentry. The
+    // deprecated call keeps today's behaviour exactly; the split is its own change.
+    #[allow(deprecated)]
+    let sentry_layer = sentry_tracing::layer();
 
     tracing_subscriber::registry()
         // .with(stdout_layer)
         .with(diag_layer)
         .with(error_layer)
         .with(telemetry_layer)
-        .with(sentry_spans)
-        .with(sentry_logs)
+        .with(sentry_layer)
         .init();
 
     tracing::info!("🚀 Unified Logging System Initialized (Diagnostic + Error + Telemetry Logs)");
