@@ -23,6 +23,7 @@ It is not yet a finished enterprise product, and this report says where. The hon
 | Container | Non-root (uid 10001), `ffmpeg` present, healthcheck on `/health`, pinned Rust toolchain. Published public to GHCR on every push to `main`, tagged by version and commit, with a provenance attestation and an SBOM | `Dockerfile`, `.github/workflows/docker.yml`, `docs/operations/container-image.md` |
 | Operations | WAL-safe backup, restore and upgrade procedure; readiness versus liveness endpoints documented; a container deployment guide with compose file, and a monitoring and incident response page | `docs/operations/`, `docker-compose.yml` |
 | Onboarding | Requirements, the exact CI commands, branch and review rules, PR template, troubleshooting guide | `CONTRIBUTING.md`, `docs/guides/` |
+| Capture baseline | Tested with the Insta360 X3; newer models give equivalent or better source images. Input is a stitched equirectangular JPG, output is WebP at 4K, 2K and HD | README, `backend/src/api/media/` |
 | Release mechanics | Version source of truth, prefix-to-bump table, the commands that cut a release | `docs/guides/release.md` |
 | Repo settings | Branch protection on `main` requires the `Build and Test` check; force-push and branch deletion disabled; Dependabot alerts, security updates and secret scanning on | GitHub settings |
 
