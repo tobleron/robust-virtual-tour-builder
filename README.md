@@ -98,8 +98,14 @@ Got an Insta360 camera (X3, X4, ONE X2, ONE RS 1-inch 360 and similar)? Here is 
 5. **Link scenes** with hotspots, group them by floor, and add labels.
 6. **Export** a self-contained tour package, and share it with your client.
 
+### Tested hardware
+
+The workflow is tested with the **Insta360 X3**. Newer models give equivalent or better source images and need no different steps, and an older camera is fine as long as it exports a stitched equirectangular JPG, which is the format the builder expects.
+
+**Output format.** Uploads become **WebP** at three sizes, 4K, 2K and HD, when a tour is built. That is what keeps a tour package small enough to send to a client, and it is why the JPG you upload can stay at full camera quality.
+
 Tips:
-- Use the highest quality export your camera offers. The builder optimizes images for the web on upload.
+- Use the highest quality export your camera offers. The builder converts and resizes on upload, so the detail is there when a client opens the tour full screen.
 - Name files in walking order (`01-entrance.jpg`, `02-living-room.jpg`) so scenes stay organized.
 - Something not working with your camera's files? [Open an issue](https://github.com/tobleron/robust-virtual-tour-builder/issues/new/choose) with your camera model and export settings.
 
