@@ -84,3 +84,8 @@ export async function setupAIObservability(page: Page, options: ObservabilityOpt
 
   });
 }
+
+// A dozen specs import `setupAuthentication` from this module, but it lives in
+// `e2e-helpers`. Re-exporting it here keeps those imports working and avoids an
+// import cycle, since `e2e-helpers` does not import this file.
+export { setupAuthentication } from './e2e-helpers';
