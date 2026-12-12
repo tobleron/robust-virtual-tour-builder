@@ -62,7 +62,7 @@ The pattern is clear: three upgrades that were already open as pull requests (`r
 
 ### After the December 10 dependency work
 
-`cargo audit` against `backend/Cargo.lock`: **3 vulnerabilities**, down from 22 in the first run and 8 after the 5.4.0 batch. Ten warnings remain, all unmaintained or yanked crates in transitive positions.
+`cargo audit` against `backend/Cargo.lock`: **3 vulnerabilities**, down from 22 in the first run and 8 after the 5.4.0 batch. Two warnings remain, both unmaintained crates in transitive positions (`chrono`, `paste`), with no fixed upgrade available.
 
 | Crate | Version | Advisory | Fix | What it needs |
 |---|---|---|---|---|
@@ -72,7 +72,7 @@ The pattern is clear: three upgrades that were already open as pull requests (`r
 
 What cleared on December 10: `rsa` and `crypto-bigint` by moving `jsonwebtoken` to 12 and `sqlx` to 0.9, which together stopped `rsa` 0.9 being in the tree at all; `libsqlite3-sys`, `serde_json`, `webpki-roots` and `event-listener` by taking versions the resolver already allowed.
 
-`npm audit`: 0 vulnerabilities in production dependencies, 1 moderate across all dependencies (`fflate`, an infinite loop on a malformed ZIP64 archive, in the development chain, with a fix available).
+`npm audit`: 0 vulnerabilities in production dependencies and 0 across all dependencies.
 
 ### After the 5.4.0 upgrades
 
@@ -131,6 +131,7 @@ On December 6, 2026 the owner answered the list above with "do as recommended". 
 - Budget workflow on `main` at `250333f9` green, 3 tests in 3.3 minutes, `[budget][runtime][PASS]` (run 47636109028).
 - Audit workflow after the 5.4.0 upgrades and the `webpki-root-certs` patch: 8 vulnerabilities, 9 warnings (run 47657773470).
 - Audit workflow on `main` at `3e3978b9` after the December 10 dependency work: 3 vulnerabilities, 10 warnings (run 48446540427). npm: 0 production, 1 moderate in the development chain.
+- Audit workflow on `main` at `9934d437` after the December 11 work: 3 vulnerabilities, 2 warnings (run 48683819784). npm: 0 vulnerabilities at every level, the first clean run.
 - Image published to `ghcr.io/tobleron/robust-virtual-tour-builder`, public, tagged `latest`, `v5.4.0` and `sha-b83e7a4`.
 - `v5.4.0` released on December 6, 2026: https://github.com/tobleron/robust-virtual-tour-builder/releases/tag/v5.4.0
 - Fresh clone on Node 22 with npm 10.9.9: `npm ci`, `npm run res:build` and `npm run build` succeeded with no extra steps; the backend build needs OpenSSL development headers, now listed in `CONTRIBUTING.md`.
