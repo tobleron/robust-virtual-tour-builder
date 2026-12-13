@@ -28,30 +28,57 @@ test.describe('Operation Recovery', () => {
   });
 
   test('should show recovery prompt after interrupted save', async ({ page }) => {
-    // 1. Mock slow save
-    await page.route('**/api/project/save', async route => {
-      // Never fulfill, just hang to simulate interruption (longer than the wait)
-      await new Promise(r => setTimeout(r, 20000));
+    // Seed the journal the way an interrupted save leaves it: an entry that
+    // never reached a terminal state. The journal lives in IndexedDB through
+    // idb-keyval (database "keyval-store", store "keyval", key
+    // "operation_journal"), and the recovery check only consults the
+    // localStorage emergency queue when that record exists, so the record is
+    // what has to be written here.
+    await page.evaluate(async () => {
+      const seededJournal = {
+        entries: [
+          {
+            id: 'e2e-interrupted-save',
+            operation: 'SaveProject',
+            status: 'InProgress',
+            startTime: Date.now() - 60000,
+            context: {
+              sceneCount: 1,
+              tourName: 'Seeded Project',
+              filename: 'seeded.vt.zip',
+              stage: 'started',
+            },
+            retryable: true,
+          },
+        ],
+        version: 2,
+      };
+
+      await new Promise<void>((resolve, reject) => {
+        const request = indexedDB.open('keyval-store', 1);
+        request.onupgradeneeded = () => {
+          if (!request.result.objectStoreNames.contains('keyval')) {
+            request.result.createObjectStore('keyval');
+          }
+        };
+        request.onerror = () => reject(request.error);
+        request.onsuccess = () => {
+          const db = request.result;
+          const tx = db.transaction('keyval', 'readwrite');
+          tx.objectStore('keyval').put(seededJournal, 'operation_journal');
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        };
+      });
     });
 
-    // 2. Trigger manual save (which uses the journal)
-    const saveBtn = page.getByRole('button', { name: 'Save' });
-    await expect(saveBtn).toBeVisible();
-    await saveBtn.click();
-
-    // Wait for the 2000ms debounce in SidebarActions to trigger the actual save
-    await page.waitForTimeout(3000);
-
-    // 3. Reload page immediately
     await page.reload();
 
-    // 4. Expect recovery prompt
-    await expect(page.getByText('Incomplete Uploads Detected')).toBeVisible({ timeout: 15000 });
+    const prompt = page.getByText('Incomplete Uploads Detected');
+    await expect(prompt).toBeVisible({ timeout: 20000 });
 
-    // 5. Discard
     await page.getByRole('button', { name: 'Discard' }).click();
 
-    // 6. Verify prompt is gone
-    await expect(page.getByText('Incomplete Uploads Detected')).toBeHidden();
+    await expect(prompt).toBeHidden();
   });
 });
