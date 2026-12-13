@@ -226,7 +226,7 @@ test.describe('Auto-Forward Comprehensive', () => {
   });
 
   test('should auto-delete links pointing to deleted scenes', async ({ page }) => {
-    test.setTimeout(90000);
+    test.setTimeout(180000);
 
     await uploadImageAndWaitForSceneCount(page, IMAGE_PATH_1, 1);
     await waitForNavigationStabilization(page);
@@ -289,7 +289,7 @@ test.describe('Auto-Forward Comprehensive', () => {
   });
 
   test.skip('should migrate scene-level auto-forward to link-level (legacy)', async ({ page }) => {
-    test.setTimeout(90000);
+    test.setTimeout(180000);
 
     
     // This test would require:

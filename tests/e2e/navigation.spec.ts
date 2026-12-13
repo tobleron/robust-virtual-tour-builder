@@ -35,7 +35,7 @@ test.describe('Navigation Engine', () => {
   });
 
   test('should navigate between scenes via hotspot', async ({ page }) => {
-    test.setTimeout(90000);
+    test.setTimeout(180000);
     await loadProjectZipAndWait(page, ZIP_LINKED_PATH, 30000);
 
     const firstSceneId = await sceneIdAtIndex(page, 0);

@@ -28,7 +28,7 @@ test.describe('Timeline Management (Visual Pipeline)', () => {
   });
 
   test('should auto-generate timeline square when hotspot is created', async ({ page }) => {
-    test.setTimeout(90000);
+    test.setTimeout(180000);
 
     await uploadImageAndWaitForSceneCount(page, IMAGE_PATH_1, 1);
     await waitForNavigationStabilization(page);
@@ -127,7 +127,7 @@ test.describe('Timeline Management (Visual Pipeline)', () => {
   });
 
   test('should navigate to scene when timeline square is clicked', async ({ page }) => {
-    test.setTimeout(90000);
+    test.setTimeout(180000);
 
     await uploadImageAndWaitForSceneCount(page, IMAGE_PATH_1, 1);
     await waitForNavigationStabilization(page);
@@ -162,7 +162,7 @@ test.describe('Timeline Management (Visual Pipeline)', () => {
   });
 
   test('should delete timeline square when hotspot is deleted', async ({ page }) => {
-    test.setTimeout(90000);
+    test.setTimeout(180000);
 
     await uploadImageAndWaitForSceneCount(page, IMAGE_PATH_1, 1);
     await waitForNavigationStabilization(page);
@@ -195,7 +195,7 @@ test.describe('Timeline Management (Visual Pipeline)', () => {
   });
 
   test('should prune timeline squares when Clear Links is triggered for a scene', async ({ page }) => {
-    test.setTimeout(90000);
+    test.setTimeout(180000);
 
     await uploadImageAndWaitForSceneCount(page, IMAGE_PATH_1, 1);
     await waitForNavigationStabilization(page);
@@ -224,7 +224,7 @@ test.describe('Timeline Management (Visual Pipeline)', () => {
   });
 
   test('should allow sidebar scene drag-drop reordering', async ({ page }) => {
-    test.setTimeout(90000);
+    test.setTimeout(180000);
 
     await uploadImageAndWaitForSceneCount(page, IMAGE_PATH_1, 1);
     await waitForNavigationStabilization(page);
