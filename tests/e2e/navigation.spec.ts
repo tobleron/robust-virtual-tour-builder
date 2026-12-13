@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import path from 'path';
 import { setupAIObservability } from './ai-helper';
-import { loadProjectZipAndWait, setupAuthentication } from './e2e-helpers';
+import { loadProjectZipAndWait, resetClientState, setupAuthentication, waitForBuilderShellReady } from './e2e-helpers';
 
 const ZIP_LINKED_PATH = path.resolve(process.cwd(), 'tests/e2e/fixtures/tour.vt.zip');
 const ZIP_SIM_PATH = path.resolve(process.cwd(), 'tests/e2e/fixtures/tour.vt.zip');
@@ -30,8 +30,12 @@ async function waitForActiveIndex(page, expectedIndex, timeout = 30000) {
 test.describe('Navigation Engine', () => {
   test.beforeEach(async ({ page }) => {
     await setupAIObservability(page);
-    await setupAuthentication(page);
-    await page.goto('/builder');
+    await setupAuthentication(page, 'dev-token');
+    // Same setup the specs that pass use: set the token, clear caches and the
+    // service worker, and land on the builder. Navigating straight there left
+    // the sidebar unmounted for the whole thirty second wait.
+    await resetClientState(page, { authToken: 'dev-token' });
+    await waitForBuilderShellReady(page);
   });
 
   test('should navigate between scenes via hotspot', async ({ page }) => {
