@@ -8,24 +8,24 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const FIXTURES_DIR = path.join(__dirname, 'fixtures');
 const LOGO_PATH = path.join(FIXTURES_DIR, 'logo.png');
-const SIM_ZIP_PATH = path.resolve(process.cwd(), 'tests/e2e/fixtures/tour.vt.zip');
+// Publish is only enabled once the tour has a hotspot, so the fixture has to
+// carry one; tour.vt.zip is a single scene with none.
+const LINKED_ZIP_PATH = path.resolve(process.cwd(), 'tests/e2e/fixtures/tour_linked.vt.zip');
 
 test.describe('Export Templates', () => {
+  // Export lives behind the Publish control: the sidebar button opens a publish
+  // dialog whose own Publish button starts the export and the download.
   const triggerExportDownload = async (page) => {
-    const exportBtn = page.locator('button:has-text("Export"), button[aria-label*="Export"]');
-    await expect(exportBtn).toBeVisible({ timeout: 10000 });
-    await expect(exportBtn).toBeEnabled({ timeout: 20000 });
-    await exportBtn.click();
-    // Path A: one-click export starts immediately and triggers download directly.
-    try {
-      return await page.waitForEvent('download', { timeout: 5000 });
-    } catch {
-      // Path B: export confirmation modal/button appears and requires second click.
-    }
-    const startExportBtn = page.locator('button:has-text("Export Tour"), button:has-text("Download")');
-    if (await startExportBtn.isVisible({ timeout: 15000 }).catch(() => false)) {
-      const downloadPromise = page.waitForEvent('download', { timeout: 120000 });
-      await startExportBtn.click();
+    const publishBtn = page.getByRole('button', { name: 'Publish Tour' });
+    await expect(publishBtn).toBeVisible({ timeout: 10000 });
+    await expect(publishBtn).toBeEnabled({ timeout: 20000 });
+    const downloadPromise = page.waitForEvent('download', { timeout: 120000 }).catch(() => null);
+    await publishBtn.click();
+    const confirmBtn = page
+      .getByRole('dialog')
+      .getByRole('button', { name: 'Publish', exact: true });
+    if (await confirmBtn.isVisible({ timeout: 15000 }).catch(() => false)) {
+      await confirmBtn.click();
       return await downloadPromise;
     }
     // Some flows only expose in-app progress without browser download in E2E.
@@ -43,7 +43,7 @@ test.describe('Export Templates', () => {
     await waitForBuilderShellReady(page);
     await page.waitForTimeout(500);
 
-    await loadProjectZipAndWait(page, SIM_ZIP_PATH, 90000);
+    await loadProjectZipAndWait(page, LINKED_ZIP_PATH, 90000);
   });
 
   test('should include all qualities (HD/2K/4K) automatically in export', async ({ page }) => {
@@ -161,7 +161,7 @@ test.describe('Export Templates', () => {
   test('should validate exported tour navigation (verify no loops)', async ({ page }) => {
     test.setTimeout(180000);
 
-    await loadProjectZipAndWait(page, SIM_ZIP_PATH, 90000);
+    await loadProjectZipAndWait(page, LINKED_ZIP_PATH, 90000);
 
     const addLinkBtn = page.locator('#viewer-utility-bar button[aria-label="Add Link"]');
     if (await addLinkBtn.isVisible()) {
