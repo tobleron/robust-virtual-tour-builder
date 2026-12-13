@@ -64,48 +64,9 @@ async function ensureLocalOwner(): Promise<void> {
   console.log('Global Setup: created the local owner account for the e2e run.');
 }
 
-/**
- * Warm the dev server once before the first test. The dev stack compiles
- * chunks on demand, so the first spec in a shard used to pay that cost inside
- * its own waits and time out looking for the sidebar on a page that had not
- * finished rendering. One throwaway page load moves that cost here.
- */
-async function warmBuilder(config: FullConfig): Promise<void> {
-  const baseURL = config.projects[0]?.use?.baseURL ?? 'http://localhost:3000';
-  const { chromium } = await import('@playwright/test');
-  let browser;
-  try {
-    browser = await chromium.launch();
-    const context = await browser.newContext();
-    // Without a session the builder redirects to sign-in, which has no sidebar
-    // and warms nothing. This is the same setup the specs use.
-    await context.route('**/api/auth/me', route =>
-      route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({ authenticated: true, user: { id: 'e2e', email: 'test@e2e.local', name: 'E2E Test User' } }),
-      }),
-    );
-    await context.addInitScript(() => {
-      window.localStorage.setItem('auth_token', 'dev-token');
-      document.cookie = 'auth_token=dev-token; path=/; SameSite=Strict';
-    });
-    const page = await context.newPage();
-    await page.goto(`${baseURL}/builder`, { waitUntil: 'domcontentloaded', timeout: 60000 });
-    await page.waitForSelector('#sidebar', { timeout: 60000 });
-    console.log('Global Setup: builder shell warmed.');
-  } catch (error) {
-    // A warm-up that cannot run must not stop the suite; the specs report it.
-    console.warn(`Global Setup: warm-up skipped (${String(error).slice(0, 120)}).`);
-  } finally {
-    await browser?.close().catch(() => undefined);
-  }
-}
-
-async function globalSetup(config: FullConfig) {
+async function globalSetup(_config: FullConfig) {
   await waitForBackend();
   await ensureLocalOwner();
-  await warmBuilder(config);
 }
 
 export default globalSetup;
