@@ -76,9 +76,23 @@ async function warmBuilder(config: FullConfig): Promise<void> {
   let browser;
   try {
     browser = await chromium.launch();
-    const page = await browser.newPage();
-    await page.goto(`${baseURL}/builder`, { waitUntil: 'domcontentloaded', timeout: 120000 });
-    await page.waitForSelector('#sidebar', { timeout: 120000 });
+    const context = await browser.newContext();
+    // Without a session the builder redirects to sign-in, which has no sidebar
+    // and warms nothing. This is the same setup the specs use.
+    await context.route('**/api/auth/me', route =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ authenticated: true, user: { id: 'e2e', email: 'test@e2e.local', name: 'E2E Test User' } }),
+      }),
+    );
+    await context.addInitScript(() => {
+      window.localStorage.setItem('auth_token', 'dev-token');
+      document.cookie = 'auth_token=dev-token; path=/; SameSite=Strict';
+    });
+    const page = await context.newPage();
+    await page.goto(`${baseURL}/builder`, { waitUntil: 'domcontentloaded', timeout: 60000 });
+    await page.waitForSelector('#sidebar', { timeout: 60000 });
     console.log('Global Setup: builder shell warmed.');
   } catch (error) {
     // A warm-up that cannot run must not stop the suite; the specs report it.
