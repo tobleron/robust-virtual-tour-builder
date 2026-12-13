@@ -57,7 +57,7 @@ test.describe('Hotspot Advanced Features', () => {
     await expect(page.locator('[role="dialog"]')).toBeVisible({ timeout: 10000 });
 
     await selectFirstLinkTarget(page);
-    await page.locator('button:has-text("Save Link"), button:has-text("Save")').click();
+    await page.getByRole('button', { name: 'Save Link' }).click();
     await expect(page.locator('[role="dialog"]')).toBeHidden({ timeout: 10000 });
   });
 
@@ -70,7 +70,7 @@ test.describe('Hotspot Advanced Features', () => {
 
     await expect(page.locator('[role="dialog"]')).toBeVisible({ timeout: 15000 });
     await selectFirstLinkTarget(page);
-    await page.locator('button:has-text("Save Link"), button:has-text("Save")').click();
+    await page.getByRole('button', { name: 'Save Link' }).click();
     await expect(page.locator('[role="dialog"]')).toBeHidden({ timeout: 10000 });
 
     // Arrow is now part of the hotspot in React layer
@@ -85,7 +85,7 @@ test.describe('Hotspot Advanced Features', () => {
     await addLinkBtn.click();
     await page.locator('#viewer-stage').click({ position: { x: 400, y: 300 } });
     await selectFirstLinkTarget(page);
-    await page.locator('button:has-text("Save Link"), button:has-text("Save")').click();
+    await page.getByRole('button', { name: 'Save Link' }).click();
     await expect(page.locator('[role="dialog"]')).toBeHidden({ timeout: 10000 });
 
     // Persistent line has id starting with hl_
@@ -101,7 +101,7 @@ test.describe('Hotspot Advanced Features', () => {
     await addLinkBtn.click();
     await page.locator('#viewer-stage').click({ position: { x: 400, y: 300 } });
     await selectFirstLinkTarget(page);
-    await page.locator('button:has-text("Save Link"), button:has-text("Save")').click();
+    await page.getByRole('button', { name: 'Save Link' }).click();
     await expect(page.locator('[role="dialog"]')).toBeHidden({ timeout: 10000 });
 
     // Check for PCB connection lines in the visual pipeline
@@ -117,7 +117,7 @@ test.describe('Hotspot Advanced Features', () => {
     await addLinkBtn.click();
     await page.locator('#viewer-stage').click({ position: { x: 300, y: 300 } });
     await selectFirstLinkTarget(page);
-    await page.locator('button:has-text("Save Link"), button:has-text("Save")').click();
+    await page.getByRole('button', { name: 'Save Link' }).click();
 
     // Create link 2 (auto-forward)
     await addLinkBtn.click();
@@ -129,7 +129,7 @@ test.describe('Hotspot Advanced Features', () => {
       await autoForwardToggle.click();
     }
 
-    await page.locator('button:has-text("Save Link"), button:has-text("Save")').click();
+    await page.getByRole('button', { name: 'Save Link' }).click();
 
     const autoForwardSquare = page.locator('.pipeline-node.visual-pipeline-square').last();
     // Emerald color is represented by var(--success) or calculated from thumbnail

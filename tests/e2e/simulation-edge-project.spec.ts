@@ -2,14 +2,14 @@ import { test, expect } from '@playwright/test';
 import path from 'path';
 import { loadProjectZipAndWait, resetClientState, setupAuthentication } from './e2e-helpers';
 
-const EDGE_ZIP_PATH = path.resolve(process.cwd(), 'artifacts/edge.zip');
+const EDGE_ZIP_PATH = path.resolve(process.cwd(), 'tests/e2e/fixtures/edge.zip');
 
 test.describe('Simulation Play Button: Edge Project', () => {
   test.beforeEach(async ({ page }) => {
     test.setTimeout(120000);
     await setupAuthentication(page, 'dev-token');
     await resetClientState(page, { authToken: 'dev-token' });
-    await page.goto('/');
+    await page.goto('/builder');
     
     // Load edge project
     console.log(`Loading project from ${EDGE_ZIP_PATH}...`);

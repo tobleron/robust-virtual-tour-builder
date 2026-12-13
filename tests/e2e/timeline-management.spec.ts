@@ -46,7 +46,7 @@ test.describe('Timeline Management (Visual Pipeline)', () => {
       await expect(page.locator('[role="dialog"]')).toBeVisible({ timeout: 15000 });
       await selectFirstLinkTarget(page);
 
-      const saveBtn = page.locator('button:has-text("Save Link"), button:has-text("Save")');
+      const saveBtn = page.getByRole('button', { name: 'Save Link' });
       await saveBtn.click();
       await expect(page.locator('[role="dialog"]')).toBeHidden({ timeout: 10000 });
     }
@@ -73,7 +73,7 @@ test.describe('Timeline Management (Visual Pipeline)', () => {
       await expect(page.locator('[role="dialog"]')).toBeVisible({ timeout: 15000 });
       await selectFirstLinkTarget(page);
 
-      const saveBtn = page.locator('button:has-text("Save Link"), button:has-text("Save")');
+      const saveBtn = page.getByRole('button', { name: 'Save Link' });
       await saveBtn.click();
       await expect(page.locator('[role="dialog"]')).toBeHidden({ timeout: 10000 });
     }
@@ -92,7 +92,7 @@ test.describe('Timeline Management (Visual Pipeline)', () => {
         await autoForwardToggle.click();
       }
 
-      await page.locator('button:has-text("Save Link"), button:has-text("Save")').click();
+      await page.getByRole('button', { name: 'Save Link' }).click();
     }
 
     const autoForwardSquare = page.locator('.pipeline-node.visual-pipeline-square').last();
@@ -113,7 +113,7 @@ test.describe('Timeline Management (Visual Pipeline)', () => {
       await addLinkBtn.click();
       await page.locator('#viewer-stage').click({ position: { x: 400, y: 300 } });
       await selectFirstLinkTarget(page);
-      await page.locator('button:has-text("Save Link"), button:has-text("Save")').click();
+      await page.getByRole('button', { name: 'Save Link' }).click();
     }
 
     const timelineSquare = page.locator('.pipeline-node').first();
@@ -139,7 +139,7 @@ test.describe('Timeline Management (Visual Pipeline)', () => {
       await addLinkBtn.click();
       await page.locator('#viewer-stage').click({ position: { x: 400, y: 300 } });
       await selectFirstLinkTarget(page);
-      await page.locator('button:has-text("Save Link"), button:has-text("Save")').click();
+      await page.getByRole('button', { name: 'Save Link' }).click();
     }
 
     const initialActiveIndex = await page.evaluate(() => {
@@ -174,7 +174,7 @@ test.describe('Timeline Management (Visual Pipeline)', () => {
       await addLinkBtn.click();
       await page.locator('#viewer-stage').click({ position: { x: 400, y: 300 } });
       await selectFirstLinkTarget(page);
-      await page.locator('button:has-text("Save Link"), button:has-text("Save")').click();
+      await page.getByRole('button', { name: 'Save Link' }).click();
     }
 
     const initialSquareCount = await page.locator('.pipeline-node').count();
@@ -207,7 +207,7 @@ test.describe('Timeline Management (Visual Pipeline)', () => {
     await page.locator('#viewer-stage').click({ position: { x: 420, y: 300 } });
     await expect(page.locator('[role="dialog"]')).toBeVisible({ timeout: 15000 });
     await selectFirstLinkTarget(page);
-    await page.locator('button:has-text("Save Link"), button:has-text("Save")').click();
+    await page.getByRole('button', { name: 'Save Link' }).click();
     await expect(page.locator('[role="dialog"]')).toBeHidden({ timeout: 10000 });
 
     await page.waitForTimeout(800);
@@ -265,7 +265,7 @@ test.describe('Timeline Management (Visual Pipeline)', () => {
       await addLinkBtn.click();
       await page.locator('#viewer-stage').click({ position: { x: 400, y: 300 } });
       await selectFirstLinkTarget(page);
-      await page.locator('button:has-text("Save Link"), button:has-text("Save")').click();
+      await page.getByRole('button', { name: 'Save Link' }).click();
     }
 
     const initialTimeline = await page.evaluate(() => {

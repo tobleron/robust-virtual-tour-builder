@@ -1,7 +1,10 @@
 /* src/utils/NetworkStatus.res */
 include NetworkStatusTypes
 
-@val @scope("navigator") external navigatorOnLine: bool = "onLine"
+/* Safe outside a browser: this module is also imported by a Node-side e2e
+   spec, where `navigator` does not exist. */
+let navigatorOnLine: unit => bool = () =>
+  %raw(`typeof navigator !== "undefined" ? navigator.onLine : true`)
 
 @val @scope("window")
 external addEventListener: (string, unit => unit) => unit = "addEventListener"
@@ -31,14 +34,14 @@ let intMax = (left: int, right: int): int => NetworkStatusTypes.intMax(left, rig
 let intMin = (left: int, right: int): int => NetworkStatusTypes.intMin(left, right)
 
 let currentPhase: ref<statusPhase> = ref(
-  if navigatorOnLine {
+  if navigatorOnLine() {
     HealthyPhase
   } else {
     BrowserOfflinePhase
   },
 )
 let currentReason: ref<statusReason> = ref(
-  if navigatorOnLine {
+  if navigatorOnLine() {
     Healthy
   } else {
     BrowserOffline
@@ -49,7 +52,7 @@ let currentAttempt: ref<int> = ref(0)
 let currentRetryDelayMs: ref<option<int>> = ref(None)
 let currentNextRetryAtMs: ref<option<float>> = ref(None)
 let lastHealthyAtMs: ref<option<float>> = ref(
-  if navigatorOnLine {
+  if navigatorOnLine() {
     Some(Date.now())
   } else {
     None
@@ -327,18 +330,18 @@ let resetRuntimeState = () => {
   currentAttempt := 0
   currentRetryDelayMs := None
   currentNextRetryAtMs := None
-  currentPhase := if navigatorOnLine {
+  currentPhase := if navigatorOnLine() {
       HealthyPhase
     } else {
       BrowserOfflinePhase
     }
-  currentReason := if navigatorOnLine {
+  currentReason := if navigatorOnLine() {
       Healthy
     } else {
       BrowserOffline
     }
   currentOnline := phaseAllowsRequests(currentPhase.contents)
-  lastHealthyAtMs := if navigatorOnLine {
+  lastHealthyAtMs := if navigatorOnLine() {
       Some(Date.now())
     } else {
       None
@@ -352,7 +355,7 @@ let registerEventListeners = () => {
 }
 
 let bootstrapStartupState = () => {
-  if navigatorOnLine {
+  if navigatorOnLine() {
     let _ = probeNow()
   } else {
     enterState(~phase=BrowserOfflinePhase, ~reason=BrowserOffline)

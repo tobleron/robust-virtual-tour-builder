@@ -193,7 +193,9 @@ test.describe('Auto-Forward Comprehensive', () => {
     await createHotspotAtViewerCenter(page);
     
     await expect(page.getByText('Link Destination')).toBeVisible({ timeout: 15000 });
-    await page.selectOption('#link-target', { index: 2 });
+    // Two scenes means one selectable target: the dialog hides the active scene,
+    // so index 1 is the only destination available, for both hotspots.
+    await page.selectOption('#link-target', { index: 1 });
     await saveBtn.click();
 
     // Hotspots are now in React layer

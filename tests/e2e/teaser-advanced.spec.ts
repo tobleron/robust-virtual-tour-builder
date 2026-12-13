@@ -48,21 +48,21 @@ test.describe('Teaser Advanced Features', () => {
     await addLinkBtn.click();
     await page.locator('#viewer-stage').click({ position: { x: 300, y: 300 } });
     await selectFirstLinkTarget(page);
-    await page.locator('button:has-text("Save Link"), button:has-text("Save")').click();
+    await page.getByRole('button', { name: 'Save Link' }).click();
     await page.waitForTimeout(500);
 
     // Link 2
     await addLinkBtn.click();
     await page.locator('#viewer-stage').click({ position: { x: 500, y: 300 } });
     await selectFirstLinkTarget(page);
-    await page.locator('button:has-text("Save Link"), button:has-text("Save")').click();
+    await page.getByRole('button', { name: 'Save Link' }).click();
     await page.waitForTimeout(500);
 
     // Link 3
     await addLinkBtn.click();
     await page.locator('#viewer-stage').click({ position: { x: 400, y: 500 } });
     await selectFirstLinkTarget(page);
-    await page.locator('button:has-text("Save Link"), button:has-text("Save")').click();
+    await page.getByRole('button', { name: 'Save Link' }).click();
     await page.waitForTimeout(1000);
   }
 

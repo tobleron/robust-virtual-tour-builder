@@ -4,7 +4,7 @@ import { setupAIObservability, setupAuthentication } from './ai-helper';
 import { loadProjectZipAndWait } from './e2e-helpers';
 
 test.describe('Race Reliability Certification (Task 1504)', () => {
-    const fixturePath = path.resolve(process.cwd(), 'artifacts/layan_complete_tour.zip');
+    const fixturePath = path.resolve(process.cwd(), 'tests/e2e/fixtures/tour.vt.zip');
 
     test.beforeEach(async ({ page }) => {
         await setupAuthentication(page, 'dev-token');
@@ -71,7 +71,7 @@ test.describe('Race Reliability Certification (Task 1504)', () => {
         });
 
         await setupAIObservability(page);
-        await page.goto('/');
+        await page.goto('/builder');
         await page.evaluate(() => (window as any).debug?.enable());
 
         // 2. Initial Load

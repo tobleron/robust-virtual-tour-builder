@@ -16,7 +16,8 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const FIXTURES_DIR = path.join(__dirname, 'fixtures');
 const IMAGE_PATH_1 = path.join(FIXTURES_DIR, 'image.jpg');
-const SIM_ZIP_PATH = path.resolve(process.cwd(), 'artifacts/layan_complete_tour.zip');
+const IMAGE_PATH_2 = path.join(FIXTURES_DIR, 'image2.jpg');
+const SIM_ZIP_PATH = path.resolve(process.cwd(), 'tests/e2e/fixtures/tour.vt.zip');
 
 test.describe('Import/Export Edge Cases', () => {
   test.beforeEach(async ({ page }) => {
@@ -31,7 +32,7 @@ test.describe('Import/Export Edge Cases', () => {
   test('should handle large project import (100+ scenes)', async ({ page }) => {
     test.setTimeout(300000);
 
-    const x700Path = path.resolve(process.cwd(), 'artifacts/layan_complete_tour.zip');
+    const x700Path = path.resolve(process.cwd(), 'tests/e2e/fixtures/tour.vt.zip');
     try {
       await loadProjectZipAndWait(page, x700Path, 60000);
     } catch (e) {

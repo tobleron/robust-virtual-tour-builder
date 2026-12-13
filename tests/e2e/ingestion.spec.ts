@@ -8,7 +8,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const FIXTURES_DIR = path.join(__dirname, 'fixtures');
-const ZIP_PATH = path.resolve(process.cwd(), 'artifacts/layan_complete_tour.zip');
+const ZIP_PATH = path.resolve(process.cwd(), 'tests/e2e/fixtures/tour.vt.zip');
 const IMAGE_PATH = path.join(FIXTURES_DIR, 'image.jpg');
 
 test.describe('Ingestion Pipeline', () => {

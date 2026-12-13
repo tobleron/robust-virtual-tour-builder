@@ -3,7 +3,7 @@ import path from 'path';
 import { setupAIObservability, setupAuthentication } from './ai-helper';
 
 test.describe('Operation Recovery', () => {
-  const desktopPath = path.resolve(process.cwd(), 'artifacts/layan_complete_tour.zip');
+  const desktopPath = path.resolve(process.cwd(), 'tests/e2e/fixtures/tour.vt.zip');
 
   test.beforeEach(async ({ page }) => {
     await setupAuthentication(page, 'dev-token');

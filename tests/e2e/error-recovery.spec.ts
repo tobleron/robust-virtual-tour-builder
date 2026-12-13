@@ -74,7 +74,7 @@ test.describe('Error Recovery Scenarios', () => {
         await waitForSidebarInteractive(page, 30000);
 
         // 2. Start save
-        const saveBtn = page.getByLabel('Save');
+        const saveBtn = page.getByRole('button', { name: 'Save to Server', exact: true });
         await expect(saveBtn).toBeVisible();
 
         // Mock save to be slow so we can refresh during it
@@ -89,7 +89,7 @@ test.describe('Error Recovery Scenarios', () => {
         await page.reload();
 
         // 4. Verify recovery modal
-        await expect(page.locator('role=dialog')).toBeVisible({ timeout: 15000 });
+        await expect(page.getByRole('dialog')).toBeVisible({ timeout: 15000 });
         await expect(page.locator('text=/Interrupted Operations/i')).toBeVisible();
 
         // 5. Dismiss

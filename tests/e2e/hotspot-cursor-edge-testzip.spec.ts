@@ -3,7 +3,7 @@ import path from 'node:path';
 import fs from 'node:fs';
 import { clickStartBuildingIfVisible, resetClientState, waitForNavigationStabilization, setupAuthentication } from './e2e-helpers';
 
-const TEST_ZIP = path.resolve(process.cwd(), 'artifacts/test.zip');
+const TEST_ZIP = path.resolve(process.cwd(), 'tests/e2e/fixtures/tour.vt.zip');
 
 type CursorProbe = {
   hasHotspotRoot: boolean;
@@ -73,7 +73,7 @@ test.describe('edge case: first scene waypoint cursor unlock (test.zip)', () => 
 
     await setupAuthentication(page, 'dev-token');
     await resetClientState(page, { authToken: 'dev-token' });
-    await page.goto('/');
+    await page.goto('/builder');
 
     await page.locator('#sidebar-project-upload').setInputFiles([TEST_ZIP]);
     await clickStartBuildingIfVisible(page, 90000);

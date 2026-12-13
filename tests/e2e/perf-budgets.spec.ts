@@ -174,7 +174,7 @@ test.describe.serial('@budget Runtime Budgets', () => {
 
   test('bulk upload latency budget', async ({ page }) => {
     test.setTimeout(180000);
-    const artifactPath = path.resolve(process.cwd(), 'artifacts/layan_complete_tour.zip');
+    const artifactPath = path.resolve(process.cwd(), 'tests/e2e/fixtures/tour.vt.zip');
     const fixturePath = path.join(FIXTURES_DIR, 'tour.vt.zip');
     const importPath = await fs
       .access(artifactPath)
