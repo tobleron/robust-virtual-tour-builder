@@ -28,6 +28,15 @@ test.describe('Viewer mounts after a project load', () => {
   });
 
   test.beforeEach(async ({ page }) => {
+    // If the app ever fails to render, this is what says why: an uncaught throw
+    // during render, or a boot that never finishes.
+    page.on('pageerror', error => console.log('[viewer-mount pageerror] ' + String(error).slice(0, 400)));
+    page.on('console', message => {
+      const text = message.text();
+      if (message.type() === 'error' || /crashed|error|INIT|Mounted|boot/i.test(text)) {
+        console.log('[viewer-mount console] ' + message.type() + ': ' + text.slice(0, 300));
+      }
+    });
     await setupAuthentication(page, 'dev-token');
     await setupAIObservability(page);
     await page.goto('/builder');
