@@ -139,7 +139,7 @@ test.describe('Timeline Management (Visual Pipeline)', () => {
 
     const initialActiveIndex = await page.evaluate(() => {
       // @ts-ignore
-      return window.store?.state?.activeIndex || 0;
+      return window.store?.getState?.()?.activeIndex || 0;
     });
 
     const timelineNodes = page.locator('.pipeline-node');
@@ -150,7 +150,7 @@ test.describe('Timeline Management (Visual Pipeline)', () => {
 
     const newActiveIndex = await page.evaluate(() => {
       // @ts-ignore
-      return window.store?.state?.activeIndex || 0;
+      return window.store?.getState?.()?.activeIndex || 0;
     });
 
     expect(newActiveIndex).not.toBe(initialActiveIndex);
@@ -262,7 +262,7 @@ test.describe('Timeline Management (Visual Pipeline)', () => {
 
     const initialTimeline = await page.evaluate(() => {
       // @ts-ignore
-      const state = window.store?.state;
+      const state = window.store?.getState?.();
       return {
         sceneCount: state?.scenes?.length || 0,
         hotspotCount: state?.scenes?.reduce((sum: number, s: any) => sum + (s.hotspots?.length || 0), 0) || 0,
@@ -277,7 +277,7 @@ test.describe('Timeline Management (Visual Pipeline)', () => {
 
     const timelineAfterLoad = await page.evaluate(() => {
       // @ts-ignore
-      const state = window.store?.state;
+      const state = window.store?.getState?.();
       return {
         sceneCount: state?.scenes?.length || 0,
         hotspotCount: state?.scenes?.reduce((sum: number, s: any) => sum + (s.hotspots?.length || 0), 0) || 0,

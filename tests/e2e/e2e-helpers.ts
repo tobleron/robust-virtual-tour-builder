@@ -349,7 +349,7 @@ export async function loadStandardProject(page: Page, timeoutMs = 90000) {
 export async function waitForNavigationStabilization(page: Page, timeoutMs = 30000) {
   await page
     .waitForFunction(() => {
-      const state = (window as any).store?.state;
+      const state = (window as any).store?.getState?.();
       const fsm = state?.navigationState?.navigationFsm;
       if (!fsm) return false;
       if (typeof fsm === 'string') return fsm === 'IdleFsm';
