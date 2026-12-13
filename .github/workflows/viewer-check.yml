@@ -41,6 +41,9 @@ jobs:
         with:
           toolchain: stable
           cache: true
+          # Cargo.toml lives in backend/, so the cache action has to be told
+          # where the workspace is or it fails looking for it at the repo root.
+          workspaces: backend
 
       - name: Build the backend
         run: cargo build --manifest-path backend/Cargo.toml
