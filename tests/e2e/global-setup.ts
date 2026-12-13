@@ -64,9 +64,34 @@ async function ensureLocalOwner(): Promise<void> {
   console.log('Global Setup: created the local owner account for the e2e run.');
 }
 
-async function globalSetup(_config: FullConfig) {
+/**
+ * Warm the dev server once before the first test. The dev stack compiles
+ * chunks on demand, so the first spec in a shard used to pay that cost inside
+ * its own waits and time out looking for the sidebar on a page that had not
+ * finished rendering. One throwaway page load moves that cost here.
+ */
+async function warmBuilder(config: FullConfig): Promise<void> {
+  const baseURL = config.projects[0]?.use?.baseURL ?? 'http://localhost:3000';
+  const { chromium } = await import('@playwright/test');
+  let browser;
+  try {
+    browser = await chromium.launch();
+    const page = await browser.newPage();
+    await page.goto(`${baseURL}/builder`, { waitUntil: 'domcontentloaded', timeout: 120000 });
+    await page.waitForSelector('#sidebar', { timeout: 120000 });
+    console.log('Global Setup: builder shell warmed.');
+  } catch (error) {
+    // A warm-up that cannot run must not stop the suite; the specs report it.
+    console.warn(`Global Setup: warm-up skipped (${String(error).slice(0, 120)}).`);
+  } finally {
+    await browser?.close().catch(() => undefined);
+  }
+}
+
+async function globalSetup(config: FullConfig) {
   await waitForBackend();
   await ensureLocalOwner();
+  await warmBuilder(config);
 }
 
 export default globalSetup;
