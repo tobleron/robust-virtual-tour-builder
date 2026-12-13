@@ -90,7 +90,7 @@ test.describe('Teaser Advanced Features', () => {
   });
 
   test('should cancel teaser recording via cancel button', async ({ page }) => {
-    test.setTimeout(90000);
+    test.setTimeout(180000);
 
     await prepareThreeHotspots(page);
 

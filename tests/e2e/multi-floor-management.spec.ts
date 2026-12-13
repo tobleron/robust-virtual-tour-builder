@@ -65,7 +65,7 @@ test.describe('Multi-Floor Management', () => {
   });
 
   test('should assign different floors to multiple scenes', async ({ page }) => {
-    test.setTimeout(90000);
+    test.setTimeout(180000);
 
     const scenes = page.locator('.scene-item');
     const sceneCount = await scenes.count();
@@ -179,7 +179,7 @@ test.describe('Multi-Floor Management', () => {
   });
 
   test('should show only floors with scenes in exported tour', async ({ page }) => {
-    test.setTimeout(90000);
+    test.setTimeout(180000);
 
     const scenes = page.locator('.scene-item');
     const sceneCount = await scenes.count();

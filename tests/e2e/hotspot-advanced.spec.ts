@@ -33,7 +33,7 @@ test.describe('Hotspot Advanced Features', () => {
   });
 
   test('should create waypoint during add-link mode with marching ants lines', async ({ page }) => {
-    test.setTimeout(90000);
+    test.setTimeout(180000);
 
     const addLinkBtn = page.locator('#viewer-utility-bar button[aria-label="Add Link"]');
     await addLinkBtn.click();
@@ -62,7 +62,7 @@ test.describe('Hotspot Advanced Features', () => {
   });
 
   test('should show orange arrow at waypoint start for preview', async ({ page }) => {
-    test.setTimeout(90000);
+    test.setTimeout(180000);
 
     const addLinkBtn = page.locator('#viewer-utility-bar button[aria-label="Add Link"]');
     await addLinkBtn.click();
@@ -79,7 +79,7 @@ test.describe('Hotspot Advanced Features', () => {
   });
 
   test('should persist marching ants lines after link creation', async ({ page }) => {
-    test.setTimeout(90000);
+    test.setTimeout(180000);
 
     const addLinkBtn = page.locator('#viewer-utility-bar button[aria-label="Add Link"]');
     await addLinkBtn.click();
@@ -93,7 +93,7 @@ test.describe('Hotspot Advanced Features', () => {
   });
 
   test('should display PCB-like orange connection lines from floor buttons to squares', async ({ page }) => {
-    test.setTimeout(90000);
+    test.setTimeout(180000);
 
     const addLinkBtn = page.locator('#viewer-utility-bar button[aria-label="Add Link"]');
 

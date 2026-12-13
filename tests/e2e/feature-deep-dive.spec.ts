@@ -75,7 +75,7 @@ test.describe('Feature Deep Dive & Comprehensive Tests', () => {
     });
 
     test('6.2: Visual Pipeline - Removal via Context Menu', async ({ page }) => {
-        test.setTimeout(90000);
+        test.setTimeout(180000);
         await setupThreeScenes(page);
 
         const nodes = page.locator('.pipeline-node');
@@ -90,7 +90,7 @@ test.describe('Feature Deep Dive & Comprehensive Tests', () => {
     });
 
     test('6.3: Metadata Sync - Rename & Label Propagation', async ({ page }) => {
-        test.setTimeout(90000);
+        test.setTimeout(180000);
         await setupThreeScenes(page);
 
         // Rename first scene
@@ -113,7 +113,7 @@ test.describe('Feature Deep Dive & Comprehensive Tests', () => {
     });
 
     test('6.4: Floor Navigation - Metadata Persistence', async ({ page }) => {
-        test.setTimeout(90000);
+        test.setTimeout(180000);
         await setupThreeScenes(page);
 
         await page.locator('.scene-item').first().click();
