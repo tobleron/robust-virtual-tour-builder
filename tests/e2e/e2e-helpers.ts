@@ -275,7 +275,7 @@ export async function uploadImageAndWaitForSceneCount(
   expectedSceneCount: number,
   timeoutMs = 90000,
 ) {
-  await waitForBackendReady(page, timeoutMs);
+  await waitForBuilderShellReady(page, timeoutMs);
 
   const maxAttempts = 1;
   let lastError: unknown = null;
@@ -321,7 +321,10 @@ export async function uploadImageAndWaitForSceneCount(
 }
 
 export async function loadProjectZipAndWait(page: Page, zipPath: string, timeoutMs = 90000) {
-  await waitForBackendReady(page, timeoutMs);
+  // The builder shell has to be mounted before the hidden file inputs exist.
+  // Several specs navigate straight to /builder and load a project without
+  // waiting for it, so the wait belongs here rather than in each of them.
+  await waitForBuilderShellReady(page, timeoutMs);
   const fileInput = page.locator('#sidebar-project-upload');
   await expect(fileInput).toHaveCount(1, { timeout: Math.min(timeoutMs, 15000) });
   await fileInput.setInputFiles(zipPath);
