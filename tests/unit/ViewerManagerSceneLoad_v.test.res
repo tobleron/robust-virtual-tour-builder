@@ -25,6 +25,7 @@ type expectation
   }));
 
   vi.mock('../../src/systems/ViewerSystem.bs.js', () => ({
+    getGeneration: vi.fn(() => 0),
     getActiveViewer: vi.fn(() => __viewer),
     Pool: { pool: { contents: [] }, reset: vi.fn() },
     Adapter: { destroy: vi.fn(), setPitchBounds: vi.fn() },
@@ -66,6 +67,7 @@ module HookHarness = {
       ~activeYaw=model.activeYaw,
       ~activePitch=model.activePitch,
       ~tripodDeadZoneEnabled=model.tripodDeadZoneEnabled,
+      ~viewerGeneration=ViewerSystem.getGeneration(),
       ~getState=() => model,
       ~dispatch,
     )
