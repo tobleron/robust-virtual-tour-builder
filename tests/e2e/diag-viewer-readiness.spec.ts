@@ -60,7 +60,17 @@ test('report viewer capabilities', async ({ page }) => {
         const original = pannellum.viewer;
         pannellum.viewer = function (...args: any[]) {
           (window as any).__PANN_VEIWER_CALLS__.push({ at: Date.now(), container: String(args[0]), keys: args[1] ? Object.keys(args[1]) : [] });
-          return original.apply(this, args);
+          const instance = original.apply(this, args);
+          if (instance && typeof instance.destroy === 'function' && !instance.__wrappedDestroy) {
+            const originalDestroy = instance.destroy.bind(instance);
+            instance.destroy = function () {
+              (window as any).__PANN_DESTROY__ = (window as any).__PANN_DESTROY__ ?? [];
+              (window as any).__PANN_DESTROY__.push({ at: Date.now(), container: String(args[0]), stack: String(new Error().stack).slice(0, 1200) });
+              return originalDestroy();
+            };
+            instance.__wrappedDestroy = true;
+          }
+          return instance;
         };
         pannellum.__wrapped = true;
         return true;
@@ -138,6 +148,8 @@ test('report viewer capabilities', async ({ page }) => {
     return { total: all.length, firstAdds: all.slice(0, 3), removals: removals.slice(0, 15) };
   });
   console.log('DIAG_MUTATIONS ' + JSON.stringify(mutations));
+  const destroyCalls = await page.evaluate(() => ((window as any).__PANN_DESTROY__ ?? []).slice(0, 4));
+  console.log('DIAG_DESTROY ' + JSON.stringify(destroyCalls));
   console.log('DIAG_APICALLS ' + JSON.stringify(apiCalls.slice(0, 40)));
 
   const environment = await page.evaluate(async () => {
