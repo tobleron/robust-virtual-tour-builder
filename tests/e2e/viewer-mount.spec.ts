@@ -15,6 +15,16 @@ import { loadProjectZipAndWait } from './e2e-helpers';
 const FIXTURES = path.resolve(process.cwd(), 'tests/e2e/fixtures');
 
 test.describe('Viewer mounts after a project load', () => {
+  // On a cold job the dev server compiles on the first request, which can take
+  // longer than a single test's budget. Pay that cost once here rather than in
+  // the first test that needs a page.
+  test.beforeAll(async ({ browser }) => {
+    const warmup = await browser.newPage();
+    await warmup.goto('/builder');
+    await warmup.waitForSelector('#sidebar-project-upload', { state: 'attached', timeout: 240000 }).catch(() => {});
+    await warmup.close();
+  });
+
   test.beforeEach(async ({ page }) => {
     await setupAuthentication(page, 'dev-token');
     await setupAIObservability(page);
