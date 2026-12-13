@@ -26,7 +26,9 @@ test.describe('Viewer mounts after a project load', () => {
 
     await loadProjectZipAndWait(page, path.join(FIXTURES, 'tour_sim.vt.zip'), 90000);
 
-    const canvas = page.locator('#panorama-a canvas');
+    // The pool alternates between the two panorama layers, so the live canvas
+    // can be in either one; what matters is that the stage has one at all.
+    const canvas = page.locator('#viewer-stage canvas');
     await expect(canvas).toHaveCount(1, { timeout: 60000 });
 
     // The viewer must survive the moment the load finishes, which is when the
@@ -39,12 +41,12 @@ test.describe('Viewer mounts after a project load', () => {
     test.setTimeout(240000);
 
     await loadProjectZipAndWait(page, path.join(FIXTURES, 'tour_sim.vt.zip'), 90000);
-    await expect(page.locator('#panorama-a canvas')).toHaveCount(1, { timeout: 60000 });
+    await expect(page.locator('#viewer-stage canvas')).toHaveCount(1, { timeout: 60000 });
 
     await loadProjectZipAndWait(page, path.join(FIXTURES, 'tour_linked.vt.zip'), 90000);
-    await expect(page.locator('#panorama-a canvas')).toHaveCount(1, { timeout: 60000 });
+    await expect(page.locator('#viewer-stage canvas')).toHaveCount(1, { timeout: 60000 });
 
     await page.waitForTimeout(3000);
-    await expect(page.locator('#panorama-a canvas')).toHaveCount(1);
+    await expect(page.locator('#viewer-stage canvas')).toHaveCount(1);
   });
 });
