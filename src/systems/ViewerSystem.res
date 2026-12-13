@@ -111,7 +111,14 @@ let getInactiveContainerId = () =>
   | None => "panorama-b"
   }
 
+/* A counter that changes whenever the viewer pool is torn down. The scene-load
+   effect depends on it, so a reset cannot leave React believing the active
+   scene is already loaded while its viewer has been destroyed. */
+let generation = ref(0)
+let getGeneration = () => generation.contents
+
 let resetState = () => {
+  generation := generation.contents + 1
   ViewerState.resetState()
   Pool.reset()
   Pool.pool.contents->Belt.Array.forEach(v => {

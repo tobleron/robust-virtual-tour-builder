@@ -27,6 +27,7 @@ let make = () => {
     ~activeYaw=sceneSlice.activeYaw,
     ~activePitch=sceneSlice.activePitch,
     ~tripodDeadZoneEnabled=state.tripodDeadZoneEnabled,
+    ~viewerGeneration=ViewerSystem.getGeneration(),
     ~getState,
     ~dispatch,
   )

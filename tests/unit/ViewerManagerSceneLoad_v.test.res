@@ -66,6 +66,7 @@ module HookHarness = {
       ~activeYaw=model.activeYaw,
       ~activePitch=model.activePitch,
       ~tripodDeadZoneEnabled=model.tripodDeadZoneEnabled,
+      ~viewerGeneration=ViewerSystem.getGeneration(),
       ~getState=() => model,
       ~dispatch,
     )

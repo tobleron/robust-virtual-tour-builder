@@ -198,6 +198,7 @@ let useMainSceneLoading = (
   ~activeYaw: float,
   ~activePitch: float,
   ~tripodDeadZoneEnabled: bool,
+  ~viewerGeneration: int,
   ~getState: unit => state,
   ~dispatch: action => unit,
 ) => {
@@ -232,6 +233,7 @@ let useMainSceneLoading = (
     Belt.Int.toString(activeIndex) ++
     "_" ++
     Belt.Int.toString(Belt.Array.length(scenes)) ++
+    "_" ++ Belt.Int.toString(viewerGeneration) ++
     "_" ++ (tripodDeadZoneEnabled ? "on" : "off"),
     Float.toString(activeYaw) ++ "_" ++ Float.toString(activePitch),
   ))
