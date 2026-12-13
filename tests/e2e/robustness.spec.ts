@@ -1,11 +1,11 @@
 import { test, expect } from '@playwright/test';
 import path from 'path';
 import { setupAIObservability } from './ai-helper';
-import { loadProjectZipAndWait } from './e2e-helpers';
+import { loadProjectZipAndWait, setupAuthentication } from './e2e-helpers';
 
 test.describe('Application Robustness', () => {
 
-  const desktopPath = path.resolve(process.cwd(), 'artifacts/layan_complete_tour.zip');
+  const desktopPath = path.resolve(process.cwd(), 'tests/e2e/fixtures/tour.vt.zip');
 
   test.beforeEach(async ({ page }) => {
     // Mock the import endpoint to avoid backend dependency
@@ -54,7 +54,8 @@ test.describe('Application Robustness', () => {
     // Setup AI-focused diagnostic logging
     await setupAIObservability(page);
 
-    await page.goto('/');
+    await setupAuthentication(page);
+    await page.goto('/builder');
     // Every test starts with a clean import to be independent
     await loadProjectZipAndWait(page, desktopPath, 60000);
     // Wait for project to be loaded (scenes to appear)
@@ -191,7 +192,7 @@ test.describe('Application Robustness', () => {
 
   test.describe('Persistence', () => {
     test('Rapid Saving during Interaction', async ({ page }) => {
-      const saveBtn = page.getByLabel('Save');
+      const saveBtn = page.getByRole('button', { name: 'Save to Server', exact: true });
       const sceneItems = page.locator('.scene-item, [role="button"]:has-text("#")');
 
       // Trigger a save and immediately navigate away
@@ -210,7 +211,7 @@ test.describe('Application Robustness', () => {
 
     test('Interrupted Operation Recovery', async ({ page }) => {
       // Start a save operation to ensure system is active
-      const saveBtn = page.getByLabel('Save');
+      const saveBtn = page.getByRole('button', { name: 'Save to Server', exact: true });
       await saveBtn.click();
 
       // Inject a synthetic interrupted operation to guarantee recovery check triggers
@@ -265,7 +266,7 @@ test.describe('Application Robustness', () => {
         route.fulfill({ status: 200, body: '{}' });
       });
 
-      const saveBtn = page.getByLabel('Save');
+      const saveBtn = page.getByRole('button', { name: 'Save to Server', exact: true });
 
       // Rapid clicks
       for (let i = 0; i < 10; i++) {
@@ -283,7 +284,7 @@ test.describe('Application Robustness', () => {
     });
 
     test.fixme('Operation Cancellation', async ({ page }) => {
-      const saveBtn = page.getByLabel('Save');
+      const saveBtn = page.getByRole('button', { name: 'Save to Server', exact: true });
       // We need the save to take some time so we can cancel it.
       await page.route('**/api/project/save', async route => {
         // Delay response
@@ -313,7 +314,7 @@ test.describe('Application Robustness', () => {
       });
 
       // Trigger multiple save operations
-      const saveBtn = page.getByLabel('Save');
+      const saveBtn = page.getByRole('button', { name: 'Save to Server', exact: true });
       for (let i = 0; i < 6; i++) {
         await saveBtn.click();
         // Delay must be long enough for client to process response but short enough to keep user clicking
@@ -380,7 +381,7 @@ test.describe('Application Robustness', () => {
         }
       });
 
-      const saveBtn = page.getByLabel('Save');
+      const saveBtn = page.getByRole('button', { name: 'Save to Server', exact: true });
       await saveBtn.click();
 
       // Check if retries are happening by verifying attemptCount on server side

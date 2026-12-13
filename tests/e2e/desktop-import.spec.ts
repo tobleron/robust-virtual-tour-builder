@@ -15,7 +15,7 @@ test('comprehensive import and interaction with layan_complete_tour.zip', async 
   });
   await page.reload();
 
-  const fixturePath = path.resolve(process.cwd(), 'artifacts/layan_complete_tour.zip');
+  const fixturePath = path.resolve(process.cwd(), 'tests/e2e/fixtures/tour.vt.zip');
   const fileInput = page.locator('#sidebar-project-upload');
 
   // 1. Upload and wait for the summary modal

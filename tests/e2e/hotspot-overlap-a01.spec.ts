@@ -9,7 +9,7 @@ import {
   setupAuthentication,
 } from './e2e-helpers';
 
-const ZIP_PATH = path.resolve(process.cwd(), 'artifacts/layan_complete_tour.zip');
+const ZIP_PATH = path.resolve(process.cwd(), 'tests/e2e/fixtures/tour.vt.zip');
 
 type OverlapProbe = {
   hasSvgOverlayOnTop: boolean;

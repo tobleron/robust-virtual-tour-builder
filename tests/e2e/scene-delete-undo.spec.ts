@@ -24,7 +24,7 @@ async function createLinkAtCenter(page: Page) {
   await page.keyboard.up('Alt');
   await expect(page.locator('[role="dialog"]')).toBeVisible({ timeout: 15000 });
   await page.selectOption('#link-target', { index: 1 });
-  await page.getByRole('button', { name: /Save Link|Save/i }).click();
+  await page.getByRole('button', { name: 'Save Link' }).click();
   await expect(page.locator('[role="dialog"]')).toBeHidden({ timeout: 15000 });
 }
 

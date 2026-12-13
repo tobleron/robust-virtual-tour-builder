@@ -63,7 +63,7 @@ test.describe('Project Persistence: Save -> Load Recovery', () => {
     await expect(page.getByText('Link Destination')).toBeHidden();
 
     // 2. Save Project (Download)
-    const saveBtn = page.getByLabel('Save');
+    const saveBtn = page.getByRole('button', { name: 'Save to Server', exact: true });
     await expect(saveBtn).toBeVisible();
 
     const downloadPromise = page.waitForEvent('download');

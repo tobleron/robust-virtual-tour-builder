@@ -33,7 +33,7 @@ async function openLinkModalAt(page: Page, x = 430, y = 290) {
 async function createSingleLink(page: Page) {
   await openLinkModalAt(page);
   await page.selectOption('#link-target', { index: 1 });
-  await page.getByRole('button', { name: /Save Link|Save/i }).click();
+  await page.getByRole('button', { name: 'Save Link' }).click();
   await expect(page.locator('[role="dialog"]')).toBeHidden({ timeout: 10000 });
 }
 
@@ -45,7 +45,7 @@ test.describe('ESC Key Universal Cancel', () => {
   test('ESC cancels linking mode', async ({ page }) => {
     const addLinkBtn = page.getByRole('button', { name: /Add Link/i });
     await addLinkBtn.click();
-    await expect(page.getByText(/Link Mode/i)).toBeVisible({ timeout: 5000 });
+    await expect(page.getByText(/Linking mode/i)).toBeVisible({ timeout: 5000 });
 
     await page.keyboard.press('Escape');
     await expect(page.getByText(/Link Cancelled/i)).toBeVisible({ timeout: 5000 });

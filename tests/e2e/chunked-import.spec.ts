@@ -2,7 +2,7 @@ import { test, expect, Page } from '@playwright/test';
 import path from 'path';
 import { setupAIObservability, setupAuthentication } from './ai-helper';
 
-const fixturePath = path.resolve(process.cwd(), 'artifacts/layan_complete_tour.zip');
+const fixturePath = path.resolve(process.cwd(), 'tests/e2e/fixtures/tour.vt.zip');
 
 async function resetAndOpen(page: Page) {
   await setupAIObservability(page);
