@@ -98,6 +98,7 @@ What this changes: the "dependency security" row above is honest about the pipel
 - **A regression in the export pipeline is invisible until someone exports.** The export path has unit tests around its inputs and budgets, but the end-to-end render is only covered by the budget suite, which runs after a merge on `main` and against the coarse `ci` thresholds described above.
 - **The audit workflows are reports.** A new advisory against a dependency nobody is upgrading will show up in a log and nowhere else; nothing opens an issue or notifies a person yet.
 - **The public health endpoint.** `/api/health` no longer discloses host paths, but it still answers without a session and still reports cache hit rates and session counts. That is a deliberate trade for operator visibility; it is worth a second look before exposing an instance publicly.
+- **Two hotspot menus, one of them dead code.** Hovering a hotspot opens a drawer that carries the editing controls: delete, target scene number, the auto-forward chevron, move and label (`src/components/PreviewArrow.res`). A second, text-labelled menu exists (`src/components/HotspotActionMenu.res`, mounted by `src/components/HotspotMenuLayer.res`) but only renders when `EventBus.OpenHotspotMenu` is dispatched, and nothing in `src/` dispatches it. Wiring the dispatch back makes it mount and it places itself above the top of the window (measured at y = -160 with the hotspot in the middle of the viewer), so it stays unreachable. It is left in place rather than deleted because whether it was meant to replace the drawer is a product decision.
 - **`main` is the adopter path.** With branch protection requiring only a green check, a merge to `main` is a release-grade event that one green run gates.
 
 ## Decisions for the owner
@@ -109,6 +110,7 @@ What this changes: the "dependency security" row above is honest about the pipel
 5. **Runtime budgets in CI.** Turning them on costs CI minutes and catches viewer regressions; leaving them off keeps merges fast.
 6. **Portal migrations.** Whether to keep carrying them indefinitely or write a short note on retiring them.
 7. **Licensing.** Commercial terms are untouched by this plan and any question about them is the owner's.
+8. **Hotspot menu.** There are two: the drawer that opens on hover and carries the controls today, and a text-labelled menu that nothing opens and that cannot be positioned correctly as things stand. Keeping one, or finishing the other, is a product decision.
 
 ## Decisions applied
 
