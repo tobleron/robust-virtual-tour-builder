@@ -132,7 +132,11 @@ test('report viewer capabilities', async ({ page }) => {
   }));
   console.log('DIAG_PANNELLUM ' + JSON.stringify(pannellumState));
   console.log('DIAG_CONSOLE ' + JSON.stringify(consoleLines.slice(0, 20)));
-  const mutations = await page.evaluate(() => ((window as any).__PANN_MUT__ ?? []).slice(0, 20));
+  const mutations = await page.evaluate(() => {
+    const all = (window as any).__PANN_MUT__ ?? [];
+    const removals = all.filter((entry: any) => entry.removed && entry.removed.length > 0);
+    return { total: all.length, firstAdds: all.slice(0, 3), removals: removals.slice(0, 15) };
+  });
   console.log('DIAG_MUTATIONS ' + JSON.stringify(mutations));
   console.log('DIAG_APICALLS ' + JSON.stringify(apiCalls.slice(0, 40)));
 
