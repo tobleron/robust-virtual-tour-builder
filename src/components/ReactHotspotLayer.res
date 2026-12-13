@@ -28,6 +28,36 @@ let clearHoveredHotspotRestoreTimer = (timerRef: React.ref<option<int>>) => {
   }
   timerRef.current = None
 }
+// The hotspot action menu (GO, AUTO/MANUAL, Move, Delete) is mounted by
+// HotspotMenuLayer, which only renders when something dispatches
+// EventBus.OpenHotspotMenu. Nothing did, so the menu was unreachable. The open
+// delay below is the constant that was already defined for it.
+let hotspotMenuOpenTimerRef: ref<option<int>> = ref(None)
+
+let cancelHotspotMenuOpen = () => {
+  switch hotspotMenuOpenTimerRef.contents {
+  | Some(id) => ReBindings.Window.clearTimeout(id)
+  | None => ()
+  }
+  hotspotMenuOpenTimerRef := None
+}
+
+let scheduleHotspotMenuOpen = (~elementId, ~hotspot, ~index) => {
+  cancelHotspotMenuOpen()
+  hotspotMenuOpenTimerRef := Some(
+    ReBindings.Window.setTimeout(() => {
+      hotspotMenuOpenTimerRef := None
+      switch Nullable.toOption(ReBindings.Dom.getElementById(elementId)) {
+      | Some(anchor) =>
+        EventBus.dispatch(
+          EventBus.OpenHotspotMenu({"anchor": anchor, "hotspot": hotspot, "index": index}),
+        )
+      | None => ()
+      }
+    }, Constants.hotspotMenuOpenDelay),
+  )
+}
+
 let resolveMovingHotspotPitchYaw = (~state, ~hotspot, ~hotspotIndex) =>
   ReactHotspotLayerSupport.resolveMovingHotspotPitchYaw(~state, ~hotspot, ~hotspotIndex)
 let isMovingThisHotspot = (~state, ~hotspotIndex) =>
@@ -149,8 +179,24 @@ let renderHotspotCard = (
           setHoveredStackHotspotLinkId(_ => Some(h.linkId))
           clearHoveredHotspotRestoreTimer(hoveredHotspotRestoreTimerRef)
           setHoveredHotspotLinkId(_ => None)
+          // Only while editing: the menu carries Move and Delete.
+          switch state.appMode {
+          | Initializing
+          | SystemBlocking(_) => ()
+          | Interactive({uiMode}) =>
+            switch uiMode {
+            | Simulation(_) | Teaser => ()
+            | _ =>
+              scheduleHotspotMenuOpen(
+                ~elementId,
+                ~hotspot=h,
+                ~index=projectedHotspot.hotspotIndex,
+              )
+            }
+          }
         }}
         onMouseLeave={_ => {
+          cancelHotspotMenuOpen()
           clearHoveredStackRestoreTimer(hoveredStackRestoreTimerRef)
           hoveredStackRestoreTimerRef.current = Some(ReBindings.Window.setTimeout(() => {
               setHoveredStackHotspotLinkId(current =>
