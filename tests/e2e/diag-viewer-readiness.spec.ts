@@ -12,6 +12,16 @@ import { loadProjectZipAndWait } from './e2e-helpers';
 test('report viewer capabilities', async ({ page }) => {
   test.setTimeout(180000);
 
+  const pageErrors: string[] = [];
+  const apiCalls: string[] = [];
+  page.on('pageerror', error => pageErrors.push(String(error).slice(0, 300)));
+  page.on('response', response => {
+    const url = response.url();
+    if (url.includes('/api/') || url.includes('.zip')) {
+      apiCalls.push(response.status() + ' ' + url.replace(/^https?:\/\/[^/]+/, '').slice(0, 160));
+    }
+  });
+
   await setupAuthentication(page, 'dev-token');
   await setupAIObservability(page);
 
@@ -57,6 +67,22 @@ test('report viewer capabilities', async ({ page }) => {
     console.log('DIAG_STATE t+' + i + 's ' + JSON.stringify(probe));
     await page.waitForTimeout(2000);
   }
+
+  console.log('DIAG_PAGEERRORS ' + JSON.stringify(pageErrors.slice(0, 8)));
+  console.log('DIAG_APICALLS ' + JSON.stringify(apiCalls.slice(0, 40)));
+
+  const summary = await page.evaluate(() => {
+    const state = (window as any).store?.getState?.() ?? {};
+    return {
+      stateKeys: Object.keys(state).slice(0, 40),
+      inventoryShape: state.inventory ? Object.keys(state.inventory).slice(0, 10) : null,
+      sceneOrderLength: Array.isArray(state.sceneOrder) ? state.sceneOrder.length : null,
+      sceneItems: document.querySelectorAll('.scene-item').length,
+      canvases: document.querySelectorAll('canvas').length,
+      images: Array.from(document.images).map(image => ({ src: image.src.slice(0, 60), complete: image.complete, width: image.naturalWidth })),
+    };
+  });
+  console.log('DIAG_SUMMARY ' + JSON.stringify(summary));
 
   await page.screenshot({ path: 'test-results/diag-viewer.png' });
 });
