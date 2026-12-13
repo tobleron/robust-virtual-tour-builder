@@ -73,7 +73,7 @@ test.describe('edge case: first scene waypoint cursor unlock (test.zip)', () => 
 
     await setupAuthentication(page, 'dev-token');
     await resetClientState(page, { authToken: 'dev-token' });
-    await page.goto('/');
+    await page.goto('/builder');
 
     await page.locator('#sidebar-project-upload').setInputFiles([TEST_ZIP]);
     await clickStartBuildingIfVisible(page, 90000);

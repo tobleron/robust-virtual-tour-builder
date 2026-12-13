@@ -101,7 +101,7 @@ test.describe('Visual Regression: Aesthetic Integrity', () => {
           });
         });
 
-        await page.goto('/');
+        await page.goto('/builder');
         await page.evaluate(async () => {
             localStorage.clear();
             sessionStorage.clear();

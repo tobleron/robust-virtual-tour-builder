@@ -71,7 +71,7 @@ test.describe('Race Reliability Certification (Task 1504)', () => {
         });
 
         await setupAIObservability(page);
-        await page.goto('/');
+        await page.goto('/builder');
         await page.evaluate(() => (window as any).debug?.enable());
 
         // 2. Initial Load

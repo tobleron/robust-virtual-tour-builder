@@ -54,7 +54,7 @@ test.describe('Application Robustness', () => {
     // Setup AI-focused diagnostic logging
     await setupAIObservability(page);
 
-    await page.goto('/');
+    await page.goto('/builder');
     // Every test starts with a clean import to be independent
     await loadProjectZipAndWait(page, desktopPath, 60000);
     // Wait for project to be loaded (scenes to appear)

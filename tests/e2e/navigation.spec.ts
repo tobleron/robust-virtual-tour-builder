@@ -30,7 +30,7 @@ async function waitForActiveIndex(page, expectedIndex, timeout = 30000) {
 test.describe('Navigation Engine', () => {
   test.beforeEach(async ({ page }) => {
     await setupAIObservability(page);
-    await page.goto('/');
+    await page.goto('/builder');
   });
 
   test('should navigate between scenes via hotspot', async ({ page }) => {

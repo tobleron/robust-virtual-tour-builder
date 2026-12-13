@@ -80,7 +80,7 @@ test.describe('Optimistic Update Rollback', () => {
           });
     });
 
-    await page.goto('/');
+    await page.goto('/builder');
     await page.evaluate(async () => {
       localStorage.clear();
       sessionStorage.clear();

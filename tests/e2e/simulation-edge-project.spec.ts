@@ -9,7 +9,7 @@ test.describe('Simulation Play Button: Edge Project', () => {
     test.setTimeout(120000);
     await setupAuthentication(page, 'dev-token');
     await resetClientState(page, { authToken: 'dev-token' });
-    await page.goto('/');
+    await page.goto('/builder');
     
     // Load edge project
     console.log(`Loading project from ${EDGE_ZIP_PATH}...`);

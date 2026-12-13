@@ -52,7 +52,7 @@ test.describe('T1790: Second Scene Waypoint Animation Edge Case', () => {
       });
     });
     
-    await page.goto('/');
+    await page.goto('/builder');
 
     // Clear state
     await page.evaluate(async () => {
