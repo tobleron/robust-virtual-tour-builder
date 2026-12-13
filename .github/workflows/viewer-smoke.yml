@@ -38,14 +38,14 @@ jobs:
       - name: Install Dependencies
         run: npm ci
 
+      # No rust cache here: its restore step runs cargo metadata at the repo
+      # root, where there is no Cargo.toml (the backend lives in backend/), and
+      # that failure has twice left this job without a working backend.
       - name: Setup Rust
         uses: actions-rust-lang/setup-rust-toolchain@v1
         with:
           toolchain: stable
-          cache: true
-          # Cargo.toml lives in backend/, so the cache action has to be told
-          # where the workspace is or it fails looking for it at the repo root.
-          workspaces: backend
+          cache: false
 
       - name: Build the backend
         run: cargo build --manifest-path backend/Cargo.toml
