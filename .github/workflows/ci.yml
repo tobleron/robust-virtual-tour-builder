@@ -76,7 +76,11 @@ jobs:
         run: npx playwright install --with-deps chromium
 
       - name: Run the browser suite
-        run: npx playwright test --project=chromium --shard=${{ matrix.shard }}/3
+        # No retries and a failure cap while the suite is being brought up: with
+        # two retries and a 120 second per-test timeout, one hanging spec costs
+        # six minutes and hides the next twenty failures behind it. This reports
+        # what is broken quickly; retries come back once the suite is green.
+        run: npx playwright test --project=chromium --shard=${{ matrix.shard }}/3 --retries=0 --max-failures=10
 
       - name: Keep the Playwright report
         if: failure()
