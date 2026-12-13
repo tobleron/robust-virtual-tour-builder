@@ -81,6 +81,7 @@ test('report viewer capabilities', async ({ page }) => {
         });
       });
       observer.observe(layer, { childList: true, subtree: true });
+      (layer as any).__WATCHED__ = true;
       return true;
     };
     if (!attach()) {
@@ -108,7 +109,11 @@ test('report viewer capabilities', async ({ page }) => {
         classes: element.className,
         children: Array.from(element.querySelectorAll('*')).slice(0, 6).map(child => child.tagName + '.' + child.className),
       }));
+      const liveLayer = document.getElementById('panorama-a');
       return {
+        sameNode: liveLayer ? (liveLayer as any).__WATCHED__ === true : null,
+        pnlmContainers: document.querySelectorAll('.pnlm-render-container').length,
+        canvasesNow: document.querySelectorAll('canvas').length,
         scenes: (state.inventory?.scenes ?? []).length,
         activeIndex: state.activeIndex ?? null,
         navigationFsm: state.navigationState?.navigationFsm ?? null,
