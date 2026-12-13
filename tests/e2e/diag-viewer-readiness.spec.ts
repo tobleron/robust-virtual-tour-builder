@@ -71,6 +71,34 @@ test('report viewer capabilities', async ({ page }) => {
   console.log('DIAG_PAGEERRORS ' + JSON.stringify(pageErrors.slice(0, 8)));
   console.log('DIAG_APICALLS ' + JSON.stringify(apiCalls.slice(0, 40)));
 
+  const environment = await page.evaluate(async () => {
+    const frames: number[] = [];
+    await new Promise<void>(resolve => {
+      let count = 0;
+      const tick = (time: number) => {
+        frames.push(time);
+        count += 1;
+        if (count >= 20) resolve();
+        else requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+      setTimeout(resolve, 2000);
+    });
+    const layer = document.getElementById('panorama-a');
+    const box = layer?.getBoundingClientRect();
+    const state = (window as any).store?.getState?.() ?? {};
+    return {
+      visibilityState: document.visibilityState,
+      hidden: document.hidden,
+      framesInTwoSeconds: frames.length,
+      layerSize: box ? { width: Math.round(box.width), height: Math.round(box.height) } : null,
+      layerChildCount: layer ? layer.children.length : null,
+      appMode: state.appMode ?? null,
+      innerSize: { width: window.innerWidth, height: window.innerHeight },
+    };
+  });
+  console.log('DIAG_ENVIRONMENT ' + JSON.stringify(environment));
+
   const summary = await page.evaluate(() => {
     const state = (window as any).store?.getState?.() ?? {};
     return {
