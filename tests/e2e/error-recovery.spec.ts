@@ -83,7 +83,10 @@ test.describe('Error Recovery Scenarios', () => {
             await route.continue();
         });
 
+        // The save dialog has to be answered, or no save is ever in flight.
+        const dialogSave = page.getByRole('button', { name: /Save to Server \(Default\)/i }).first();
         await saveBtn.click();
+        await dialogSave.click({ timeout: 10000 }).catch(() => undefined);
 
         // 3. Refresh mid-save
         await page.reload();

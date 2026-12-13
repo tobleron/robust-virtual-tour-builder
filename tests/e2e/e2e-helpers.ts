@@ -373,6 +373,19 @@ export async function waitForViewerReady(page: Page, timeoutMs = 45000) {
  * Clicking the utility bar's Add Link and then the stage only starts drawing a
  * path, so it never shows the dialog these specs need.
  */
+/**
+ * Saving asks where the save should go: the sidebar Save opens a dialog with
+ * Save to server, Save offline and Save both. Clicking the sidebar button alone
+ * never starts a save, so specs that expect a save to happen have to answer it.
+ */
+export async function confirmServerSave(page: Page) {
+  await page.getByRole('button', { name: 'Save to Server', exact: true }).click();
+  const dialogSave = page.getByRole('button', { name: /Save to Server \(Default\)/i }).first();
+  if (await dialogSave.isVisible({ timeout: 10000 }).catch(() => false)) {
+    await dialogSave.click();
+  }
+}
+
 export async function openLinkModalAt(page: Page, x: number, y: number) {
   await page.keyboard.down('Alt');
   await page.locator('#viewer-stage').click({ position: { x, y } });
