@@ -33,7 +33,7 @@ async function openLinkModalAt(page: Page, x = 430, y = 290) {
 async function createSingleLink(page: Page) {
   await openLinkModalAt(page);
   await page.selectOption('#link-target', { index: 1 });
-  await page.getByRole('button', { name: /Save Link|Save/i }).click();
+  await page.getByRole('button', { name: 'Save Link' }).click();
   await expect(page.locator('[role="dialog"]')).toBeHidden({ timeout: 10000 });
 }
 
