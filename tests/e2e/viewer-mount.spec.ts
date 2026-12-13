@@ -19,6 +19,8 @@ test.describe('Viewer mounts after a project load', () => {
   // longer than a single test's budget. Pay that cost once here rather than in
   // the first test that needs a page.
   test.beforeAll(async ({ browser }) => {
+    // The hook has its own budget, separate from the tests.
+    test.setTimeout(300000);
     const warmup = await browser.newPage();
     await warmup.goto('/builder');
     await warmup.waitForSelector('#sidebar-project-upload', { state: 'attached', timeout: 240000 }).catch(() => {});
