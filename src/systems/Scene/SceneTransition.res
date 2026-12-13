@@ -190,7 +190,12 @@ let performSwap = (
     | None => false
     }
 
-    let firstLoad = isActiveViewerTarget && retryCount == 0
+    /* If the active viewer is already showing the target scene there is nothing
+       to swap: the scene arrived in the layer that is on screen, which happens
+       when a project is opened and the first scene is loaded into the active
+       viewport rather than the spare one. Waiting for an inactive viewer in
+       that case can only end in the finalize timeout. */
+    let firstLoad = isActiveViewerTarget
 
     if firstLoad {
       Logger.debug(~module_="SceneTransition", ~message="INITIAL_SWAP_NO_INACTIVE", ())
