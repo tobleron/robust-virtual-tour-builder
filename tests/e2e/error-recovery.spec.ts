@@ -89,7 +89,7 @@ test.describe('Error Recovery Scenarios', () => {
         await page.reload();
 
         // 4. Verify recovery modal
-        await expect(page.locator('role=dialog')).toBeVisible({ timeout: 15000 });
+        await expect(page.getByRole('dialog')).toBeVisible({ timeout: 15000 });
         await expect(page.locator('text=/Interrupted Operations/i')).toBeVisible();
 
         // 5. Dismiss
