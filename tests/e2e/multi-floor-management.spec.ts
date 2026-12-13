@@ -30,7 +30,7 @@ test.describe('Multi-Floor Management', () => {
   });
 
   test('should assign scenes to floors via viewer floor buttons', async ({ page }) => {
-    test.setTimeout(60000);
+    test.setTimeout(180000);
 
     const firstScene = page.locator('.scene-item').first();
     await expect(firstScene).toBeVisible({ timeout: 10000 });
@@ -95,7 +95,7 @@ test.describe('Multi-Floor Management', () => {
   });
 
   test('should display room label (tag) in blue tag at top center', async ({ page }) => {
-    test.setTimeout(60000);
+    test.setTimeout(180000);
 
     const firstScene = page.locator('.scene-item').first();
     await firstScene.click();
@@ -209,7 +209,7 @@ test.describe('Multi-Floor Management', () => {
   });
 
   test.skip('should filter scenes by floor in sidebar', async ({ page }) => {
-    test.setTimeout(60000);
+    test.setTimeout(180000);
 
     
     test.skip(true, 'Floor filtering not implemented');

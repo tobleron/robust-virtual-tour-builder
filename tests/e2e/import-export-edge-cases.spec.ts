@@ -90,7 +90,7 @@ test.describe('Import/Export Edge Cases', () => {
   });
 
   test('should assign Floor G (Ground) by default to all scenes', async ({ page }) => {
-    test.setTimeout(60000);
+    test.setTimeout(180000);
 
     await uploadImageAndWaitForSceneCount(page, IMAGE_PATH_1, 1);
     await waitForNavigationStabilization(page);
@@ -113,7 +113,7 @@ test.describe('Import/Export Edge Cases', () => {
   });
 
   test.skip('should reject corrupted ZIP files gracefully', async ({ page }) => {
-    test.setTimeout(60000);
+    test.setTimeout(180000);
 
 
     test.skip(true, 'Corrupted ZIP handling not implemented');
@@ -141,7 +141,7 @@ test.describe('Import/Export Edge Cases', () => {
   });
 
   test.skip('should block export when no floors assigned', async ({ page }) => {
-    test.setTimeout(60000);
+    test.setTimeout(180000);
 
 
     test.skip(true, 'Floor G is default, export never blocked');

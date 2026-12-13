@@ -38,11 +38,14 @@ test.describe('Hotspot Advanced Features', () => {
     const addLinkBtn = page.locator('#viewer-utility-bar button[aria-label="Add Link"]');
     await addLinkBtn.click();
 
-    // Red draft line indicates camera path, Yellow indicates floor path
-    await page.locator('#viewer-stage').move({ position: { x: 300, y: 300 } });
+    // Red draft line indicates camera path, Yellow indicates floor path.
+    // Locator has no move(): the pointer has to be moved in page coordinates.
+    const stageBox = await page.locator('#viewer-stage').boundingBox();
+    if (!stageBox) throw new Error('Viewer stage not found');
+    await page.mouse.move(stageBox.x + 300, stageBox.y + 300);
     await page.waitForTimeout(500);
 
-    await page.locator('#viewer-stage').move({ position: { x: 500, y: 300 } });
+    await page.mouse.move(stageBox.x + 500, stageBox.y + 300);
     await page.waitForTimeout(500);
 
     // Check for draft lines by ID
