@@ -98,6 +98,8 @@ let destroy = v => {
   let _ = %raw(`
     (v, logDestroyWarning) => {
       if (!v) return;
+      if (v.__destroyed) return;
+      v.__destroyed = true;
       try {
         if (v.destroy) {
           v.destroy();

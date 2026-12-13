@@ -99,6 +99,7 @@ external mockCanvasHasPaintedPixels: mockFn = "canvasHasPaintedPixels"
       setPitch: mockSetPitch,
     };
     return {
+      getGeneration: vi.fn(() => 0),
       __setCurrentSceneId: (id) => { currentSceneId = id; },
       __mockSetYaw: mockSetYaw,
       __mockSetPitch: mockSetPitch,
