@@ -26,7 +26,7 @@ test.describe('Simulation Play Button: Edge Project', () => {
     await expect(simBtn).toBeVisible({ timeout: 30000 });
     
     const initialSceneIndex = await page.evaluate(() => {
-      const state = (window as any).__RE_STATE__ || (window as any).store?.getState?.() ?? null;
+      const state = ((window as any).__RE_STATE__ ?? (window as any).store?.getState?.() ?? null);
       return state?.activeIndex ?? -1;
     });
     
@@ -39,7 +39,7 @@ test.describe('Simulation Play Button: Edge Project', () => {
 
     // Check for hotspots/auto-forward in all scenes
     const scenesWithMovement = await page.evaluate(() => {
-      const state = (window as any).__RE_STATE__ || (window as any).store?.getState?.() ?? null;
+      const state = ((window as any).__RE_STATE__ ?? (window as any).store?.getState?.() ?? null);
       const scenes = state?.project?.scenes ?? [];
       return scenes.map((s: any, i: number) => ({
         index: i,
@@ -64,7 +64,7 @@ test.describe('Simulation Play Button: Edge Project', () => {
     
     // Check simulation state
     const simStatus = await page.evaluate(() => {
-      const state = (window as any).__RE_STATE__ || (window as any).store?.getState?.() ?? null;
+      const state = ((window as any).__RE_STATE__ ?? (window as any).store?.getState?.() ?? null);
       return state?.simulation?.status ?? 'Unknown';
     });
     console.log(`Simulation status in state: ${simStatus}`);
@@ -76,7 +76,7 @@ test.describe('Simulation Play Button: Edge Project', () => {
     
     while (Date.now() < deadline) {
       const state = await page.evaluate(() => {
-        const s = (window as any).__RE_STATE__ || (window as any).store?.getState?.() ?? null;
+        const s = ((window as any).__RE_STATE__ ?? (window as any).store?.getState?.() ?? null);
         return {
           activeIndex: s?.activeIndex ?? -1,
           simStatus: s?.simulation?.status ?? 'Unknown',
@@ -103,7 +103,7 @@ test.describe('Simulation Play Button: Edge Project', () => {
     await page.waitForTimeout(5000);
     
     const finalSceneIndex = await page.evaluate(() => {
-      const state = (window as any).__RE_STATE__ || (window as any).store?.getState?.() ?? null;
+      const state = ((window as any).__RE_STATE__ ?? (window as any).store?.getState?.() ?? null);
       return state?.activeIndex ?? -1;
     });
     console.log(`Scene index after 5 more seconds: ${finalSceneIndex}`);
