@@ -145,9 +145,26 @@ let init = async () => {
       switch Dom.getElementById("app")->Nullable.toOption {
       | Some(appRoot) =>
         let root = ReactDOMClient.createRoot(appRoot)
+        /* Nothing above App catches a throw from App's own render, and an
+           uncaught throw there unmounts the tree and leaves an empty page with
+           no message. This boundary is the floor: if the application cannot
+           render, the user gets a visible explanation and a reload button
+           instead of a blank screen. */
         switch bootProjectPending->Option.getOr(false) {
-        | true => ReactDOMClient.Root.render(root, <App initialState=State.initialState />)
-        | false => ReactDOMClient.Root.render(root, <App />)
+        | true =>
+          ReactDOMClient.Root.render(
+            root,
+            <AppErrorBoundary featureName="Application" fallback={<FeatureCrashFallback featureName="Application" />}>
+              <App initialState=State.initialState />
+            </AppErrorBoundary>,
+          )
+        | false =>
+          ReactDOMClient.Root.render(
+            root,
+            <AppErrorBoundary featureName="Application" fallback={<FeatureCrashFallback featureName="Application" />}>
+              <App />
+            </AppErrorBoundary>,
+          )
         }
         Logger.info(~module_="Main", ~message="App Mounted", ())
       | None => Logger.error(~module_="Main", ~message="Root element #app not found", ())
