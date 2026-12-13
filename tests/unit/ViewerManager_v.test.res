@@ -118,6 +118,7 @@ external mockHandleStagePointerDown: mockFn = "handleStagePointerDown"
        destroy: vi.fn()
     };
     return {
+      getGeneration: vi.fn(() => 0),
       isViewerReady: vi.fn(() => true),
       Pool: {
         clearInstance: vi.fn(),

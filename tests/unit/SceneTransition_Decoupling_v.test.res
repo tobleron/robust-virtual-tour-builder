@@ -22,6 +22,7 @@ open Types
   // Mock ViewerSystem
   vi.mock("../../src/systems/ViewerSystem.bs.js", () => {
     return {
+      getGeneration: vi.fn(() => 0),
       Pool: {
         getActive: () => ({id: "v1", containerId: "c1", status: "Active"}),
         getInactive: () => ({id: "v2", containerId: "c2", status: "Background"}),
