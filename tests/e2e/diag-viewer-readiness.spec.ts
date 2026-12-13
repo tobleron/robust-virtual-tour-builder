@@ -67,6 +67,28 @@ test('report viewer capabilities', async ({ page }) => {
       }
       return false;
     };
+    (window as any).__PANN_MUT__ = [];
+    const attach = () => {
+      const layer = document.getElementById('panorama-a');
+      if (!layer) return false;
+      const observer = new MutationObserver(records => {
+        records.forEach(record => {
+          (window as any).__PANN_MUT__.push({
+            t: Date.now(),
+            added: Array.from(record.addedNodes).map(node => node.nodeName + '.' + (node as Element).className).slice(0, 4),
+            removed: Array.from(record.removedNodes).map(node => node.nodeName + '.' + (node as Element).className).slice(0, 4),
+          });
+        });
+      });
+      observer.observe(layer, { childList: true, subtree: true });
+      return true;
+    };
+    if (!attach()) {
+      const timer = setInterval(() => {
+        if (attach()) clearInterval(timer);
+      }, 100);
+    }
+
     if (!wrap()) {
       const timer = setInterval(() => {
         attempts += 1;
@@ -105,6 +127,8 @@ test('report viewer capabilities', async ({ page }) => {
   }));
   console.log('DIAG_PANNELLUM ' + JSON.stringify(pannellumState));
   console.log('DIAG_CONSOLE ' + JSON.stringify(consoleLines.slice(0, 20)));
+  const mutations = await page.evaluate(() => ((window as any).__PANN_MUT__ ?? []).slice(0, 20));
+  console.log('DIAG_MUTATIONS ' + JSON.stringify(mutations));
   console.log('DIAG_APICALLS ' + JSON.stringify(apiCalls.slice(0, 40)));
 
   const environment = await page.evaluate(async () => {
