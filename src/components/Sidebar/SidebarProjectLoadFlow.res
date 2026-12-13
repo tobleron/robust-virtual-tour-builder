@@ -31,7 +31,7 @@ let finalizeLoadedProject = async (
     finalizeStageStarted := true
     if !loadSettled.contents {
       loadSettled := true
-      switch await SidebarProjectLoadReadiness.waitForProjectReady(~getState, ~opId) {
+      switch await SidebarProjectLoadReadiness.waitForProjectReady(~getState, ~opId, ~dispatch) {
       | Ok(_) => SidebarProjectLoadLifecycle.completeReady(~dispatch, ~opId)
       | Error(waitMsg) =>
         SidebarProjectLoadLifecycle.completeReadyWarning(~dispatch, ~opId, ~waitMsg)

@@ -153,12 +153,45 @@ let waitForStableInteractivity = (
 let waitForProjectReady = (
   ~getState: unit => Types.state,
   ~opId: OperationLifecycle.operationId,
+  ~dispatch: Actions.action => unit,
   ~maxWaitMs=60000,
   ~pollIntervalMs=80,
 ): Promise.t<result<unit, string>> => {
   let startedAt = Date.now()
+  /* The load flow resets the viewer pool before applying a project, which
+     destroys any viewer that already existed. Nothing re-renders the viewer
+     manager at that moment, so the reactive path can miss the change and leave
+     the tour blank. The code that knows the project just landed is here, so
+     here is where the active scene is asked for, once. */
+  let requestedActiveScene = ref(false)
+
+  let requestActiveSceneIfMissing = () => {
+    if !requestedActiveScene.contents {
+      let state = getState()
+      let scenes = SceneInventory.getActiveScenes(state.inventory, state.sceneOrder)
+      switch Belt.Array.get(scenes, state.activeIndex) {
+      | Some(scene) =>
+        if ViewerSystem.getActiveViewerReadyForScene(scene.id)->Option.isNone {
+          requestedActiveScene := true
+          Logger.info(
+            ~module_="SidebarProjectLoadReadiness",
+            ~message="REQUEST_ACTIVE_SCENE_AFTER_RESET",
+            ~data=Some({"sceneId": scene.id}),
+            (),
+          )
+          dispatch(
+            Actions.DispatchNavigationFsmEvent(
+              UserClickedScene({targetSceneId: scene.id, previewOnly: false}),
+            ),
+          )
+        }
+      | None => ()
+      }
+    }
+  }
 
   let rec poll = (): Promise.t<result<unit, string>> => {
+    requestActiveSceneIfMissing()
     if isProjectViewerReady(~getState) {
       waitForStableInteractivity(~getState, ~opId, ~startedAt, ~maxWaitMs)
     } else {

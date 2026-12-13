@@ -19,10 +19,17 @@ let delayMs = (ms: int): Promise.t<unit> => SidebarProjectLoadSupport.delayMs(ms
 let waitForProjectReady = (
   ~getState: unit => Types.state,
   ~opId: OperationLifecycle.operationId,
+  ~dispatch: Actions.action => unit,
   ~maxWaitMs=25000,
   ~pollIntervalMs=80,
 ): Promise.t<result<unit, string>> =>
-  SidebarProjectLoadSupport.waitForProjectReady(~getState, ~opId, ~maxWaitMs, ~pollIntervalMs)
+  SidebarProjectLoadSupport.waitForProjectReady(
+    ~getState,
+    ~opId,
+    ~dispatch,
+    ~maxWaitMs,
+    ~pollIntervalMs,
+  )
 
 let handleUpload = async (
   filesOpt,
