@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { setupAIObservability } from './ai-helper';
-import { resetClientState, uploadImageAndWaitForSceneCount, waitForBuilderShellReady, waitForNavigationStabilization, setupAuthentication } from './e2e-helpers';
+import { resetClientState, uploadImageAndWaitForSceneCount, waitForBuilderShellReady, waitForNavigationStabilization, setupAuthentication, openLinkModalAt } from './e2e-helpers';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -65,8 +65,7 @@ test.describe('Hotspot Advanced Features', () => {
     test.setTimeout(180000);
 
     const addLinkBtn = page.locator('#viewer-utility-bar button[aria-label="Add Link"]');
-    await addLinkBtn.click();
-    await page.locator('#viewer-stage').click({ position: { x: 400, y: 300 } });
+    await openLinkModalAt(page, 400, 300);
 
     await expect(page.locator('[role="dialog"]')).toBeVisible({ timeout: 15000 });
     await selectFirstLinkTarget(page);
@@ -82,8 +81,7 @@ test.describe('Hotspot Advanced Features', () => {
     test.setTimeout(180000);
 
     const addLinkBtn = page.locator('#viewer-utility-bar button[aria-label="Add Link"]');
-    await addLinkBtn.click();
-    await page.locator('#viewer-stage').click({ position: { x: 400, y: 300 } });
+    await openLinkModalAt(page, 400, 300);
     await selectFirstLinkTarget(page);
     await page.getByRole('button', { name: 'Save Link' }).click();
     await expect(page.locator('[role="dialog"]')).toBeHidden({ timeout: 10000 });
@@ -98,8 +96,7 @@ test.describe('Hotspot Advanced Features', () => {
     const addLinkBtn = page.locator('#viewer-utility-bar button[aria-label="Add Link"]');
 
     // Create one link to populate the visual pipeline
-    await addLinkBtn.click();
-    await page.locator('#viewer-stage').click({ position: { x: 400, y: 300 } });
+    await openLinkModalAt(page, 400, 300);
     await selectFirstLinkTarget(page);
     await page.getByRole('button', { name: 'Save Link' }).click();
     await expect(page.locator('[role="dialog"]')).toBeHidden({ timeout: 10000 });
@@ -114,14 +111,12 @@ test.describe('Hotspot Advanced Features', () => {
     const addLinkBtn = page.locator('#viewer-utility-bar button[aria-label="Add Link"]');
 
     // Create link 1 (normal)
-    await addLinkBtn.click();
-    await page.locator('#viewer-stage').click({ position: { x: 300, y: 300 } });
+    await openLinkModalAt(page, 300, 300);
     await selectFirstLinkTarget(page);
     await page.getByRole('button', { name: 'Save Link' }).click();
 
     // Create link 2 (auto-forward)
-    await addLinkBtn.click();
-    await page.locator('#viewer-stage').click({ position: { x: 600, y: 300 } });
+    await openLinkModalAt(page, 600, 300);
     await selectFirstLinkTarget(page);
 
     const autoForwardToggle = page.locator('button[id$="-auto-forward-toggle"], button:has-text("Auto-Forward")');

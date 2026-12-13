@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { setupAIObservability } from './ai-helper';
-import { resetClientState, uploadImageAndWaitForSceneCount, waitForBuilderShellReady, waitForNavigationStabilization, setupAuthentication } from './e2e-helpers';
+import { resetClientState, uploadImageAndWaitForSceneCount, waitForBuilderShellReady, waitForNavigationStabilization, setupAuthentication, openLinkModalAt } from './e2e-helpers';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -40,8 +40,7 @@ test.describe('Timeline Management (Visual Pipeline)', () => {
 
     const addLinkBtn = page.locator('#viewer-utility-bar button[aria-label="Add Link"]');
     if (await addLinkBtn.isVisible()) {
-      await addLinkBtn.click();
-      await page.locator('#viewer-stage').click({ position: { x: 400, y: 300 } });
+      await openLinkModalAt(page, 400, 300);
 
       await expect(page.locator('[role="dialog"]')).toBeVisible({ timeout: 15000 });
       await selectFirstLinkTarget(page);
@@ -67,8 +66,7 @@ test.describe('Timeline Management (Visual Pipeline)', () => {
 
     const addLinkBtn = page.locator('#viewer-utility-bar button[aria-label="Add Link"]');
     if (await addLinkBtn.isVisible()) {
-      await addLinkBtn.click();
-      await page.locator('#viewer-stage').click({ position: { x: 400, y: 300 } });
+      await openLinkModalAt(page, 400, 300);
 
       await expect(page.locator('[role="dialog"]')).toBeVisible({ timeout: 15000 });
       await selectFirstLinkTarget(page);
@@ -80,8 +78,7 @@ test.describe('Timeline Management (Visual Pipeline)', () => {
 
     // Enable auto-forward on second link
     if (await addLinkBtn.isVisible()) {
-      await addLinkBtn.click();
-      await page.locator('#viewer-stage').click({ position: { x: 600, y: 300 } });
+      await openLinkModalAt(page, 600, 300);
 
       await expect(page.locator('[role="dialog"]')).toBeVisible({ timeout: 15000 });
       await selectFirstLinkTarget(page);
@@ -110,8 +107,7 @@ test.describe('Timeline Management (Visual Pipeline)', () => {
 
     const addLinkBtn = page.locator('#viewer-utility-bar button[aria-label="Add Link"]');
     if (await addLinkBtn.isVisible()) {
-      await addLinkBtn.click();
-      await page.locator('#viewer-stage').click({ position: { x: 400, y: 300 } });
+      await openLinkModalAt(page, 400, 300);
       await selectFirstLinkTarget(page);
       await page.getByRole('button', { name: 'Save Link' }).click();
     }
@@ -136,8 +132,7 @@ test.describe('Timeline Management (Visual Pipeline)', () => {
 
     const addLinkBtn = page.locator('#viewer-utility-bar button[aria-label="Add Link"]');
     if (await addLinkBtn.isVisible()) {
-      await addLinkBtn.click();
-      await page.locator('#viewer-stage').click({ position: { x: 400, y: 300 } });
+      await openLinkModalAt(page, 400, 300);
       await selectFirstLinkTarget(page);
       await page.getByRole('button', { name: 'Save Link' }).click();
     }
@@ -171,8 +166,7 @@ test.describe('Timeline Management (Visual Pipeline)', () => {
 
     const addLinkBtn = page.locator('#viewer-utility-bar button[aria-label="Add Link"]');
     if (await addLinkBtn.isVisible()) {
-      await addLinkBtn.click();
-      await page.locator('#viewer-stage').click({ position: { x: 400, y: 300 } });
+      await openLinkModalAt(page, 400, 300);
       await selectFirstLinkTarget(page);
       await page.getByRole('button', { name: 'Save Link' }).click();
     }
@@ -203,8 +197,7 @@ test.describe('Timeline Management (Visual Pipeline)', () => {
     await waitForNavigationStabilization(page);
 
     const addLinkBtn = page.locator('#viewer-utility-bar button[aria-label="Add Link"]');
-    await addLinkBtn.click();
-    await page.locator('#viewer-stage').click({ position: { x: 420, y: 300 } });
+    await openLinkModalAt(page, 420, 300);
     await expect(page.locator('[role="dialog"]')).toBeVisible({ timeout: 15000 });
     await selectFirstLinkTarget(page);
     await page.getByRole('button', { name: 'Save Link' }).click();
@@ -262,8 +255,7 @@ test.describe('Timeline Management (Visual Pipeline)', () => {
 
     const addLinkBtn = page.locator('#viewer-utility-bar button[aria-label="Add Link"]');
     if (await addLinkBtn.isVisible()) {
-      await addLinkBtn.click();
-      await page.locator('#viewer-stage').click({ position: { x: 400, y: 300 } });
+      await openLinkModalAt(page, 400, 300);
       await selectFirstLinkTarget(page);
       await page.getByRole('button', { name: 'Save Link' }).click();
     }

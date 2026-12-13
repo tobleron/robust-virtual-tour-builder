@@ -368,6 +368,18 @@ export async function waitForViewerReady(page: Page, timeoutMs = 45000) {
   });
 }
 
+/**
+ * The Link Destination dialog opens from an Alt+click on the viewer stage.
+ * Clicking the utility bar's Add Link and then the stage only starts drawing a
+ * path, so it never shows the dialog these specs need.
+ */
+export async function openLinkModalAt(page: Page, x: number, y: number) {
+  await page.keyboard.down('Alt');
+  await page.locator('#viewer-stage').click({ position: { x, y } });
+  await page.keyboard.up('Alt');
+  await expect(page.locator('[role="dialog"]')).toBeVisible({ timeout: 15000 });
+}
+
 export async function createHotspotAtViewerCenter(page: Page) {
   const viewer = page.locator('#viewer-stage');
   await expect(viewer).toBeVisible({ timeout: 30000 });
