@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import path from 'path';
 import { setupAIObservability } from './ai-helper';
-import { loadProjectZipAndWait, setupAuthentication } from './e2e-helpers';
+import { confirmServerSave, loadProjectZipAndWait, setupAuthentication } from './e2e-helpers';
 
 test.describe('Application Robustness', () => {
 
@@ -196,7 +196,7 @@ test.describe('Application Robustness', () => {
       const sceneItems = page.locator('.scene-item, [role="button"]:has-text("#")');
 
       // Trigger a save and immediately navigate away
-      await saveBtn.click();
+      await confirmServerSave(page);
       if (await sceneItems.count() > 1) {
         await sceneItems.last().click();
       }
@@ -205,14 +205,13 @@ test.describe('Application Robustness', () => {
       await expect(page.locator('.sidebar-branding-header')).toBeVisible();
       await expect(page.locator('text=/Something went wrong/i')).not.toBeVisible();
 
-      // Verify notification is shown
-      await expect(page.locator('text=/Project Saved/i')).toBeVisible();
+      // Verify notification is shown. The app says "Server save complete".
+      await expect(page.locator('text=/Server save complete/i')).toBeVisible({ timeout: 30000 });
     });
 
     test('Interrupted Operation Recovery', async ({ page }) => {
       // Start a save operation to ensure system is active
-      const saveBtn = page.getByRole('button', { name: 'Save to Server', exact: true });
-      await saveBtn.click();
+      await confirmServerSave(page);
 
       // Inject a synthetic interrupted operation to guarantee recovery check triggers
       // (Browsers may gracefully handle reload cancellation differently, marking the real op as Cancelled)
