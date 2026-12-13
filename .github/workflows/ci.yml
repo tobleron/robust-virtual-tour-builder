@@ -15,12 +15,12 @@ concurrency:
 
 jobs:
   e2e:
-    name: Browser tests (${{ matrix.shard }}/3)
+    name: Browser tests (${{ matrix.shard }}/6)
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: [1, 2, 3, 4, 5, 6]
     # The whole Playwright suite in chromium, on every pull request. It runs
     # beside Build and Test rather than inside it, so a browser regression shows
     # up on the pull request instead of after a merge, and the budget suite keeps
@@ -30,13 +30,17 @@ jobs:
     # suite's provisioning check treats them as a setup error unless it is told a
     # subset is intended.
     #
-    # Three shards because the suite runs with a single worker (playwright.config
-    # keeps workers at 1 to avoid backend session collisions), and the first full
-    # run passed forty minutes without finishing. Each shard gets its own runner
-    # and its own dev stack, so the wall time drops to roughly a third while each
-    # job still runs one test at a time.
+    # Six shards because the suite runs with a single worker (playwright.config
+    # keeps workers at 1 to avoid backend session collisions), the first full run
+    # passed forty minutes without finishing, and each shard stops at ten failures
+    # so three shards showed only part of the picture. Each shard gets its own
+    # runner and its own dev stack, so the wall time drops and every spec is
+    # reported in one pass while each job still runs one test at a time.
     env:
       SKIP_BROWSER_PROVISIONING: '1'
+      # The suite does not need hot reload, and its websocket traffic competes
+      # with the tests for the runner's cores.
+      RSBUILD_AUTO_RELOAD: '0'
       CI: 'true'
 
     steps:
@@ -80,7 +84,7 @@ jobs:
         # two retries and a 120 second per-test timeout, one hanging spec costs
         # six minutes and hides the next twenty failures behind it. This reports
         # what is broken quickly; retries come back once the suite is green.
-        run: npx playwright test --project=chromium --shard=${{ matrix.shard }}/3 --retries=0 --max-failures=10
+        run: npx playwright test --project=chromium --shard=${{ matrix.shard }}/6 --retries=0 --max-failures=10
 
       - name: Keep the Playwright report
         if: failure()
