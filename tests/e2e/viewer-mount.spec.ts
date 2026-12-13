@@ -24,7 +24,9 @@ test.describe('Viewer mounts after a project load', () => {
   test('first load shows a live panorama and keeps it', async ({ page }) => {
     test.setTimeout(180000);
 
-    await loadProjectZipAndWait(page, path.join(FIXTURES, 'tour_sim.vt.zip'), 90000);
+    // The first test in a cold job pays the dev-server warm-up, so the load
+    // gets a longer budget than the default.
+    await loadProjectZipAndWait(page, path.join(FIXTURES, 'tour_sim.vt.zip'), 150000);
 
     // The pool alternates between the two panorama layers, so the live canvas
     // can be in either one; what matters is that the stage has one at all.
