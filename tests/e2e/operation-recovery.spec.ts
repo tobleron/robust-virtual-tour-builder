@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import path from 'path';
 import { setupAIObservability, setupAuthentication } from './ai-helper';
+import { loadProjectZipAndWait } from './e2e-helpers';
 
 test.describe('Operation Recovery', () => {
   const desktopPath = path.resolve(process.cwd(), 'tests/e2e/fixtures/tour.vt.zip');
@@ -16,11 +17,14 @@ test.describe('Operation Recovery', () => {
       dbs.forEach((db) => { if (db.name) window.indexedDB.deleteDatabase(db.name); });
     });
     await page.reload();
-    const fileInput = page.locator('input[type="file"][accept*=".zip"]');
-    await fileInput.setInputFiles(desktopPath);
-    const startBtn = page.getByRole('button', { name: /Start Building|Close/i });
-    await expect(startBtn).toBeVisible({ timeout: 60000 });
-    await startBtn.click();
+    await loadProjectZipAndWait(page, desktopPath, 60000);
+    for (const name of [/Start Building/i, /^Close$/i, /^Continue$/i]) {
+      const button = page.getByRole('button', { name }).first();
+      if (await button.isVisible().catch(() => false)) {
+        await button.click({ force: true }).catch(() => {});
+        await page.waitForTimeout(500);
+      }
+    }
   });
 
   test('should show recovery prompt after interrupted save', async ({ page }) => {
@@ -42,12 +46,12 @@ test.describe('Operation Recovery', () => {
     await page.reload();
 
     // 4. Expect recovery prompt
-    await expect(page.getByText('Interrupted Operations Detected')).toBeVisible({ timeout: 15000 });
+    await expect(page.getByText('Incomplete Uploads Detected')).toBeVisible({ timeout: 15000 });
 
-    // 5. Dismiss
-    await page.getByRole('button', { name: 'Dismiss' }).click();
+    // 5. Discard
+    await page.getByRole('button', { name: 'Discard' }).click();
 
     // 6. Verify prompt is gone
-    await expect(page.getByText('Interrupted Operations Detected')).toBeHidden();
+    await expect(page.getByText('Incomplete Uploads Detected')).toBeHidden();
   });
 });
