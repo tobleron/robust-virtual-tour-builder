@@ -60,3 +60,13 @@ jobs:
 
       - name: Run the viewer spec
         run: npx playwright test --project=chromium tests/e2e/viewer-mount.spec.ts --retries=0
+
+      # Without this a failure here leaves only a log line: no screenshot, no
+      # ARIA snapshot, nothing that shows what the app actually rendered.
+      - name: Keep the Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report-viewer-smoke
+          path: playwright-report
+          retention-days: 7
