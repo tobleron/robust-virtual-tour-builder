@@ -91,7 +91,7 @@ test.describe('Hotspot Move', () => {
     await hotspot.click();
     await page.waitForTimeout(400);
 
-    const movingHotspot = await page.evaluate(() => (window as any).store?.state?.movingHotspot ?? null);
+    const movingHotspot = await page.evaluate(() => (window as any).store?.getState?.()?.movingHotspot ?? null);
     expect(movingHotspot).toBeNull();
 
     const after = await hotspot.boundingBox();
@@ -113,14 +113,14 @@ test.describe('Hotspot Move', () => {
     await first.locator('[title="Move Hotspot"]').click();
     await expect(page.getByText('Move Mode Active')).toBeVisible({ timeout: 5000 });
 
-    let moving = await page.evaluate(() => (window as any).store?.state?.movingHotspot ?? null);
+    let moving = await page.evaluate(() => (window as any).store?.getState?.()?.movingHotspot ?? null);
     expect(moving).not.toBeNull();
 
     await second.hover();
     await second.locator('[title="Move Hotspot"]').click({ force: true });
     await page.waitForTimeout(300);
 
-    const movingAfterSecondClick = await page.evaluate(() => (window as any).store?.state?.movingHotspot ?? null);
+    const movingAfterSecondClick = await page.evaluate(() => (window as any).store?.getState?.()?.movingHotspot ?? null);
     expect(movingAfterSecondClick).toEqual(moving);
   });
 });
