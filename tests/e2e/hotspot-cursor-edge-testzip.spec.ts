@@ -3,7 +3,7 @@ import path from 'node:path';
 import fs from 'node:fs';
 import { clickStartBuildingIfVisible, resetClientState, waitForNavigationStabilization, setupAuthentication } from './e2e-helpers';
 
-const TEST_ZIP = path.resolve(process.cwd(), 'artifacts/test.zip');
+const TEST_ZIP = path.resolve(process.cwd(), 'tests/e2e/fixtures/tour.vt.zip');
 
 type CursorProbe = {
   hasHotspotRoot: boolean;

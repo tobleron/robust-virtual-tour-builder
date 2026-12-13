@@ -1,0 +1,21 @@
+{
+  "id": "test-tour-edge",
+  "tourName": "Test Tour Edge",
+  "scenes": [
+    {
+      "id": "scene-edge-1",
+      "name": "Scene 1",
+      "label": "Scene 1",
+      "file": "images/image.jpg",
+      "hotspots": [],
+      "quality": {
+        "score": 9,
+        "stats": {
+          "avgLuminance": 120
+        }
+      },
+      "colorGroup": "1",
+      "links": []
+    }
+  ]
+}

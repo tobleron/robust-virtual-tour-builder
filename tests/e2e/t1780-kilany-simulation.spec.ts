@@ -6,7 +6,7 @@ import { loadProjectZipAndWait } from './e2e-helpers';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const KILANY_ZIP_PATH = path.resolve(process.cwd(), 'artifacts/kilany.zip');
+const KILANY_ZIP_PATH = path.resolve(process.cwd(), 'tests/e2e/fixtures/tour_sim.vt.zip');
 
 test.describe('T1780: Kilany Project Simulation', () => {
   test.beforeEach(async ({ page }) => {

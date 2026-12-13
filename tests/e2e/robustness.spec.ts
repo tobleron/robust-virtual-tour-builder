@@ -1,11 +1,11 @@
 import { test, expect } from '@playwright/test';
 import path from 'path';
 import { setupAIObservability } from './ai-helper';
-import { loadProjectZipAndWait } from './e2e-helpers';
+import { loadProjectZipAndWait, setupAuthentication } from './e2e-helpers';
 
 test.describe('Application Robustness', () => {
 
-  const desktopPath = path.resolve(process.cwd(), 'artifacts/layan_complete_tour.zip');
+  const desktopPath = path.resolve(process.cwd(), 'tests/e2e/fixtures/tour.vt.zip');
 
   test.beforeEach(async ({ page }) => {
     // Mock the import endpoint to avoid backend dependency
@@ -54,6 +54,7 @@ test.describe('Application Robustness', () => {
     // Setup AI-focused diagnostic logging
     await setupAIObservability(page);
 
+    await setupAuthentication(page);
     await page.goto('/builder');
     // Every test starts with a clean import to be independent
     await loadProjectZipAndWait(page, desktopPath, 60000);

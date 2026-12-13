@@ -1,39 +1,52 @@
+// Builds the tour archive the browser specs import for the single-scene edge case.
+//
+// The specs used to point at `artifacts/`, which is gitignored local output, so
+// they could only pass on the machine that made those files. They now use the
+// archives committed in this directory: `tour.vt.zip`, `tour_linked.vt.zip` and
+// `tour_sim.vt.zip` are checked in, and `edge.zip` is built here from its source
+// in `tour_edge/` with a fixed timestamp and compression, so it can be
+// reproduced byte for byte.
+//
+//   node tests/e2e/fixtures/setup_fixtures.mjs
+//
+// This script used to regenerate the fixture images from `public/images/logo.png`
+// as well. That file no longer exists, so it could not run at all; the images are
+// committed and are not rebuilt here.
+
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import JSZip from 'jszip';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const FIXTURES_DIR = __dirname;
-const IMAGE_PATH = path.join(FIXTURES_DIR, 'image.jpg');
-const IMAGE_PATH_2 = path.join(FIXTURES_DIR, 'image2.jpg');
-const IMAGE_PATH_3 = path.join(FIXTURES_DIR, 'image3.jpg');
-const STANDARD_PROJECT_ZIP = path.resolve(process.cwd(), 'artifacts/layan_complete_tour.zip');
-
-const minimalJpeg = fs.readFileSync(path.join(__dirname, '../../../public/images/logo.png'));
-// Note: Rename to image.jpg is fine for testing, browser will detect MIME type from content.
+const COMMITTED_ZIPS = ['tour.vt.zip', 'tour_linked.vt.zip', 'tour_sim.vt.zip'];
+const EDGE_SOURCE = path.join(__dirname, 'tour_edge');
+const FIXED_DATE = new Date(0);
 
 async function main() {
-  console.log('Generating fixtures...');
-
-  // Write image
-  fs.writeFileSync(IMAGE_PATH, minimalJpeg);
-  console.log(`Created ${IMAGE_PATH}`);
-
-  // Write unique images (append byte to change hash)
-  const jpeg2 = Buffer.concat([minimalJpeg, Buffer.from([0x01])]);
-  fs.writeFileSync(IMAGE_PATH_2, jpeg2);
-  console.log(`Created ${IMAGE_PATH_2}`);
-
-  const jpeg3 = Buffer.concat([minimalJpeg, Buffer.from([0x02])]);
-  fs.writeFileSync(IMAGE_PATH_3, jpeg3);
-  console.log(`Created ${IMAGE_PATH_3}`);
-
-  if (!fs.existsSync(STANDARD_PROJECT_ZIP)) {
-    throw new Error(`Missing required E2E project artifact: ${STANDARD_PROJECT_ZIP}`);
+  for (const name of COMMITTED_ZIPS) {
+    const zipPath = path.join(__dirname, name);
+    if (!fs.existsSync(zipPath)) {
+      throw new Error(`Missing committed E2E project archive: ${zipPath}`);
+    }
+    console.log(`Verified ${name}`);
   }
-  console.log(`Verified standard E2E project: ${STANDARD_PROJECT_ZIP}`);
+
+  const edgeZip = new JSZip();
+  edgeZip.file('project.json', fs.readFileSync(path.join(EDGE_SOURCE, 'project.json')), { date: FIXED_DATE });
+  edgeZip.file('images/image.jpg', fs.readFileSync(path.join(EDGE_SOURCE, 'images', 'image.jpg')), { date: FIXED_DATE });
+  const buffer = await edgeZip.generateAsync({
+    type: 'nodebuffer',
+    compression: 'DEFLATE',
+    compressionOptions: { level: 9 },
+  });
+  fs.writeFileSync(path.join(__dirname, 'edge.zip'), buffer);
+  console.log(`Created edge.zip (${buffer.length} bytes)`);
 }
 
-main().catch(console.error);
+main().catch((error) => {
+  console.error(error);
+  process.exit(1);
+});

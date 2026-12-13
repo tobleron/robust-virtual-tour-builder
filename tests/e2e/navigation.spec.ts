@@ -1,10 +1,10 @@
 import { test, expect } from '@playwright/test';
 import path from 'path';
 import { setupAIObservability } from './ai-helper';
-import { loadProjectZipAndWait } from './e2e-helpers';
+import { loadProjectZipAndWait, setupAuthentication } from './e2e-helpers';
 
-const ZIP_LINKED_PATH = path.resolve(process.cwd(), 'artifacts/layan_complete_tour.zip');
-const ZIP_SIM_PATH = path.resolve(process.cwd(), 'artifacts/layan_complete_tour.zip');
+const ZIP_LINKED_PATH = path.resolve(process.cwd(), 'tests/e2e/fixtures/tour.vt.zip');
+const ZIP_SIM_PATH = path.resolve(process.cwd(), 'tests/e2e/fixtures/tour.vt.zip');
 
 async function sceneIdAtIndex(page, index) {
   return await page.evaluate((idx) => {
@@ -30,6 +30,7 @@ async function waitForActiveIndex(page, expectedIndex, timeout = 30000) {
 test.describe('Navigation Engine', () => {
   test.beforeEach(async ({ page }) => {
     await setupAIObservability(page);
+    await setupAuthentication(page);
     await page.goto('/builder');
   });
 

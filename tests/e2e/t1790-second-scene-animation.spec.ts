@@ -10,7 +10,7 @@ test.use({ headless: false });
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const FIXTURES_DIR = path.join(__dirname, 'fixtures');
-const EDGE_ZIP_PATH = path.resolve(process.cwd(), 'artifacts/edge.zip');
+const EDGE_ZIP_PATH = path.resolve(process.cwd(), 'tests/e2e/fixtures/edge.zip');
 
 test.describe('T1790: Second Scene Waypoint Animation Edge Case', () => {
 

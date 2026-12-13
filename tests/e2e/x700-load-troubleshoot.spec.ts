@@ -3,7 +3,7 @@ import path from 'node:path';
 import fs from 'node:fs';
 import { setupAuthentication } from './ai-helper';
 
-const ZIP_PATH = path.resolve(process.cwd(), 'artifacts/layan_complete_tour.zip');
+const ZIP_PATH = path.resolve(process.cwd(), 'tests/e2e/fixtures/tour.vt.zip');
 
 async function hardReset(page: any) {
   await setupAuthentication(page, 'dev-token');
@@ -40,7 +40,7 @@ async function hardReset(page: any) {
 }
 
 test.describe('Troubleshoot x700 project load', () => {
-  test('simulates loading artifacts/layan_complete_tour.zip and captures behavior', async ({ page }) => {
+  test('simulates loading tests/e2e/fixtures/tour.vt.zip and captures behavior', async ({ page }) => {
     test.setTimeout(900000);
 
     if (!fs.existsSync(ZIP_PATH)) {
