@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import path from 'path';
 import { setupAIObservability } from './ai-helper';
-import { confirmServerSave, loadProjectZipAndWait, setupAuthentication } from './e2e-helpers';
+import { confirmServerSave, loadProjectZipAndWait, resetClientState, setupAuthentication, waitForBuilderShellReady } from './e2e-helpers';
 
 test.describe('Application Robustness', () => {
 
@@ -54,8 +54,12 @@ test.describe('Application Robustness', () => {
     // Setup AI-focused diagnostic logging
     await setupAIObservability(page);
 
-    await setupAuthentication(page);
-    await page.goto('/builder');
+    // Same setup as the specs that pass: token, cleared client state, then the
+    // shell. Navigating straight to /builder left the sidebar unmounted in
+    // several runs, which surfaced as "Sidebar not found within 60000ms".
+    await setupAuthentication(page, 'dev-token');
+    await resetClientState(page, { authToken: 'dev-token' });
+    await waitForBuilderShellReady(page);
     // Every test starts with a clean import to be independent
     await loadProjectZipAndWait(page, desktopPath, 60000);
     // Wait for project to be loaded (scenes to appear)
