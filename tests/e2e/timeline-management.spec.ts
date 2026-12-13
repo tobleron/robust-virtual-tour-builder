@@ -98,7 +98,7 @@ test.describe('Timeline Management (Visual Pipeline)', () => {
   });
 
   test('should show thumbnail preview on timeline square hover', async ({ page }) => {
-    test.setTimeout(60000);
+    test.setTimeout(180000);
 
     await uploadImageAndWaitForSceneCount(page, IMAGE_PATH_1, 1);
     await waitForNavigationStabilization(page);

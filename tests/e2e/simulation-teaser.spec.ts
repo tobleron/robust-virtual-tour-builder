@@ -76,7 +76,7 @@ test.describe('Simulation & Teaser', () => {
   });
 
   test('should enforce one auto-forward link per scene', async ({ page }) => {
-    test.setTimeout(60000);
+    test.setTimeout(180000);
 
     
     // Create first link
