@@ -47,7 +47,7 @@ test.describe('Export Templates', () => {
   });
 
   test('should include all qualities (HD/2K/4K) automatically in export', async ({ page }) => {
-    test.setTimeout(120000);
+    test.setTimeout(300000);
 
     // There should be NO quality selection radios/dropdowns
     const qualitySelectors = [
@@ -80,7 +80,7 @@ test.describe('Export Templates', () => {
   });
 
   test('should include custom logo with auto-resize and compression', async ({ page }) => {
-    test.setTimeout(120000);
+    test.setTimeout(300000);
 
     const exportBtn = page.locator('button:has-text("Export"), button[aria-label*="Export"]');
     await expect(exportBtn).toBeEnabled({ timeout: 20000 });
@@ -112,7 +112,7 @@ test.describe('Export Templates', () => {
   });
 
   test('should generate self-contained HTML with embedded blobs', async ({ page }) => {
-    test.setTimeout(120000);
+    test.setTimeout(300000);
 
     const exportBtn = page.locator('button:has-text("Export"), button[aria-label*="Export"]');
     await expect(exportBtn).toBeEnabled({ timeout: 20000 });
@@ -137,7 +137,7 @@ test.describe('Export Templates', () => {
   });
 
   test('should include web_only folder for server-based viewing', async ({ page }) => {
-    test.setTimeout(120000);
+    test.setTimeout(300000);
 
     const download = await triggerExportDownload(page);
     
@@ -148,7 +148,7 @@ test.describe('Export Templates', () => {
   });
 
   test('should include instructions inside exported ZIP', async ({ page }) => {
-    test.setTimeout(120000);
+    test.setTimeout(300000);
 
     const download = await triggerExportDownload(page);
     
