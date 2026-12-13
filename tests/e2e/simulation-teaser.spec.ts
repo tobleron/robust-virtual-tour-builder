@@ -8,7 +8,10 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const FIXTURES_DIR = path.join(__dirname, 'fixtures');
-const SIM_ZIP_PATH = path.resolve(process.cwd(), 'tests/e2e/fixtures/tour.vt.zip');
+// These tests assert that simulation advances, which needs a tour with links.
+// tour.vt.zip is a single scene with none; tour_sim.vt.zip has three scenes with
+// a hotspot each, and simulation walks them.
+const SIM_ZIP_PATH = path.resolve(process.cwd(), 'tests/e2e/fixtures/tour_sim.vt.zip');
 
 test.describe('Simulation & Teaser', () => {
   test.beforeEach(async ({ page }) => {
