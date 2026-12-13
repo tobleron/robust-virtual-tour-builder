@@ -74,7 +74,7 @@ test.describe('Error Recovery Scenarios', () => {
         await waitForSidebarInteractive(page, 30000);
 
         // 2. Start save
-        const saveBtn = page.getByLabel('Save');
+        const saveBtn = page.getByRole('button', { name: 'Save to Server' });
         await expect(saveBtn).toBeVisible();
 
         // Mock save to be slow so we can refresh during it

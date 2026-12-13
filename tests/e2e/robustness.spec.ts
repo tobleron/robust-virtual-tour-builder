@@ -192,7 +192,7 @@ test.describe('Application Robustness', () => {
 
   test.describe('Persistence', () => {
     test('Rapid Saving during Interaction', async ({ page }) => {
-      const saveBtn = page.getByLabel('Save');
+      const saveBtn = page.getByRole('button', { name: 'Save to Server' });
       const sceneItems = page.locator('.scene-item, [role="button"]:has-text("#")');
 
       // Trigger a save and immediately navigate away
@@ -211,7 +211,7 @@ test.describe('Application Robustness', () => {
 
     test('Interrupted Operation Recovery', async ({ page }) => {
       // Start a save operation to ensure system is active
-      const saveBtn = page.getByLabel('Save');
+      const saveBtn = page.getByRole('button', { name: 'Save to Server' });
       await saveBtn.click();
 
       // Inject a synthetic interrupted operation to guarantee recovery check triggers
@@ -266,7 +266,7 @@ test.describe('Application Robustness', () => {
         route.fulfill({ status: 200, body: '{}' });
       });
 
-      const saveBtn = page.getByLabel('Save');
+      const saveBtn = page.getByRole('button', { name: 'Save to Server' });
 
       // Rapid clicks
       for (let i = 0; i < 10; i++) {
@@ -284,7 +284,7 @@ test.describe('Application Robustness', () => {
     });
 
     test.fixme('Operation Cancellation', async ({ page }) => {
-      const saveBtn = page.getByLabel('Save');
+      const saveBtn = page.getByRole('button', { name: 'Save to Server' });
       // We need the save to take some time so we can cancel it.
       await page.route('**/api/project/save', async route => {
         // Delay response
@@ -314,7 +314,7 @@ test.describe('Application Robustness', () => {
       });
 
       // Trigger multiple save operations
-      const saveBtn = page.getByLabel('Save');
+      const saveBtn = page.getByRole('button', { name: 'Save to Server' });
       for (let i = 0; i < 6; i++) {
         await saveBtn.click();
         // Delay must be long enough for client to process response but short enough to keep user clicking
@@ -381,7 +381,7 @@ test.describe('Application Robustness', () => {
         }
       });
 
-      const saveBtn = page.getByLabel('Save');
+      const saveBtn = page.getByRole('button', { name: 'Save to Server' });
       await saveBtn.click();
 
       // Check if retries are happening by verifying attemptCount on server side
