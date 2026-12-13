@@ -308,8 +308,10 @@ test.describe('Application Robustness', () => {
 
   test.describe('Network Resilience', () => {
     test('Circuit Breaker Activation', async ({ page }) => {
-      // Mock backend to return 500 errors
-      await page.route('**/api/**', route => {
+      // Mock the project endpoints to return 500 errors. Scoped to the project
+      // API on purpose: a blanket **/api/** also fails the auth and health
+      // calls, which unmounts the sidebar and leaves nothing to click.
+      await page.route('**/api/project/**', route => {
         route.fulfill({ status: 500, body: 'Internal Server Error' });
       });
 
