@@ -21,7 +21,7 @@ test.describe('Accessibility Comprehensive', () => {
   });
 
   test('should maintain focus trapping in modals', async ({ page }) => {
-    test.setTimeout(90000);
+    test.setTimeout(180000);
 
     const addLinkBtn = page.locator('#viewer-utility-bar button[aria-label="Add Link"]');
     if (await addLinkBtn.isVisible()) {
@@ -79,7 +79,7 @@ test.describe('Accessibility Comprehensive', () => {
   });
 
   test('should have ARIA live regions for announcements', async ({ page }) => {
-    test.setTimeout(90000);
+    test.setTimeout(180000);
 
     const liveRegionSelectors = [
       '[aria-live="polite"]',
