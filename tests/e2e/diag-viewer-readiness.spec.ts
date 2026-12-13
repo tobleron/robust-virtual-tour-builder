@@ -187,6 +187,11 @@ test('report viewer capabilities', async ({ page }) => {
       inventoryShape: state.inventory ? Object.keys(state.inventory).slice(0, 10) : null,
       sceneOrderLength: Array.isArray(state.sceneOrder) ? state.sceneOrder.length : null,
       sceneItems: document.querySelectorAll('.scene-item').length,
+      activeIndex: state.activeIndex ?? null,
+      sceneOrderLength: Array.isArray(state.sceneOrder) ? state.sceneOrder.length : null,
+      structuralRevision: state.structuralRevision ?? null,
+      sessionId: state.sessionId ?? null,
+      appModeTag: state.appMode?.TAG ?? null,
       canvases: document.querySelectorAll('canvas').length,
       images: Array.from(document.images).map(image => ({ src: image.src.slice(0, 60), complete: image.complete, width: image.naturalWidth })),
     };
