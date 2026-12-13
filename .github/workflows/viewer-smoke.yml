@@ -1,8 +1,10 @@
-name: Viewer check
+name: Viewer smoke check
 
-# Temporary: the six-shard suite stops at its failure cap before it reaches the
-# new viewer spec, so this job runs that one spec on its own until the suite is
-# green enough for the shards to get there.
+# One spec that proves the panorama viewer actually mounts after a project load.
+# It runs on its own rather than inside the sharded suite because the shards stop
+# at their failure cap, and a spec late in file order can be skipped entirely
+# while the suite is still being brought up. This is a smoke check, not the full
+# suite: it covers the class of bug that a blank tour would hide behind.
 on:
   workflow_dispatch:
   pull_request:
@@ -13,11 +15,11 @@ on:
       - 'src/components/ViewerManager/**'
       - 'src/components/Sidebar/**'
       - 'tests/e2e/viewer-mount.spec.ts'
-      - '.github/workflows/viewer-check.yml'
+      - '.github/workflows/viewer-smoke.yml'
 
 jobs:
   viewer:
-    name: Viewer mounts
+    name: Viewer mounts after a project load
     runs-on: ubuntu-latest
     env:
       SKIP_BROWSER_PROVISIONING: '1'
