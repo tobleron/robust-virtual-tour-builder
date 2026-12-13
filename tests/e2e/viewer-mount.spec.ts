@@ -24,9 +24,13 @@ test.describe('Viewer mounts after a project load', () => {
   test('first load shows a live panorama and keeps it', async ({ page }) => {
     test.setTimeout(180000);
 
-    await loadProjectZipAndWait(page, path.join(FIXTURES, 'tour_sim.vt.zip'), 90000);
+    // The first test in a cold job pays the dev-server warm-up, so the load
+    // gets a longer budget than the default.
+    await loadProjectZipAndWait(page, path.join(FIXTURES, 'tour_sim.vt.zip'), 150000);
 
-    const canvas = page.locator('#panorama-a canvas');
+    // The pool alternates between the two panorama layers, so the live canvas
+    // can be in either one; what matters is that the stage has one at all.
+    const canvas = page.locator('#viewer-stage canvas');
     await expect(canvas).toHaveCount(1, { timeout: 60000 });
 
     // The viewer must survive the moment the load finishes, which is when the
@@ -39,12 +43,12 @@ test.describe('Viewer mounts after a project load', () => {
     test.setTimeout(240000);
 
     await loadProjectZipAndWait(page, path.join(FIXTURES, 'tour_sim.vt.zip'), 90000);
-    await expect(page.locator('#panorama-a canvas')).toHaveCount(1, { timeout: 60000 });
+    await expect(page.locator('#viewer-stage canvas')).toHaveCount(1, { timeout: 60000 });
 
     await loadProjectZipAndWait(page, path.join(FIXTURES, 'tour_linked.vt.zip'), 90000);
-    await expect(page.locator('#panorama-a canvas')).toHaveCount(1, { timeout: 60000 });
+    await expect(page.locator('#viewer-stage canvas')).toHaveCount(1, { timeout: 60000 });
 
     await page.waitForTimeout(3000);
-    await expect(page.locator('#panorama-a canvas')).toHaveCount(1);
+    await expect(page.locator('#viewer-stage canvas')).toHaveCount(1);
   });
 });
