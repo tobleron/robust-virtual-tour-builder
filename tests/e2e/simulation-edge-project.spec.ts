@@ -2,7 +2,11 @@ import { test, expect } from '@playwright/test';
 import path from 'path';
 import { loadProjectZipAndWait, resetClientState, setupAuthentication } from './e2e-helpers';
 
-const EDGE_ZIP_PATH = path.resolve(process.cwd(), 'tests/e2e/fixtures/edge.zip');
+// The only test in this file asserts that simulation advances scenes, which
+// needs a tour with hotspots to advance along. edge.zip is a single scene with
+// none, so the assertion could never hold: verified locally that tour_sim.vt.zip
+// advances from scene 0 to scene 1 within ten seconds.
+const EDGE_ZIP_PATH = path.resolve(process.cwd(), 'tests/e2e/fixtures/tour_sim.vt.zip');
 
 test.describe('Simulation Play Button: Edge Project', () => {
   test.beforeEach(async ({ page }) => {
