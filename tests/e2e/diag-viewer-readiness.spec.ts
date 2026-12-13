@@ -15,6 +15,11 @@ test('report viewer capabilities', async ({ page }) => {
   const pageErrors: string[] = [];
   const apiCalls: string[] = [];
   page.on('pageerror', error => pageErrors.push(String(error).slice(0, 300)));
+  const consoleLines: string[] = [];
+  page.on('console', message => {
+    const text = message.text();
+    if (/pannellum|viewer|scene|load|error/i.test(text)) consoleLines.push(message.type() + ': ' + text.slice(0, 200));
+  });
   page.on('response', response => {
     const url = response.url();
     if (url.includes('/api/') || url.includes('.zip')) {
@@ -46,6 +51,30 @@ test('report viewer capabilities', async ({ page }) => {
   });
   console.log('DIAG_WEBGL ' + JSON.stringify(gl));
 
+  await page.addInitScript(() => {
+    (window as any).__PANN_VEIWER_CALLS__ = [];
+    let attempts = 0;
+    const wrap = () => {
+      const pannellum = (window as any).pannellum;
+      if (pannellum && typeof pannellum.viewer === 'function' && !pannellum.__wrapped) {
+        const original = pannellum.viewer;
+        pannellum.viewer = function (...args: any[]) {
+          (window as any).__PANN_VEIWER_CALLS__.push({ at: Date.now(), container: String(args[0]), keys: args[1] ? Object.keys(args[1]) : [] });
+          return original.apply(this, args);
+        };
+        pannellum.__wrapped = true;
+        return true;
+      }
+      return false;
+    };
+    if (!wrap()) {
+      const timer = setInterval(() => {
+        attempts += 1;
+        if (wrap() || attempts > 200) clearInterval(timer);
+      }, 50);
+    }
+  });
+
   await page.goto('/builder');
   await loadProjectZipAndWait(page, path.resolve(process.cwd(), 'tests/e2e/fixtures/tour_sim.vt.zip'), 90000);
 
@@ -69,6 +98,13 @@ test('report viewer capabilities', async ({ page }) => {
   }
 
   console.log('DIAG_PAGEERRORS ' + JSON.stringify(pageErrors.slice(0, 8)));
+  const pannellumState = await page.evaluate(() => ({
+    globalPresent: typeof (window as any).pannellum !== 'undefined',
+    viewerCalls: ((window as any).__PANN_VEIWER_CALLS__ ?? []).slice(0, 6),
+    viewerOnWindow: typeof (window as any).pannellumViewer !== 'undefined',
+  }));
+  console.log('DIAG_PANNELLUM ' + JSON.stringify(pannellumState));
+  console.log('DIAG_CONSOLE ' + JSON.stringify(consoleLines.slice(0, 20)));
   console.log('DIAG_APICALLS ' + JSON.stringify(apiCalls.slice(0, 40)));
 
   const environment = await page.evaluate(async () => {
