@@ -1,0 +1,57 @@
+name: Viewer check
+
+# Temporary: the six-shard suite stops at its failure cap before it reaches the
+# new viewer spec, so this job runs that one spec on its own until the suite is
+# green enough for the shards to get there.
+on:
+  workflow_dispatch:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'src/systems/ViewerSystem.res'
+      - 'src/components/ViewerManager/**'
+      - 'src/components/Sidebar/**'
+      - 'tests/e2e/viewer-mount.spec.ts'
+      - '.github/workflows/viewer-check.yml'
+
+jobs:
+  viewer:
+    name: Viewer mounts
+    runs-on: ubuntu-latest
+    env:
+      SKIP_BROWSER_PROVISIONING: '1'
+      RSBUILD_AUTO_RELOAD: '0'
+      CI: 'true'
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Setup Rust
+        uses: actions-rust-lang/setup-rust-toolchain@v1
+        with:
+          toolchain: stable
+          cache: true
+
+      - name: Build the backend
+        run: cargo build --manifest-path backend/Cargo.toml
+
+      - name: Install System Dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Run the viewer spec
+        run: npx playwright test --project=chromium tests/e2e/viewer-mount.spec.ts --retries=0
