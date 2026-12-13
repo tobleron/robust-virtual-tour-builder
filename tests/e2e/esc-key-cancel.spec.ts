@@ -45,7 +45,7 @@ test.describe('ESC Key Universal Cancel', () => {
   test('ESC cancels linking mode', async ({ page }) => {
     const addLinkBtn = page.getByRole('button', { name: /Add Link/i });
     await addLinkBtn.click();
-    await expect(page.getByText(/Link Mode/i)).toBeVisible({ timeout: 5000 });
+    await expect(page.getByText(/Linking mode/i)).toBeVisible({ timeout: 5000 });
 
     await page.keyboard.press('Escape');
     await expect(page.getByText(/Link Cancelled/i)).toBeVisible({ timeout: 5000 });
