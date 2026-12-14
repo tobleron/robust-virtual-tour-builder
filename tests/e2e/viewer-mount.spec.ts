@@ -31,6 +31,18 @@ test.describe('Viewer mounts after a project load', () => {
     // If the app ever fails to render, this is what says why: an uncaught throw
     // during render, or a boot that never finishes.
     page.on('pageerror', error => console.log('[viewer-mount pageerror] ' + String(error).slice(0, 400)));
+    page.on('response', response => {
+      const url = response.url();
+      if (url.includes('/api/') && !url.includes('/api/health')) {
+        console.log('[viewer-mount response] ' + response.status() + ' ' + url.replace(/^https?:\/\/[^/]+/, '').slice(0, 120));
+      }
+    });
+    page.on('requestfailed', request => {
+      const url = request.url();
+      if (url.includes('/api/')) {
+        console.log('[viewer-mount requestfailed] ' + url.replace(/^https?:\/\/[^/]+/, '').slice(0, 120) + ' ' + String(request.failure()?.errorText));
+      }
+    });
     page.on('console', message => {
       const text = message.text();
       if (message.type() === 'error' || /crashed|error|INIT|Mounted|boot/i.test(text)) {
