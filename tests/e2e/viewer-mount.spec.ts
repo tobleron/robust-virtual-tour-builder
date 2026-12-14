@@ -15,16 +15,13 @@ import { loadProjectZipAndWait } from './e2e-helpers';
 const FIXTURES = path.resolve(process.cwd(), 'tests/e2e/fixtures');
 
 test.describe('Viewer mounts after a project load', () => {
-  // On a cold job the dev server compiles on the first request, which can take
-  // longer than a single test's budget. Pay that cost once here rather than in
-  // the first test that needs a page.
-  test.beforeAll(async ({ browser }) => {
-    // The hook has its own budget, separate from the tests.
-    test.setTimeout(300000);
-    const warmup = await browser.newPage();
-    await warmup.goto('/builder');
-    await warmup.waitForSelector('#sidebar-project-upload', { state: 'attached', timeout: 240000 }).catch(() => {});
-    await warmup.close();
+  // rsbuild compiles on demand, so the first page request in a job is served
+  // while the dev server is still building and the app can arrive without its
+  // chunks. Warm the server over HTTP, with no browser page involved.
+  test.beforeAll(async ({ request }) => {
+    await request.get('/builder').catch(() => null);
+    await request.get('/static/js/src_Main_bs_js.js').catch(() => null);
+    await request.get('/builder').catch(() => null);
   });
 
   test.beforeEach(async ({ page }) => {
