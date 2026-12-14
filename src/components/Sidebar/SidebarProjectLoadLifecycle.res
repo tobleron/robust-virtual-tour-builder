@@ -130,7 +130,26 @@ let completeReadyWarning = (
     OperationLifecycle.complete(opId, ~result="Loaded with warning", ())
   }
   updateProgress(~dispatch, 100.0, "Loaded", false, "")
-  dispatch(Actions.DispatchAppFsmEvent(ProjectLoadComplete))
+  /* If the viewer never became ready, the project has loaded but the panorama
+     cannot be shown. Continuing silently leaves a blank tour and a console
+     warning, which a user cannot act on; say so and offer the reload. */
+  let activeSceneId =
+    SidebarProjectLoadReadiness.getActiveSceneId(AppContext.getBridgeState())
+  let panoramaIsVisible = switch activeSceneId {
+  | Some(sceneId) => ViewerSystem.getActiveViewerReadyForScene(sceneId)->Option.isSome
+  | None => true
+  }
+  if !panoramaIsVisible {
+    dispatch(
+      Actions.DispatchAppFsmEvent(
+        ProjectLoadError(
+          "The panorama could not be displayed. The project is loaded, but the viewer did not finish rendering it. Reload to try again.",
+        ),
+      ),
+    )
+  } else {
+    dispatch(Actions.DispatchAppFsmEvent(ProjectLoadComplete))
+  }
   NotificationManager.dispatch({
     id: "",
     importance: Warning,
