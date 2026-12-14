@@ -24,6 +24,9 @@ jobs:
     env:
       SKIP_BROWSER_PROVISIONING: '1'
       RSBUILD_AUTO_RELOAD: '0'
+      # Compile eagerly: the first page in a job was being served mid-compile and
+      # arriving without its chunks.
+      RSBUILD_LAZY_COMPILATION: '0'
       CI: 'true'
     steps:
       - name: Checkout Code
