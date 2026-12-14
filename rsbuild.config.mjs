@@ -77,6 +77,11 @@ export default defineConfig({
     removeConsole: true,
   },
   dev: {
+    // On-demand compilation serves the first page while its chunks are still
+    // being built, and a chunk request that aborts leaves the app with an empty
+    // root and no error. The suite's first page in a job hit exactly that.
+    // Compile eagerly when the environment asks for it.
+    lazyCompilation: process.env.RSBUILD_LAZY_COMPILATION === '0' ? false : undefined,
     hmr: devAutoReloadEnabled,
     liveReload: devAutoReloadEnabled,
     client: {
