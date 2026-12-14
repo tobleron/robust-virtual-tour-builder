@@ -15,7 +15,7 @@ let localAssetCount = (state: Types.state): int => {
   sceneAssets + logoAssets
 }
 
-let saveToServer = async (~state, ~dispatch, ~onPhase: option<string => unit>=?) => {
+let saveToServerInner = async (~state, ~dispatch, ~onPhase: option<string => unit>=?) => {
   let projectData = ProjectSystem.encodeProjectFromState(state)
   let snapshotResult = switch state.sessionId {
   | Some(id) => await Api.ProjectApi.syncSnapshot(~sessionId=id, ~projectData, ~origin=Manual)
@@ -70,6 +70,34 @@ let saveToServer = async (~state, ~dispatch, ~onPhase: option<string => unit>=?)
     })
     false
   }
+}
+
+/* The server save is a save like any other: it writes the project document to
+   the backend. It was the only save path that did not write a recovery-journal
+   entry, so an interrupted server save left nothing to recover, while the same
+   interruption on the offline path was recoverable. */
+let saveToServer = async (~state: Types.state, ~dispatch, ~onPhase: option<string => unit>=?) => {
+  let journalId = await OperationJournal.startOperation(
+    ~operation="SaveProject",
+    ~context=Logger.castToJson({
+      "sceneCount": Array.length(
+        SceneInventory.getActiveScenes(state.inventory, state.sceneOrder),
+      ),
+      "tourName": state.tourName,
+      "target": "server",
+      "stage": "started",
+    }),
+    ~retryable=true,
+  )
+
+  let success = await saveToServerInner(~state, ~dispatch, ~onPhase?)
+
+  if success {
+    let _ = await OperationJournal.completeOperation(journalId)
+  } else {
+    let _ = await OperationJournal.failOperation(journalId, "Server save failed")
+  }
+  success
 }
 
 let handleSave = async (~mode, ~getState, ~signal, ~onCancel, ~dispatch) => {
