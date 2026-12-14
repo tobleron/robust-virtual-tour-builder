@@ -40,6 +40,19 @@ let swapActive = () =>
       | #Free => #Free
       },
     })
+/* Make the viewport holding this container the active one. The active pointer
+   can lag behind the pool when a viewer is loaded into the spare layer and the
+   swap never ran, and this is how it is repaired. */
+let setActiveContainer = cId =>
+  pool :=
+    pool.contents->Belt.Array.map(v =>
+      if v.containerId == cId {
+        {...v, status: #Active}
+      } else {
+        {...v, status: #Background}
+      }
+    )
+
 let registerInstance = (cId, inst) =>
   pool :=
     pool.contents->Belt.Array.map(v =>

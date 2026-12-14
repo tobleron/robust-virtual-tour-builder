@@ -82,6 +82,23 @@ let completeSwapTransition = (~getState, ~loadedScene: scene, ~dispatch) => {
   }
 }
 
+/* Put the active class on the layer that actually holds the viewer, and take it
+   off the other one. Used when the active pointer is repaired rather than
+   swapped. */
+let activateLayer = (~containerId: string) => {
+  ["panorama-a", "panorama-b"]->Belt.Array.forEach(id => {
+    switch Dom.getElementById(id)->Nullable.toOption {
+    | Some(el) =>
+      if id == containerId {
+        Dom.add(el, "active")
+      } else {
+        Dom.remove(el, "active")
+      }
+    | None => ()
+    }
+  })
+}
+
 let updateDomTransitions = (~transition: transition, ~isSimulationActive: bool, av, iv) => {
   let isCut = transition.type_ == Cut && !isSimulationActive
   let transitionValue = if isSimulationActive {

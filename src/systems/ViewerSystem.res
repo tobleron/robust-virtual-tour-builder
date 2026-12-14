@@ -75,6 +75,8 @@ module Pool = {
 
   let swapActive = () => ViewerPool.swapActive()
   let registerInstance = (cId, inst) => ViewerPool.registerInstance(cId, inst)
+  let setActiveContainer = cId => ViewerPool.setActiveContainer(cId)
+  let viewports = () => ViewerPool.pool.contents
   let clearInstance = cId => ViewerPool.clearInstance(cId)
   let setCleanupTimeout = (id, t) => ViewerPool.setCleanupTimeout(id, t)
   let clearCleanupTimeout = id => ViewerPool.clearCleanupTimeout(id)
@@ -166,6 +168,28 @@ let isViewerReadyForScene = (viewer: Viewer.t, expectedSceneId: string): bool =>
     let metaSceneId = Adapter.getSceneId(Adapter.asCustom(viewer))
     runtimeSceneId == expectedSceneId || metaSceneId == Some(expectedSceneId)
   }
+}
+
+/* Readiness is a property of the viewer, not of the pointer that happens to be
+   marked active. A viewer loaded into the spare layer is ready for the scene
+   while the active pointer still points at the old one, and the swap machinery
+   used to wait forever in exactly that case. */
+let getViewerReadyForSceneAnywhere = (
+  expectedSceneId: string,
+): option<(string, Viewer.t)> => {
+  Pool.viewports()
+  ->Belt.Array.keepMap(vp =>
+    switch vp.instance {
+    | Some(instance) =>
+      if isViewerReadyForScene(instance, expectedSceneId) {
+        Some((vp.containerId, instance))
+      } else {
+        None
+      }
+    | None => None
+    }
+  )
+  ->Belt.Array.get(0)
 }
 
 let getActiveViewerReadyForScene = (expectedSceneId: string): option<Viewer.t> => {
