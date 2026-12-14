@@ -39,7 +39,29 @@ let rec finalizeSwap = (
   }
 
   if shouldFinalize {
-    switch ViewerSystem.getActiveViewerReadyForScene(loadedScene.id) {
+    /* Prefer the active viewer, but accept any pooled viewer that is ready for
+       the scene: when a load lands in the spare layer the active pointer can be
+       one swap behind, and waiting for it to catch up on its own is what ran
+       the retries out. */
+    let readyViewer = switch ViewerSystem.getActiveViewerReadyForScene(loadedScene.id) {
+    | Some(v) => Some(v)
+    | None =>
+      switch ViewerSystem.getViewerReadyForSceneAnywhere(loadedScene.id) {
+      | Some((containerId, v)) =>
+        Logger.info(
+          ~module_="SceneTransition",
+          ~message="PROMOTE_READY_VIEWER",
+          ~data=Some({"sceneId": loadedScene.id, "container": containerId}),
+          (),
+        )
+        ViewerSystem.Pool.setActiveContainer(containerId)
+        SceneTransitionSupport.activateLayer(~containerId)
+        Some(v)
+      | None => None
+      }
+    }
+
+    switch readyViewer {
     | Some(v) =>
       let currentState: state = getState()
       syncSceneCoupledState(~viewer=v, ~state=currentState, ~dispatch)

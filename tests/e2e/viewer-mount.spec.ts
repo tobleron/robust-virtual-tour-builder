@@ -15,7 +15,28 @@ import { loadProjectZipAndWait } from './e2e-helpers';
 const FIXTURES = path.resolve(process.cwd(), 'tests/e2e/fixtures');
 
 test.describe('Viewer mounts after a project load', () => {
+  // On a cold job the dev server compiles on the first request, which can take
+  // longer than a single test's budget. Pay that cost once here rather than in
+  // the first test that needs a page.
+  test.beforeAll(async ({ browser }) => {
+    // The hook has its own budget, separate from the tests.
+    test.setTimeout(300000);
+    const warmup = await browser.newPage();
+    await warmup.goto('/builder');
+    await warmup.waitForSelector('#sidebar-project-upload', { state: 'attached', timeout: 240000 }).catch(() => {});
+    await warmup.close();
+  });
+
   test.beforeEach(async ({ page }) => {
+    // If the app ever fails to render, this is what says why: an uncaught throw
+    // during render, or a boot that never finishes.
+    page.on('pageerror', error => console.log('[viewer-mount pageerror] ' + String(error).slice(0, 400)));
+    page.on('console', message => {
+      const text = message.text();
+      if (message.type() === 'error' || /crashed|error|INIT|Mounted|boot/i.test(text)) {
+        console.log('[viewer-mount console] ' + message.type() + ': ' + text.slice(0, 300));
+      }
+    });
     await setupAuthentication(page, 'dev-token');
     await setupAIObservability(page);
     await page.goto('/builder');
@@ -24,9 +45,13 @@ test.describe('Viewer mounts after a project load', () => {
   test('first load shows a live panorama and keeps it', async ({ page }) => {
     test.setTimeout(180000);
 
-    await loadProjectZipAndWait(page, path.join(FIXTURES, 'tour_sim.vt.zip'), 90000);
+    // The first test in a cold job pays the dev-server warm-up, so the load
+    // gets a longer budget than the default.
+    await loadProjectZipAndWait(page, path.join(FIXTURES, 'tour_sim.vt.zip'), 150000);
 
-    const canvas = page.locator('#panorama-a canvas');
+    // The pool alternates between the two panorama layers, so the live canvas
+    // can be in either one; what matters is that the stage has one at all.
+    const canvas = page.locator('#viewer-stage canvas');
     await expect(canvas).toHaveCount(1, { timeout: 60000 });
 
     // The viewer must survive the moment the load finishes, which is when the
@@ -39,12 +64,12 @@ test.describe('Viewer mounts after a project load', () => {
     test.setTimeout(240000);
 
     await loadProjectZipAndWait(page, path.join(FIXTURES, 'tour_sim.vt.zip'), 90000);
-    await expect(page.locator('#panorama-a canvas')).toHaveCount(1, { timeout: 60000 });
+    await expect(page.locator('#viewer-stage canvas')).toHaveCount(1, { timeout: 60000 });
 
     await loadProjectZipAndWait(page, path.join(FIXTURES, 'tour_linked.vt.zip'), 90000);
-    await expect(page.locator('#panorama-a canvas')).toHaveCount(1, { timeout: 60000 });
+    await expect(page.locator('#viewer-stage canvas')).toHaveCount(1, { timeout: 60000 });
 
     await page.waitForTimeout(3000);
-    await expect(page.locator('#panorama-a canvas')).toHaveCount(1);
+    await expect(page.locator('#viewer-stage canvas')).toHaveCount(1);
   });
 });
