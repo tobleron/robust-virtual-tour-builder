@@ -52,6 +52,27 @@ test.describe('Viewer mounts after a project load', () => {
     await setupAuthentication(page, 'dev-token');
     await setupAIObservability(page);
     await page.goto('/builder');
+
+    // Which element React mounted into, and whether the shell it should have
+    // produced is anywhere in the document.
+    await page.waitForTimeout(1500).catch(() => {});
+    const mountProbe = await page.evaluate(() => {
+      const apps = Array.from(document.querySelectorAll('#app')).map(el => {
+        const box = el.getBoundingClientRect();
+        return { children: el.children.length, width: Math.round(box.width), height: Math.round(box.height) };
+      });
+      const shell = document.querySelector('#app-shell');
+      const sidebar = document.querySelector('#sidebar');
+      return {
+        appElements: apps,
+        appShellPresent: !!shell,
+        appShellChildren: shell ? shell.children.length : null,
+        sidebarPresent: !!sidebar,
+        sidebarVisible: sidebar ? (sidebar as HTMLElement).offsetParent !== null : null,
+        bodyChildren: document.body.children.length,
+      };
+    });
+    console.log('[viewer-mount mount] ' + JSON.stringify(mountProbe));
   });
 
   test('first load shows a live panorama and keeps it', async ({ page }) => {
