@@ -14,7 +14,7 @@ video-export = ["dep:headless_chrome"]
 
 [dependencies]
 actix-cors = "0.7.1"
-actix-multipart = "0.7.2"
+actix-multipart = "0.8.11"
 actix-web = "4.21"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
