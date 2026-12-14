@@ -53,6 +53,25 @@ test.describe('Viewer mounts after a project load', () => {
     // Which element React mounted into, and whether the shell it should have
     // produced is anywhere in the document.
     await page.waitForTimeout(1500).catch(() => {});
+    const webglProbe = await page.evaluate(() => {
+      const probe = (kind: 'webgl2' | 'webgl') => {
+        try {
+          const context = document.createElement('canvas').getContext(kind) as WebGLRenderingContext | null;
+          if (!context) return { kind, available: false };
+          const info = context.getExtension('WEBGL_debug_renderer_info');
+          return {
+            kind,
+            available: true,
+            renderer: info ? String(context.getParameter(info.UNMASKED_RENDERER_WEBGL)) : null,
+          };
+        } catch (error) {
+          return { kind, available: false, error: String(error) };
+        }
+      };
+      return [probe('webgl2'), probe('webgl')];
+    });
+    console.log('[viewer-mount webgl] ' + JSON.stringify(webglProbe));
+
     const mountProbe = await page.evaluate(() => {
       const apps = Array.from(document.querySelectorAll('#app')).map(el => {
         const box = el.getBoundingClientRect();
