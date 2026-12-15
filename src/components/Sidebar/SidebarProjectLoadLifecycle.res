@@ -115,6 +115,29 @@ let completeReady = (~dispatch: Actions.action => unit, ~opId: OperationLifecycl
   Logger.endOperation(~module_="Sidebar", ~operation="PROJECT_LOAD", ~data={"success": true}, ())
 }
 
+/* The viewer is not the project. Once the document is applied the user can
+   work, so the load completes there; if the renderer then fails to settle we
+   say so in a warning instead of holding the interface shut. */
+let warnViewerSlow = (~waitMsg: string) => {
+  Logger.warn(
+    ~module_="SidebarLogic",
+    ~message="PROJECT_READY_WARN_AFTER_UNLOCK",
+    ~data=Some({"warning": waitMsg}),
+    (),
+  )
+  NotificationManager.dispatch({
+    id: "",
+    importance: Warning,
+    context: Operation("sidebar_load_project"),
+    message: "Project loaded. The viewer is still settling.",
+    details: Some(waitMsg),
+    action: None,
+    duration: NotificationTypes.defaultTimeoutMs(Warning),
+    dismissible: true,
+    createdAt: Date.now(),
+  })
+}
+
 let completeReadyWarning = (
   ~dispatch: Actions.action => unit,
   ~opId: OperationLifecycle.operationId,
