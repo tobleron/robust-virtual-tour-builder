@@ -31,11 +31,24 @@ let finalizeLoadedProject = async (
     finalizeStageStarted := true
     if !loadSettled.contents {
       loadSettled := true
-      switch await SidebarProjectLoadReadiness.waitForProjectReady(~getState, ~opId) {
-      | Ok(_) => SidebarProjectLoadLifecycle.completeReady(~dispatch, ~opId)
-      | Error(waitMsg) =>
-        SidebarProjectLoadLifecycle.completeReadyWarning(~dispatch, ~opId, ~waitMsg)
-      }
+      /* Unlock on the document, not on the renderer. Two sequential waits for
+         the viewer used to hold the whole interface shut for up to two
+         minutes, and when the viewer never settled the user sat behind a
+         spinner and then got a warning anyway. */
+      SidebarProjectLoadLifecycle.completeReady(~dispatch, ~opId)
+
+      let _ = await SidebarProjectLoadReadiness.waitForProjectReady(
+        ~getState,
+        ~opId,
+        ~maxWaitMs=15000,
+      )->Promise.then(ready => {
+        switch ready {
+        | Ok(_) => Promise.resolve()
+        | Error(waitMsg) =>
+          SidebarProjectLoadLifecycle.warnViewerSlow(~waitMsg)
+          Promise.resolve()
+        }
+      })
     }
   }
 }
