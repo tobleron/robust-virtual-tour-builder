@@ -36,10 +36,21 @@ let make = () => {
           })
         }
 
+        /* A save now journals too, so this prompt has to describe a save as
+           well as an upload. It used to call everything an upload, which told
+           the user their images were unfinished when in fact their project
+           had not been written. */
+        let isUpload = entry => entry.OperationJournal.operation == "UploadImages"
+        let onlyUploads = interrupted->Belt.Array.every(isUpload)
+
         let resumeButtons = if Array.length(resumable) > 0 {
           [
             {
-              label: "Resume Upload",
+              label: if onlyUploads {
+                "Resume Upload"
+              } else {
+                "Resume"
+              },
               class_: "btn-primary",
               onClick: () => retryAll(resumable),
               autoClose: Some(false),
@@ -53,14 +64,20 @@ let make = () => {
         let description = if dismissedCount > 0 {
           "We found unfinished tasks from your last session. " ++
           Belt.Int.toString(dismissedCount) ++ " item(s) cannot be resumed and will be discarded."
-        } else {
+        } else if onlyUploads {
           "We found an interrupted upload from your last session."
+        } else {
+          "We found work from your last session that did not finish."
         }
 
         let _ = Window.setTimeout(() => {
           EventBus.dispatch(
             ShowModal({
-              title: "Incomplete Uploads Detected",
+              title: if onlyUploads {
+                "Incomplete Uploads Detected"
+              } else {
+                "Unfinished Work Detected"
+              },
               description: Some(description),
               content: Some(<RecoveryPrompt entries={interrupted} />),
               buttons: Belt.Array.concat(

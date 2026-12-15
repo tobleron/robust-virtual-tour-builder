@@ -86,9 +86,11 @@ let make = (~entries: array<OperationJournal.journalEntry>) => {
             </span>
           }
         } else {
-          <span className="font-medium text-slate-800">
-            {React.string(entry.operation ++ " interrupted")}
-          </span>
+          let label = switch entry.operation {
+          | "SaveProject" => "Your save was interrupted"
+          | other => other ++ " interrupted"
+          }
+          <span className="font-medium text-slate-800"> {React.string(label)} </span>
         }
 
         <div
@@ -98,10 +100,12 @@ let make = (~entries: array<OperationJournal.journalEntry>) => {
           {content}
           <div className="flex justify-between items-center mt-1">
             <span className="text-xs text-slate-500">
-              {if resumable {
+              {if !resumable {
+                React.string("This operation cannot be resumed.")
+              } else if isUpload {
                 React.string("Your upload didn't complete. Would you like to try again?")
               } else {
-                React.string("This operation cannot be resumed.")
+                React.string("This did not finish. Would you like to try again?")
               }}
             </span>
           </div>
