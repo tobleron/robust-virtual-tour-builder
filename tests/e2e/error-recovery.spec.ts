@@ -77,26 +77,33 @@ test.describe('Error Recovery Scenarios', () => {
         const saveBtn = page.getByRole('button', { name: 'Save to Server', exact: true });
         await expect(saveBtn).toBeVisible();
 
-        // Mock save to be slow so we can refresh during it
-        await page.route('**/api/project/save', async route => {
+        // Mock save to be slow so we can refresh during it. The server save
+        // writes the project through the snapshot sync endpoint, not
+        // /api/project/save, so mocking that one delayed nothing.
+        await page.route('**/api/project/snapshot/sync', async route => {
             await new Promise(r => setTimeout(r, 10000));
             await route.continue();
         });
 
         // The save dialog has to be answered, or no save is ever in flight.
         const dialogSave = page.getByRole('button', { name: /Save to Server \(Default\)/i }).first();
+        const saveInFlight = page.waitForRequest('**/api/project/snapshot/sync', { timeout: 15000 });
         await saveBtn.click();
         await dialogSave.click({ timeout: 10000 }).catch(() => undefined);
 
-        // 3. Refresh mid-save
+        // 3. Refresh mid-save, once the request is genuinely in flight. Reloading
+        // before the save started proved nothing: there was no journal entry to find.
+        await saveInFlight;
         await page.reload();
 
-        // 4. Verify recovery modal
+        // 4. Verify recovery modal. A save is journalled now, so the prompt has to
+        // name the save rather than calling it an upload.
         await expect(page.getByRole('dialog')).toBeVisible({ timeout: 15000 });
-        await expect(page.locator('text=/Interrupted Operations/i')).toBeVisible();
+        await expect(page.getByText('Unfinished Work Detected')).toBeVisible();
+        await expect(page.getByText('Your save was interrupted')).toBeVisible();
 
         // 5. Dismiss
-        await page.locator('button:has-text("Dismiss All")').click();
-        await expect(page.locator('text=/Interrupted Operations/i')).not.toBeVisible();
+        await page.getByRole('button', { name: 'Discard' }).click();
+        await expect(page.getByText('Unfinished Work Detected')).not.toBeVisible();
     });
 });
