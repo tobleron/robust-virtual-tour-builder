@@ -85,18 +85,23 @@ test.describe('Error Recovery Scenarios', () => {
 
         // The save dialog has to be answered, or no save is ever in flight.
         const dialogSave = page.getByRole('button', { name: /Save to Server \(Default\)/i }).first();
+        const saveInFlight = page.waitForRequest('**/api/project/save', { timeout: 15000 });
         await saveBtn.click();
         await dialogSave.click({ timeout: 10000 }).catch(() => undefined);
 
-        // 3. Refresh mid-save
+        // 3. Refresh mid-save, once the request is genuinely in flight. Reloading
+        // before the save started proved nothing: there was no journal entry to find.
+        await saveInFlight;
         await page.reload();
 
-        // 4. Verify recovery modal
+        // 4. Verify recovery modal. A save is journalled now, so the prompt has to
+        // name the save rather than calling it an upload.
         await expect(page.getByRole('dialog')).toBeVisible({ timeout: 15000 });
-        await expect(page.locator('text=/Interrupted Operations/i')).toBeVisible();
+        await expect(page.getByText('Unfinished Work Detected')).toBeVisible();
+        await expect(page.getByText('Your save was interrupted')).toBeVisible();
 
         // 5. Dismiss
-        await page.locator('button:has-text("Dismiss All")').click();
-        await expect(page.locator('text=/Interrupted Operations/i')).not.toBeVisible();
+        await page.getByRole('button', { name: 'Discard' }).click();
+        await expect(page.getByText('Unfinished Work Detected')).not.toBeVisible();
     });
 });
