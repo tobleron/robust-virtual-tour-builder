@@ -161,7 +161,11 @@ let processUploads = (
                   ->Promise.catch(
                     err => {
                       let (msg, _) = Logger.getErrorDetails(err)
-                      if cancelled.contents || msg == "CANCELLED" {
+                      /* Only a real cancel counts as one. A timeout or a failed
+                         request is a failure and has to be reported as one;
+                         calling it "cancelled" told the user they had stopped
+                         something they never touched. */
+                      if cancelled.contents {
                         OperationJournal.removeOperation(journalId)->Promise.then(
                           () => Promise.resolve(emptyResult),
                         )

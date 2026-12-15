@@ -44,6 +44,11 @@ pub enum AppError {
     #[allow(dead_code)]
     ValidationError(String),
     Unauthorized(String),
+    /// The server is momentarily out of capacity for this kind of work.
+    /// Deliberately not an InternalError: nothing is broken, the caller is
+    /// being asked to come back, and the client has to be able to say that
+    /// instead of inventing a failure or, worse, a cancellation.
+    ServiceBusy(String),
 }
 
 impl fmt::Display for AppError {
@@ -58,6 +63,7 @@ impl fmt::Display for AppError {
             AppError::NotImplemented(e) => write!(f, "Not Implemented: {}", e),
             AppError::ValidationError(e) => write!(f, "Validation Error: {}", e),
             AppError::Unauthorized(e) => write!(f, "Unauthorized: {}", e),
+            AppError::ServiceBusy(e) => write!(f, "Server Busy: {}", e),
         }
     }
 }
@@ -113,6 +119,11 @@ impl ResponseError for AppError {
             AppError::Unauthorized(e) => (
                 actix_web::http::StatusCode::UNAUTHORIZED,
                 "Unauthorized",
+                Some(e.clone()),
+            ),
+            AppError::ServiceBusy(e) => (
+                actix_web::http::StatusCode::SERVICE_UNAVAILABLE,
+                "Server Busy",
                 Some(e.clone()),
             ),
         };

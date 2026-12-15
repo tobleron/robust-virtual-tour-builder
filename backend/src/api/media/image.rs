@@ -4,7 +4,7 @@ use actix_multipart::Multipart;
 use actix_web::{HttpResponse, web};
 use once_cell::sync::Lazy;
 use std::sync::Arc;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 use tokio::sync::{OwnedSemaphorePermit, Semaphore};
 
 use crate::api::media::{image_logic, image_multipart};
@@ -13,6 +13,12 @@ use crate::models::{AppError, MetadataResponse};
 
 const MEMORY_BUDGET_DEFAULT_BYTES: usize = 1_073_741_824; // 1 GiB
 const MEMORY_PERMIT_BYTES: usize = 8 * 1024 * 1024; // 8 MiB
+
+/// How long a media request waits for image memory before giving up.
+/// Waiting forever is what turned an overloaded server into an apparent hang:
+/// the browser sat on the request until its own timeout, and the user was told
+/// nothing at all about why their upload never finished.
+const MEMORY_ACQUIRE_TIMEOUT: Duration = Duration::from_secs(20);
 
 static IMAGE_MEMORY_BUDGET: Lazy<Arc<Semaphore>> = Lazy::new(|| {
     let budget_bytes = std::env::var("IMAGE_PIPELINE_MEMORY_BUDGET_BYTES")
@@ -44,11 +50,31 @@ async fn acquire_image_memory_permit(
         available_before,
         "IMAGE_MEMORY_ACQUIRE_WAIT"
     );
-    IMAGE_MEMORY_BUDGET
-        .clone()
-        .acquire_many_owned(requested_permits)
-        .await
-        .map_err(|e| AppError::InternalError(format!("Image memory budget acquire failed: {}", e)))
+    match tokio::time::timeout(
+        MEMORY_ACQUIRE_TIMEOUT,
+        IMAGE_MEMORY_BUDGET
+            .clone()
+            .acquire_many_owned(requested_permits),
+    )
+    .await
+    {
+        Ok(Ok(permit)) => Ok(permit),
+        Ok(Err(e)) => Err(AppError::InternalError(format!(
+            "Image memory budget acquire failed: {}",
+            e
+        ))),
+        Err(_elapsed) => {
+            tracing::warn!(
+                module = "ImageMemoryBudget",
+                operation,
+                requested_permits,
+                timeout_secs = MEMORY_ACQUIRE_TIMEOUT.as_secs(),
+                "IMAGE_MEMORY_ACQUIRE_TIMEOUT"
+            );
+            let message = "The server is busy processing images. Try again in a moment.";
+            Err(AppError::ServiceBusy(message.to_string()))
+        }
+    }
 }
 
 // --- HANDLERS ---
