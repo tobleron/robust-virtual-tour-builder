@@ -134,7 +134,7 @@ let performUpload = async (
       | Some(m) => m
       | None => "Unknown error"
       }
-      if msg == "CANCELLED" || wasCancelled.contents {
+      if wasCancelled.contents {
         updateProgress(~dispatch, 0.0, "Cancelled", false, "Cancelled")
         if !cancelToastSent.contents {
           cancelToastSent := true
@@ -151,19 +151,31 @@ let performUpload = async (
           })
         }
       } else {
+        /* A busy server is not a fault and not the user's doing, so it gets a
+           sentence a person can act on instead of a status code and a JSON body. */
+        let toastMessage = if String.includes(msg, "Server Busy") {
+          "The server is busy right now, so your images were not uploaded. Try again in a moment."
+        } else {
+          "Upload failed: " ++ msg
+        }
         dispatch(Actions.DispatchAppFsmEvent(CriticalErrorOccurred("Upload Failed: " ++ msg)))
         NotificationManager.dispatch({
           id: "",
           importance: Error,
           context: Operation("sidebar_upload"),
-          message: NotificationTypes.truncateForToast("Upload failed: " ++ msg),
+          message: NotificationTypes.truncateForToast(toastMessage),
           details: None,
           action: None,
           duration: NotificationTypes.defaultTimeoutMs(Error),
           dismissible: true,
           createdAt: Date.now(),
         })
-        updateProgress(~dispatch, 0.0, "Error: " ++ msg, false, "")
+        let progressMessage = if String.includes(msg, "Server Busy") {
+          "Server busy. Try again."
+        } else {
+          "Error: " ++ msg
+        }
+        updateProgress(~dispatch, 0.0, progressMessage, false, "")
       }
       Promise.resolve(Error(msg))
     }
