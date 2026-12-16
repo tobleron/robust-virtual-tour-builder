@@ -43,6 +43,7 @@ let makeScene = (~id: string, ~hotspots: array<hotspot>, ()): scene => {
   categorySet: true,
   labelSet: true,
   isAutoForward: false,
+  autoDwellMs: None,
   sequenceId: 0,
 }
 

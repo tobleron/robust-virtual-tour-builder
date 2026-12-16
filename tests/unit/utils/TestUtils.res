@@ -59,6 +59,7 @@ let createMockScene = (
     _metadataSource: "default",
     categorySet,
     labelSet: label != "",
+    autoDwellMs: None,
     sequenceId,
   }
 }

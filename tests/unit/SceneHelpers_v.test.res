@@ -52,6 +52,7 @@ describe("SceneHelpers", () => {
       colorGroup: None,
       _metadataSource: "user",
       categorySet: false,
+      autoDwellMs: None,
       labelSet: false,
       isAutoForward: false,
       sequenceId,

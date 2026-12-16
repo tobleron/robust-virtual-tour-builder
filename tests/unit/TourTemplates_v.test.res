@@ -48,6 +48,7 @@ let _ = describe("TourTemplates", () => {
     categorySet: true,
     labelSet: true,
     isAutoForward: false,
+    autoDwellMs: None,
     sequenceId: 0,
   }
 
@@ -67,6 +68,7 @@ let _ = describe("TourTemplates", () => {
     categorySet: true,
     labelSet: true,
     isAutoForward: false,
+    autoDwellMs: None,
     sequenceId: 0,
   }
 

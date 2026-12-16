@@ -39,11 +39,17 @@ let script = `
         1.0 / AUTO_TOUR_MIN_ANIMATION_MS,
       );
     }
-    function getAutoTourForwardDelayMs() {
-      if (!isAutoTourSpeedActive()) return AUTO_TOUR_FORWARD_DELAY_MS;
+    function getSceneAutoDwellMs(sceneId) {
+      const sd = sceneId ? scenesData[sceneId] : null;
+      const perScene = sd && Number(sd.autoDwellMs) > 0 ? Number(sd.autoDwellMs) : 0;
+      return perScene > 0 ? perScene : AUTO_TOUR_FORWARD_DELAY_MS;
+    }
+    function getAutoTourForwardDelayMs(sceneId) {
+      const baseDelay = getSceneAutoDwellMs(sceneId);
+      if (!isAutoTourSpeedActive()) return baseDelay;
       return Math.max(
         AUTO_TOUR_MIN_FORWARD_DELAY_MS,
-        Math.round(AUTO_TOUR_FORWARD_DELAY_MS / getActiveAutoTourSpeedMultiplier()),
+        Math.round(baseDelay / getActiveAutoTourSpeedMultiplier()),
       );
     }
     function shouldAnimateExportArrivalPlayback() {
@@ -216,7 +222,7 @@ let script = `
           snapToPlaybackTerminalView(terminalView);
           visitedAutoForwards.add(afKey);
           attemptAutoForwardNavigation(sceneId, playbackTarget, 16, terminalView);
-        }, getAutoTourForwardDelayMs());
+        }, getAutoTourForwardDelayMs(sceneId));
       } else {
         resetAutoForwardLoopGuard();
       }

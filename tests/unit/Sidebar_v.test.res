@@ -254,6 +254,7 @@ describe("Sidebar", () => {
       labelSet: false,
       _metadataSource: "user",
       isAutoForward: false,
+      autoDwellMs: None,
       sequenceId: 0,
     }
 
@@ -445,6 +446,7 @@ describe("Sidebar", () => {
       labelSet: false,
       _metadataSource: "user",
       isAutoForward: false,
+      autoDwellMs: None,
       sequenceId: 0,
     }
 
@@ -534,6 +536,7 @@ describe("Sidebar", () => {
       labelSet: false,
       _metadataSource: "user",
       isAutoForward: false,
+      autoDwellMs: None,
       sequenceId: 0,
     }
 

@@ -197,6 +197,7 @@ describe("Types", () => {
       categorySet: true,
       labelSet: true,
       isAutoForward: false,
+      autoDwellMs: None,
       sequenceId: 0,
     }
     t->expect(s.name)->Expect.toBe("Scene 1")

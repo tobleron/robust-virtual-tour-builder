@@ -20,6 +20,7 @@ describe("NavigationGraph", () => {
       categorySet: false,
       labelSet: false,
       isAutoForward: false,
+      autoDwellMs: None,
       sequenceId: 0,
     }
     sc

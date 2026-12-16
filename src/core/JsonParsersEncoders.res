@@ -69,6 +69,7 @@ let scene = (s: Types.scene) => {
     ("categorySet", Encode.bool(s.categorySet)),
     ("labelSet", Encode.bool(s.labelSet)),
     ("isAutoForward", Encode.bool(s.isAutoForward)),
+    ("autoDwellMs", Encode.option(Encode.int)(s.autoDwellMs)),
     ("sequenceId", Encode.int(s.sequenceId)),
   ])
 }
