@@ -123,3 +123,47 @@ pub fn extract_metadata_sync(
     let (img, _format) = image_tasks::decode_image(&data)?;
     media::perform_metadata_extraction(&img, &data, original_filename.as_deref())
 }
+
+#[cfg(test)]
+mod pipeline_tests {
+    use super::*;
+
+    /// A JPEG of the same shape as the fixture the browser suite uploads.
+    /// Generated here so the test does not depend on a file path.
+    fn fixture_jpeg(width: u32, height: u32) -> Vec<u8> {
+        let mut img = image::RgbImage::new(width, height);
+        for (x, y, pixel) in img.enumerate_pixels_mut() {
+            *pixel = image::Rgb([(x % 256) as u8, (y % 256) as u8, 128]);
+        }
+        let mut out = Vec::new();
+        image::codecs::jpeg::JpegEncoder::new_with_quality(&mut out, 85)
+            .encode(img.as_raw(), width, height, image::ExtendedColorType::Rgb8)
+            .expect("encode fixture jpeg");
+        out
+    }
+
+    /// Runs the exact pipeline the upload endpoint runs. If this fails, an
+    /// upload fails for a real user too, and the fault is in the pipeline
+    /// rather than in the browser harness.
+    #[test]
+    fn process_full_pipeline_returns_a_zip() {
+        let data = fixture_jpeg(515, 240);
+        match process_image_full_sync(data, Some("image.jpg".to_string()), false, None) {
+            Ok(bytes) => {
+                assert!(bytes.len() > 2, "pipeline returned an empty body");
+                assert_eq!(&bytes[..2], b"PK", "pipeline must return a zip archive");
+            }
+            Err(error) => panic!("image pipeline failed: {error}"),
+        }
+    }
+
+    /// A panorama-shaped image too, since the builder's real inputs are 2:1.
+    #[test]
+    fn process_full_pipeline_handles_an_equirectangular_image() {
+        let data = fixture_jpeg(1024, 512);
+        match process_image_full_sync(data, Some("panorama.jpg".to_string()), false, None) {
+            Ok(bytes) => assert_eq!(&bytes[..2], b"PK", "pipeline must return a zip archive"),
+            Err(error) => panic!("image pipeline failed: {error}"),
+        }
+    }
+}
