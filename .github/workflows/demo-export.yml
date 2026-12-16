@@ -1,0 +1,63 @@
+name: Demo export (throwaway)
+
+# Throwaway job: builds the patched backend, runs the real Publish flow against
+# the demo project fixture, and uploads the resulting standalone HTML. Delete
+# this workflow once the demo artifact is produced and verified.
+on:
+  push:
+    branches:
+      - fix/standalone-export-inline-viewer-libs
+  workflow_dispatch:
+
+jobs:
+  export:
+    name: Export the demo tour
+    runs-on: ubuntu-22.04
+    timeout-minutes: 40
+    env:
+      DISABLE_TELEMETRY: 'true'
+      CI: 'true'
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Setup Rust
+        uses: actions-rust-lang/setup-rust-toolchain@v1
+        with:
+          toolchain: stable
+          cache: true
+          rust-src-dir: backend
+
+      - name: Build the backend
+        run: cargo build --manifest-path backend/Cargo.toml
+
+      - name: Upload the built backend binary
+        uses: actions/upload-artifact@v7
+        with:
+          name: backend-binary
+          path: backend/target/debug/backend
+          if-no-files-found: error
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Run the demo export
+        run: npx playwright test --project=chromium tests/e2e/demo-export.spec.ts --retries=0
+
+      - name: Keep the exported demo
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: demo-export
+          path: demo-export/
+          if-no-files-found: warn

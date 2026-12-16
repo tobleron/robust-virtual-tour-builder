@@ -159,7 +159,11 @@ let renderWebMDeterministic = async (
   }
   let targetFrameDurationMs = 1000.0 /. fps
   let totalDurationMs = Manifest.calculateTotalManifestDuration(manifest)
-  let totalFrames = Belt.Float.toInt(totalDurationMs /. 1000.0 *. fps)
+  // The last shot carries no motion of its own, so without a hold the capture
+  // stops on the final frame of the closing crossfade and the video never shows
+  // the destination scene settled.
+  let totalFrames =
+    Belt.Float.toInt((totalDurationMs +. Belt.Int.toFloat(Constants.Teaser.finalHoldMs)) /. 1000.0 *. fps)
 
   if Recorder.startRecording(~deterministic=true, ()) {
     let state = getState()

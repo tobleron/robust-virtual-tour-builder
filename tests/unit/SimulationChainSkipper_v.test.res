@@ -21,6 +21,7 @@ describe("SimulationChainSkipper", () => {
       categorySet: false,
       labelSet: false,
       isAutoForward,
+      autoDwellMs: None,
       sequenceId: 0,
     }
   }

@@ -163,6 +163,7 @@ describe("Teaser Hardening Regression", () => {
         categorySet: false,
         labelSet: false,
         isAutoForward: false,
+        autoDwellMs: None,
         sequenceId: 0,
       }
     }

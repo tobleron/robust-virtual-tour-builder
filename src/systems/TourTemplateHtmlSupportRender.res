@@ -168,6 +168,7 @@ let generateTourHTML = (
           "category": s.category,
           "label": s.label,
           "isAutoForward": s.isAutoForward,
+          "autoDwellMs": s.autoDwellMs->Option.getOr(0),
           "autoForwardHotspotIndex": autoForwardHotspotIndex,
           "autoForwardTargetSceneId": autoForwardTargetSceneId,
           "hotSpots": rawHotspots,

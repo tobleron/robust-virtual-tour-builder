@@ -105,6 +105,7 @@ let createScene = (id, name) => {
     categorySet: true,
     labelSet: true,
     isAutoForward: false,
+    autoDwellMs: None,
     sequenceId: 0,
   }
 }

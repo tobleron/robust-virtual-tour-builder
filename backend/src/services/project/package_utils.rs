@@ -261,9 +261,53 @@ pub fn build_desktop_blob_html(
     html
 }
 
+const PANNELLUM_LICENSE_NOTICE: &str =
+    "Viewer library: Pannellum 2.5.7 (MIT License) - https://pannellum.org/ (bundled inline)";
+
+/// Replaces the external viewer library tags with inline copies so a packaged
+/// tour works as a single file (attachment, download, raw link) with no sibling
+/// `libs/` folder. Falls through unchanged when the template has no such tags.
+pub fn inline_viewer_libs(
+    html: &str,
+    lib_assets: &std::collections::HashMap<String, Vec<u8>>,
+) -> String {
+    let mut out = html.to_string();
+
+    if let Some(css) = lib_assets.get("pannellum.css") {
+        let block = format!("<style>\n{}\n</style>", String::from_utf8_lossy(css));
+        for tag in [
+            "<link rel=\"stylesheet\" href=\"../../libs/pannellum.css\"/>",
+            "<link rel=\"stylesheet\" href=\"./libs/pannellum.css\"/>",
+            "<link rel=\"stylesheet\" href=\"../../libs/pannellum.css\">",
+            "<link rel=\"stylesheet\" href=\"./libs/pannellum.css\">",
+        ] {
+            out = out.replace(tag, &block);
+        }
+    }
+
+    if let Some(js) = lib_assets.get("pannellum.js") {
+        let block = format!("<script>\n{}\n</script>", String::from_utf8_lossy(js));
+        for tag in [
+            "<script src=\"../../libs/pannellum.js\"></script>",
+            "<script src=\"./libs/pannellum.js\"></script>",
+        ] {
+            out = out.replace(tag, &block);
+        }
+    }
+
+    out
+}
+
+/// Third-party licence notice carried by every standalone export.
+pub fn license_notice_html() -> String {
+    format!("<!-- {} -->", PANNELLUM_LICENSE_NOTICE)
+}
+
 #[cfg(test)]
 mod tests {
     use super::build_desktop_blob_html;
+    use super::inline_viewer_libs;
+    use std::collections::HashMap;
 
     #[test]
     fn build_desktop_blob_html_rewrites_scene_asset_paths_in_css_and_runtime() {
@@ -286,5 +330,23 @@ mod tests {
         assert!(!result.contains("../../data:image"));
         assert!(!result.contains("../../assets/images/scene-a.webp"));
         assert!(!result.contains("assets/images/scene-a.webp"));
+    }
+
+    #[test]
+    fn inline_viewer_libs_removes_external_library_requests() {
+        let html = r#"<head><link rel="stylesheet" href="../../libs/pannellum.css"/><script src="../../libs/pannellum.js"></script></head>"#;
+        let mut libs = HashMap::new();
+        libs.insert("pannellum.css".to_string(), b"body{color:red}".to_vec());
+        libs.insert(
+            "pannellum.js".to_string(),
+            b"window.libpannellum=1".to_vec(),
+        );
+
+        let result = inline_viewer_libs(html, &libs);
+
+        assert!(!result.contains("libs/pannellum.css"));
+        assert!(!result.contains("libs/pannellum.js"));
+        assert!(result.contains("<style>\nbody{color:red}\n</style>"));
+        assert!(result.contains("<script>\nwindow.libpannellum=1\n</script>"));
     }
 }

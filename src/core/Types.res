@@ -175,6 +175,7 @@ type scene = {
   categorySet: bool,
   labelSet: bool,
   isAutoForward: bool,
+  autoDwellMs: option<int>,
   sequenceId: int,
 }
 

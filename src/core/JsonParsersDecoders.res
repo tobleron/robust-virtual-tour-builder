@@ -135,6 +135,7 @@ let importScene = object(field => {
     categorySet: false,
     labelSet: false,
     isAutoForward: false,
+    autoDwellMs: field.optional("autoDwellMs", option(int))->Option.flatMap(x => x),
     sequenceId: field.optional("sequenceId", int)->Option.getOr(0),
   }
 })

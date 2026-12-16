@@ -138,6 +138,7 @@ describe("VisualPipeline", () => {
       labelSet: false,
       _metadataSource: "user",
       isAutoForward: false,
+      autoDwellMs: None,
       sequenceId: 0,
     }
 
@@ -193,6 +194,7 @@ describe("VisualPipeline", () => {
       labelSet: false,
       _metadataSource: "user",
       isAutoForward: false,
+      autoDwellMs: None,
       sequenceId: 0,
     }
 
@@ -271,6 +273,7 @@ describe("VisualPipeline", () => {
       labelSet: false,
       _metadataSource: "user",
       isAutoForward: false,
+      autoDwellMs: None,
       sequenceId: 0,
     }
 
@@ -290,6 +293,7 @@ describe("VisualPipeline", () => {
       labelSet: false,
       _metadataSource: "user",
       isAutoForward: false,
+      autoDwellMs: None,
       sequenceId: 1,
     }
 
@@ -374,6 +378,7 @@ describe("VisualPipeline", () => {
         labelSet: false,
         _metadataSource: "user",
         isAutoForward: false,
+        autoDwellMs: None,
         sequenceId: 0,
       }
 
@@ -393,6 +398,7 @@ describe("VisualPipeline", () => {
         labelSet: false,
         _metadataSource: "user",
         isAutoForward: false,
+        autoDwellMs: None,
         sequenceId: 1,
       }
 
@@ -476,6 +482,7 @@ describe("VisualPipeline", () => {
       labelSet: false,
       _metadataSource: "user",
       isAutoForward: false,
+      autoDwellMs: None,
       sequenceId: 0,
     }
 
@@ -584,6 +591,7 @@ describe("VisualPipeline", () => {
       labelSet: false,
       _metadataSource: "user",
       isAutoForward: false,
+      autoDwellMs: None,
       sequenceId: 0,
     }
 
@@ -603,6 +611,7 @@ describe("VisualPipeline", () => {
       labelSet: false,
       _metadataSource: "user",
       isAutoForward: false,
+      autoDwellMs: None,
       sequenceId: 1,
     }
 
@@ -622,6 +631,7 @@ describe("VisualPipeline", () => {
       labelSet: false,
       _metadataSource: "user",
       isAutoForward: false,
+      autoDwellMs: None,
       sequenceId: 2,
     }
 

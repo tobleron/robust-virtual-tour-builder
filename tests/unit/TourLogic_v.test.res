@@ -76,6 +76,7 @@ describe("TourLogic", () => {
         categorySet: false,
         labelSet: false,
         isAutoForward: false,
+        autoDwellMs: None,
         sequenceId: 1,
       }
       let unnamedScene: Types.scene = {
@@ -83,6 +84,7 @@ describe("TourLogic", () => {
         id: "s2",
         name: "032_untagged.webp",
         label: "",
+        autoDwellMs: None,
         sequenceId: 0,
       }
 

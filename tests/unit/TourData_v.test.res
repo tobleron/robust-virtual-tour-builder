@@ -17,6 +17,7 @@ let makeScene = (~id: string, ~name: string, ~label: string): scene => {
   categorySet: true,
   labelSet: true,
   isAutoForward: false,
+  autoDwellMs: None,
   sequenceId: 0,
 }
 
@@ -84,6 +85,7 @@ describe("TourData", () => {
       "category": "Corridor",
       "label": "Corridor Hub Left",
       "isAutoForward": false,
+      "autoDwellMs": 0,
       "autoForwardHotspotIndex": -1,
       "autoForwardTargetSceneId": "",
       "hotSpots": [hotspot],

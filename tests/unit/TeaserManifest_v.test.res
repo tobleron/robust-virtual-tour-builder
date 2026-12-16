@@ -20,6 +20,7 @@ describe("TeaserManifest", () => {
         categorySet: true,
         labelSet: true,
         isAutoForward: false,
+        autoDwellMs: None,
         sequenceId: 0,
       },
     ]

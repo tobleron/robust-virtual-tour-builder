@@ -21,6 +21,7 @@ describe("Simulation.PathGenerator", () => {
       categorySet: false,
       labelSet: false,
       isAutoForward,
+      autoDwellMs: None,
       sequenceId: 0,
     }
   }

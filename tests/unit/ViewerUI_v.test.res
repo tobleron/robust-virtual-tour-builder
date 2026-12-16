@@ -40,6 +40,7 @@ let defaultScene: scene = {
   labelSet: false,
   _metadataSource: "user",
   isAutoForward: false,
+  autoDwellMs: None,
   sequenceId: 0,
 }
 

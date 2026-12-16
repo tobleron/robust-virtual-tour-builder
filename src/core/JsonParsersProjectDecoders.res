@@ -100,6 +100,7 @@ let decodeScene = (f: Decode.fieldDecoders) => {
     categorySet: f.optional("categorySet", bool)->Option.getOr(cat->Option.isSome),
     labelSet: f.optional("labelSet", bool)->Option.getOr(lbl->Option.isSome),
     isAutoForward: f->opt("isAutoForward", bool, false),
+    autoDwellMs: f.optional("autoDwellMs", option(int))->Option.flatMap(x => x),
     sequenceId: f.optional("sequenceId", int)->Option.getOr(0),
   }
 }

@@ -29,6 +29,7 @@ module WrappedUtilityBar = {
       labelSet: false,
       _metadataSource: "user",
       isAutoForward: false,
+      autoDwellMs: None,
       sequenceId: 0,
     }
     let mockState = TestUtils.createMockState(

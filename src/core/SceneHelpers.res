@@ -38,6 +38,7 @@ let parseScene = (dataJson: JSON.t): scene => {
       categorySet: false,
       labelSet: false,
       isAutoForward: false,
+      autoDwellMs: None,
       sequenceId: 0,
     }
   }

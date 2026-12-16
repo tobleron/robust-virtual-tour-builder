@@ -291,12 +291,26 @@ let script = `
         if (typeof lookingMode !== "undefined") lookingMode = manualLookingMode;
         if (typeof updateLookingModeUI === "function") updateLookingModeUI();
       };
+      // The last room gets its own configured dwell before the tour wraps up.
+      // Without this the completion fired the moment the final scene arrived,
+      // so the reset countdown started inside the final room's dwell.
+      const finalHoldMs =
+        typeof getAutoTourForwardDelayMs === "function"
+          ? getAutoTourForwardDelayMs(activeSceneId)
+          : 0;
       const finalizeCompletion = () => {
-        if (isAlreadyHome) {
-          finishAutoTourAtScene(activeSceneId);
-          return;
+        const runCompletion = () => {
+          if (isAlreadyHome) {
+            finishAutoTourAtScene(activeSceneId);
+            return;
+          }
+          beginAutoTourCompletionCountdown();
+        };
+        if (finalHoldMs > 0) {
+          setTimeout(runCompletion, finalHoldMs);
+        } else {
+          runCompletion();
         }
-        beginAutoTourCompletionCountdown();
       };
       if (
         activeSceneId &&

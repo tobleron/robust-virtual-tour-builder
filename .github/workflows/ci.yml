@@ -67,6 +67,10 @@ jobs:
         with:
           toolchain: stable
           cache: true
+          # The crate lives in backend/, not the repository root. Without this the
+          # cache step runs `cargo metadata` at the root, finds no Cargo.toml and
+          # fails the job before anything is compiled.
+          rust-src-dir: backend
 
       - name: Build the backend
         run: cargo build --manifest-path backend/Cargo.toml
@@ -118,6 +122,10 @@ jobs:
         with:
           toolchain: stable
           cache: true
+          # The crate lives in backend/, not the repository root. Without this the
+          # cache step runs `cargo metadata` at the root, finds no Cargo.toml and
+          # fails the job before anything is compiled.
+          rust-src-dir: backend
 
       - name: Install System Dependencies
         run: |

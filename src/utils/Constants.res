@@ -42,6 +42,9 @@ module Teaser = {
   let canvasWidth = 1920
   let canvasHeight = 1080
   let frameRate = 60
+  // Hold the final scene after the last transition so the video ends on a
+  // settled frame instead of the tail of the last crossfade.
+  let finalHoldMs = 1200
   module HeadlessMotion = {
     // Keep teaser deterministic with simulation math while skipping intro-pan capture.
     let skipAutoForward = false
