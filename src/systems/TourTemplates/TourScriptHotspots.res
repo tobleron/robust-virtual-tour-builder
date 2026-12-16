@@ -170,26 +170,60 @@ let script = `
       if (waypointRuntime.postArrivalAnimationId !== null) cancelAnimationFrame(waypointRuntime.postArrivalAnimationId);
       waypointRuntime.postArrivalAnimationId = requestAnimationFrame(tick);
     }
-    function getAutoTourApproachProfile(terminalView) {
-      const currentYaw = window.viewer.getYaw();
-      const currentPitch = window.viewer.getPitch();
-      const hasTarget = terminalView && Number.isFinite(terminalView.yaw) && Number.isFinite(terminalView.pitch);
-      const targetYaw = hasTarget ? terminalView.yaw : currentYaw;
-      const targetPitch = hasTarget ? terminalView.pitch : currentPitch;
-      const turnDegrees = Math.abs(normalizeYawDelta(currentYaw, targetYaw));
-      const startHfov = getCurrentHfov();
-      // Roughly a walking step toward the doorway: narrow the field of view by a
-      // third, never below a comfortable 35 degrees.
-      const endHfov = Math.max(35, Math.round(startHfov * 0.66));
+    // Gaze choreography for one scene: settle on arrival, glance at something
+    // worth looking at, then sweep round and down onto the doorway. The field of
+    // view never changes; only where the viewer is looking moves.
+    function buildAutoTourGazePlan(sceneId, targetView) {
+      const startYaw = window.viewer.getYaw();
+      const startPitch = window.viewer.getPitch();
+      const hasTarget = targetView && Number.isFinite(targetView.yaw) && Number.isFinite(targetView.pitch);
+      const doorYaw = hasTarget ? targetView.yaw : startYaw;
+      const doorPitch = hasTarget ? targetView.pitch : startPitch;
+      const turnDegrees = Math.abs(normalizeYawDelta(startYaw, doorYaw));
+      // Small per-scene variation so two rooms do not move in lockstep.
+      const seed = sceneId ? sceneId.charCodeAt(0) + sceneId.charCodeAt(sceneId.length - 1) : 7;
+      const glanceYaw = normalizeYaw(startYaw + (seed % 2 === 0 ? 26 : -26) + turnDegrees * 0.15);
+      const glancePitch = Math.max(-30, Math.min(14, startPitch + (seed % 3 === 0 ? 12 : 8)));
+      const settleMs = 220 + (seed % 3) * 90;
+      const glanceMs = 800 + (seed % 3) * 100;
+      const sweepMs = Math.round(Math.min(1900, Math.max(700, turnDegrees * 16 + 500)));
       return {
-        targetYaw,
-        targetPitch,
+        doorYaw,
+        doorPitch,
         turnDegrees,
-        turnMs: Math.round(Math.min(1800, Math.max(500, turnDegrees * 20))),
-        pushMs: 900,
-        startHfov,
-        endHfov,
+        settleMs,
+        glanceMs,
+        sweepMs,
+        glanceYaw,
+        glancePitch,
+        startYaw,
+        startPitch,
+        hfov: getCurrentHfov(),
       };
+    }
+    function runAutoTourGazePlan(sceneId, plan, onDone) {
+      const steps = [
+        { yaw: plan.glanceYaw, pitch: plan.glancePitch, ms: plan.glanceMs },
+        { yaw: plan.doorYaw, pitch: plan.doorPitch, ms: plan.sweepMs },
+      ];
+      const runStep = index => {
+        if (window.viewer.getScene() !== sceneId) return;
+        if (index >= steps.length) {
+          if (typeof onDone === "function") onDone();
+          return;
+        }
+        const step = steps[index];
+        animateAutoTourApproach(
+          sceneId,
+          step.yaw,
+          step.pitch,
+          plan.hfov,
+          plan.hfov,
+          step.ms,
+          () => runStep(index + 1),
+        );
+      };
+      runStep(0);
     }
     function focusSceneOnPreferredHotspot(sceneId, options) {
       if (!sceneId || window.viewer.getScene() !== sceneId) {
@@ -277,31 +311,11 @@ let script = `
           // the manifest playback target carries the hotspot the viewer should
           // be facing when the walk toward it starts.
           const approachTarget = getHotspotFocusView(playbackTarget.hotspot) || terminalView;
-          const approach = getAutoTourApproachProfile(approachTarget);
-          const push = () => {
+          const gaze = buildAutoTourGazePlan(sceneId, approachTarget);
+          runAutoTourGazePlan(sceneId, gaze, () => {
             if (window.viewer.getScene() !== sceneId) return;
-            animateAutoTourApproach(
-              sceneId,
-              approach.targetYaw,
-              approach.targetPitch,
-              approach.startHfov,
-              approach.endHfov,
-              approach.pushMs,
-              () => {
-                if (window.viewer.getScene() !== sceneId) return;
-                attemptAutoForwardNavigation(sceneId, playbackTarget, 16, terminalView);
-              },
-            );
-          };
-          animateAutoTourApproach(
-            sceneId,
-            approach.targetYaw,
-            approach.targetPitch,
-            approach.startHfov,
-            approach.startHfov,
-            approach.turnMs,
-            push,
-          );
+            attemptAutoForwardNavigation(sceneId, playbackTarget, 16, terminalView);
+          });
         }, getAutoTourForwardDelayMs(sceneId));
       } else {
         resetAutoForwardLoopGuard();
