@@ -337,7 +337,10 @@ mod tests {
         let html = r#"<head><link rel="stylesheet" href="../../libs/pannellum.css"/><script src="../../libs/pannellum.js"></script></head>"#;
         let mut libs = HashMap::new();
         libs.insert("pannellum.css".to_string(), b"body{color:red}".to_vec());
-        libs.insert("pannellum.js".to_string(), b"window.libpannellum=1".to_vec());
+        libs.insert(
+            "pannellum.js".to_string(),
+            b"window.libpannellum=1".to_vec(),
+        );
 
         let result = inline_viewer_libs(html, &libs);
 
