@@ -7,6 +7,7 @@ use zip::write::SimpleFileOptions;
 
 use super::TARGETS;
 use super::package_assets::{PreparedPackageAssets, SelectedProfiles};
+use super::package_utils::{inline_viewer_libs, license_notice_html};
 
 fn export_html_minifier_cfg() -> Cfg {
     Cfg {
@@ -42,9 +43,9 @@ fn finalize_blob_html(
     lib_assets: &std::collections::HashMap<String, Vec<u8>>,
 ) -> Vec<u8> {
     let blob_html = super::build_desktop_blob_html(template, assets, logo_asset);
-    let inlined = super::inline_viewer_libs(&blob_html, lib_assets);
+    let inlined = inline_viewer_libs(&blob_html, lib_assets);
     let minified = minify_export_html(&inlined);
-    let notice = super::license_notice_html();
+    let notice = license_notice_html();
     let text = String::from_utf8_lossy(&minified).to_string();
     text.replacen("<html", &format!("{}{}", notice, "<html"), 1)
         .into_bytes()
