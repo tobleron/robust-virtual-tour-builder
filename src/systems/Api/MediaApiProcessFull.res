@@ -93,6 +93,20 @@ let reserveProcessFullSlot = async (
   nextAllowedAtRef := slotAt +. spacingRef.contents
   let waitMs = slotAt -. now
   if waitMs > 1.0 {
+    /* A long wait here is invisible from the outside: the item has started and
+       the request has not been sent, so the upload looks hung. Say it out loud
+       when the wait is more than a moment. */
+    if waitMs > 1000.0 {
+      Logger.info(
+        ~module_="MediaApi",
+        ~message="PROCESS_FULL_SLOT_WAIT",
+        ~data=Some({
+          "waitMs": Float.toFixed(waitMs, ~digits=0),
+          "spacingMs": Float.toFixed(spacingRef.contents, ~digits=0),
+        }),
+        (),
+      )
+    }
     let _ = await sleepMs(Belt.Float.toInt(waitMs))
   } else {
     ()
