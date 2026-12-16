@@ -32,6 +32,24 @@ fn minify_export_html(html: &str) -> Vec<u8> {
     minify(html.as_bytes(), &export_html_minifier_cfg())
 }
 
+/// Builds one standalone (single-file) tour page: scene images and logo become
+/// data URIs, the viewer library is inlined, and the third-party licence notice
+/// is carried into the packaged file.
+fn finalize_blob_html(
+    template: &str,
+    assets: &[(String, Vec<u8>)],
+    logo_asset: Option<&(String, Vec<u8>)>,
+    lib_assets: &std::collections::HashMap<String, Vec<u8>>,
+) -> Vec<u8> {
+    let blob_html = super::build_desktop_blob_html(template, assets, logo_asset);
+    let inlined = super::inline_viewer_libs(&blob_html, lib_assets);
+    let minified = minify_export_html(&inlined);
+    let notice = super::license_notice_html();
+    let text = String::from_utf8_lossy(&minified).to_string();
+    text.replacen("<html", &format!("{}{}", notice, "<html"), 1)
+        .into_bytes()
+}
+
 pub(super) fn write_root_launcher(
     zip: &mut ZipWriter<std::fs::File>,
     options: SimpleFileOptions,
@@ -239,12 +257,12 @@ fn write_desktop_bundle(
             .get("html_desktop_2k_blob")
             .or_else(|| fields.get("html_2k"))
             .ok_or_else(|| "Missing desktop 2k html template".to_string())?;
-        let desktop_html = super::build_desktop_blob_html(
+        let minified_desktop_html = finalize_blob_html(
             desktop_template,
             assets_2k,
             package_assets.logo_asset.as_ref(),
+            &package_assets.lib_assets,
         );
-        let minified_desktop_html = minify_export_html(&desktop_html);
         super::write_zip_file(zip, options, "desktop/index.html", &minified_desktop_html)?;
     }
     if selected_profiles.include_desktop_blob_hd_landscape_touch {
@@ -256,12 +274,12 @@ fn write_desktop_bundle(
             .get("html_desktop_hd_landscape_touch_blob")
             .or_else(|| fields.get("html_hd"))
             .ok_or_else(|| "Missing landscape touch desktop hd html template".to_string())?;
-        let landscape_touch_html = super::build_desktop_blob_html(
+        let minified_landscape_touch_html = finalize_blob_html(
             landscape_touch_template,
             assets_hd,
             package_assets.logo_asset.as_ref(),
+            &package_assets.lib_assets,
         );
-        let minified_landscape_touch_html = minify_export_html(&landscape_touch_html);
         super::write_zip_file(
             zip,
             options,
@@ -279,12 +297,12 @@ fn write_desktop_bundle(
             .or_else(|| fields.get("html_desktop_2k_blob"))
             .or_else(|| fields.get("html_2k"))
             .ok_or_else(|| "Missing landscape touch desktop 2k html template".to_string())?;
-        let landscape_touch_html = super::build_desktop_blob_html(
+        let minified_landscape_touch_html = finalize_blob_html(
             landscape_touch_template,
             assets_2k,
             package_assets.logo_asset.as_ref(),
+            &package_assets.lib_assets,
         );
-        let minified_landscape_touch_html = minify_export_html(&landscape_touch_html);
         super::write_zip_file(
             zip,
             options,
@@ -301,12 +319,12 @@ fn write_desktop_bundle(
             .get("html_desktop_4k_landscape_touch_blob")
             .or_else(|| fields.get("html_4k"))
             .ok_or_else(|| "Missing landscape touch desktop 4k html template".to_string())?;
-        let landscape_touch_html = super::build_desktop_blob_html(
+        let minified_landscape_touch_html = finalize_blob_html(
             landscape_touch_template,
             assets_4k,
             package_assets.logo_asset.as_ref(),
+            &package_assets.lib_assets,
         );
-        let minified_landscape_touch_html = minify_export_html(&landscape_touch_html);
         super::write_zip_file(
             zip,
             options,
