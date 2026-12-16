@@ -170,7 +170,17 @@ let script = `
       const resolvedSceneId = resolveExistingSceneId(sceneId) ?? normalizeSceneId(sceneId);
       const homeSceneId = resolveExistingSceneId(firstSceneId);
       if (resolvedSceneId && homeSceneId && autoTourManifestCursor > 0 && resolvedSceneId === homeSceneId) {
-        return null;
+        // Reaching the home scene again only ends the tour when no manifest step
+        // still starts here. A route that visits a room, returns to the starting
+        // scene and then continues (corridor -> kitchen -> corridor -> living
+        // room) must keep playing instead of stopping at the return.
+        const pendingStep = autoTourSteps[autoTourManifestCursor];
+        const pendingSourceSceneId = pendingStep
+          ? (resolveExistingSceneId(pendingStep.sourceSceneId) ?? normalizeSceneId(pendingStep.sourceSceneId))
+          : null;
+        if (pendingSourceSceneId !== resolvedSceneId) {
+          return null;
+        }
       }
       const step = resolveAutoTourManifestStep(sceneId);
       if (!step || !step.hotspot) return null;
