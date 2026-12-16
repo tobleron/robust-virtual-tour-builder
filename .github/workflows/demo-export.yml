@@ -41,6 +41,13 @@ jobs:
       - name: Build the backend
         run: cargo build --manifest-path backend/Cargo.toml
 
+      - name: Upload the built backend binary
+        uses: actions/upload-artifact@v7
+        with:
+          name: backend-binary
+          path: backend/target/debug/backend
+          if-no-files-found: error
+
       - name: Install Playwright Chromium
         run: npx playwright install --with-deps chromium
 

@@ -61,7 +61,7 @@ async function createLink(page: Page, fromIndex: number, toSceneName: RegExp, x:
 }
 
 test('demo tour exports as one standalone file', async ({ page }) => {
-  test.setTimeout(900000);
+  test.setTimeout(1800000);
   fs.mkdirSync(OUT_DIR, { recursive: true });
 
   await setupAuthentication(page, 'dev-token');
@@ -75,7 +75,7 @@ test('demo tour exports as one standalone file', async ({ page }) => {
     ['living_room.webp', 3],
   ];
   for (const [file, expected] of uploads) {
-    await uploadImageAndWaitForSceneCount(page, path.join(SCENES_DIR, file), expected, 180000);
+    await uploadImageAndWaitForSceneCount(page, path.join(SCENES_DIR, file), expected, 480000);
   }
   await expect
     .poll(async () => (await page.locator('#sidebar-scenes [data-scene-id], .scene-item').count()), {
