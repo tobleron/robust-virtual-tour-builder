@@ -27,8 +27,14 @@ let getDomainCircuitBreaker = domain => CircuitBreakerRegistry.getBreaker(domain
 
 let getTimeoutMs = (~method: string, ~url: string): int => {
   // Long-running media/project endpoints need larger budgets than generic API calls.
+  /* Metadata extraction runs the same decode as the processing pipeline, so it
+     is as slow on a large panorama and belongs in this list. It used to fall
+     through to the generic 25s POST budget: under any concurrency the request
+     was aborted mid-flight, the upload retried, and the user watched the bar
+     sit at 10% until it gave up. */
   if (
     String.includes(url, "/api/media/process-full") ||
+    String.includes(url, "/api/media/extract-metadata") ||
     String.includes(url, "/api/media/resize-batch") ||
     String.includes(url, "/api/project/import")
   ) {
