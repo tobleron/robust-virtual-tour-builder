@@ -33,7 +33,7 @@ The builder is where you author scenes, hotspots, floors, labels, exports, and p
 In plain terms, you can use it to:
 - build interactive real estate virtual tours from 360 photos
 - organize scenes, floors, hotspots, labels, and navigation
-- export self-contained tour packages
+- export a tour package whose standalone build is one self-contained HTML file
 - generate teaser/video content from the same project
 
 ## Who This Is For
@@ -50,6 +50,17 @@ Typical workflow:
 - export a tour package for delivery
 - generate promotional **WebM** teaser/video content from the same material
 
+## Coming from Matterport?
+
+If you have been paying per space to host tours, here is the difference in plain terms:
+
+- **One HTML file you host yourself.** The tour is a file, not a subscription. Put it on any web host, or send it to the client and let them open it.
+- **No per-space fee.** You are not billed per tour, per room, or per view.
+- **Your own 360 photos.** Any camera that exports a stitched equirectangular JPG works, including an Insta360.
+- **Export and send.** Build the tour locally, export it, and hand it over. The file keeps working with no account and no connection.
+
+The [demo tour](docs/demo/lythwood-tour.html) is exactly what a client receives.
+
 ## Free For Individual Brokers
 
 Robust Virtual Tour Builder is completely free for **individual real estate brokers**, including commercial use for their own work.
@@ -62,14 +73,34 @@ If the project helps you, the most useful support is:
 - star the repository
 - donate if you want to help sustain maintenance
 
-## Try It
+## See It
 
-Demo tour preview:
+A tour is one HTML file. This is a real four-room tour built from four 360 photos, opened straight from disk with no server and no network:
 
-[![Demo tour screenshot](public/images/DemoTour.png)](http://www.robust-vtb.com/u/ak84/RbLpvEX/tour/demotourtripz)
+[![The Lythwood demo tour opened on the terrace](docs/images/tour-terrace.jpg)](docs/demo/lythwood-tour.html)
 
-Live demo:
-- [http://www.robust-vtb.com/u/ak84/RbLpvEX/tour/demotourtripz](http://www.robust-vtb.com/u/ak84/RbLpvEX/tour/demotourtripz)
+- [Open the demo tour](docs/demo/lythwood-tour.html) (in the repo, works offline)
+- [Open it on the web](https://tobleron.github.io/robust-virtual-tour-builder/demo/lythwood-tour.html)
+
+The glass panel on the left is the tour's own control surface: looking mode, manual, semi-auto and auto navigation, and the room shortcuts. Every hotspot sits on a door or a gateway, so the tour is walked the way a person walks the house. The terrace leads into the lounge, the lounge into the bedroom, the bedroom back to the lounge, and the terrace gateway out to the field.
+
+| Lounge | Bedroom | Back in the lounge |
+| --- | --- | --- |
+| ![Lounge with a hotspot on the door](docs/images/tour-lounge.jpg) | ![Bedroom with a hotspot on the door](docs/images/tour-bedroom.jpg) | ![Returned to the lounge](docs/images/tour-lounge-return.jpg) |
+
+### Building it
+
+The editor is where the tour is made. Scenes are listed by room name, the room name tag sits at the top of the view, and a hotspot is placed by clicking the doorway it leads to:
+
+![Editor with a hotspot tag on a doorway](docs/images/editor-hotspot.jpg)
+
+### Exporting it
+
+Publishing asks which package you want. With **Standalone HTML** on and **Web Package** off you get a ZIP containing `desktop/index.html`, one self-contained file with the panorama player and the images inlined, which you host or send on its own:
+
+![Publish dialog with the package options](docs/images/editor-publish.jpg)
+
+Exporting a four-scene tour takes about two and a half minutes on a laptop, and the progress dialog sits at 75% for most of that while the package is built. That is normal, not a hang.
 
 Tutorial video:
 - [YouTube walkthrough](https://www.youtube.com/watch?v=vs6D9xw4wZA)
@@ -84,7 +115,7 @@ The simplest path is:
 1. Install and start the local builder from the `main` branch.
 2. Complete the first-time owner setup in the browser.
 3. Upload panoramic scenes, organize floors/scenes, and add navigation hotspots.
-4. Export a self-contained tour package and host the files wherever you like.
+4. Export the tour package and host it wherever you like. The ZIP contains `desktop/index.html`, a single self-contained file you can host or send on its own.
 5. Optionally generate promotional teaser/video output from the same project.
 
 ## Insta360 Quick Start
@@ -96,7 +127,7 @@ Got an Insta360 camera (X3, X4, ONE X2, ONE RS 1-inch 360 and similar)? Here is 
 3. **Set up the builder** with the [Stable Setup](#stable-setup) steps below.
 4. **Upload** the JPG files as scenes. The builder accepts JPG, PNG and WebP.
 5. **Link scenes** with hotspots, group them by floor, and add labels.
-6. **Export** a self-contained tour package, and share it with your client.
+6. **Export** the tour package, and share it with your client. `desktop/index.html` inside it is the single file you can send.
 
 ### Tested hardware
 
