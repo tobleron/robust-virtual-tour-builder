@@ -183,6 +183,10 @@ let generateTourHTML = (
           "hotSpots": rawHotspots,
           "sequenceEdges": sequenceEdges,
           "isHubScene": Array.length(s.hotspots) >= 2,
+          "arrivalView": switch s.arrivalView {
+          | Some(v) => Nullable.make({yaw: v.yaw, pitch: v.pitch, hfov: v.hfov})
+          | None => Nullable.null
+          },
         }: TourData.sceneData
       ),
     )

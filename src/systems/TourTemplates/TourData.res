@@ -60,6 +60,7 @@ type sceneData = {
   "hotSpots": array<hotspotData>,
   "sequenceEdges": array<sequenceEdgeData>,
   "isHubScene": bool, // Hub scene = 2+ exit links (animates once, shows auto-forward as button)
+  "arrivalView": Nullable.t<viewFrame>, // Scene's own arrival view; wins over the arriving link's view
 }
 
 let encodeHotspot = (h: hotspotData) => {
@@ -149,6 +150,12 @@ let encodeSceneData = (s: sceneData) => {
       )(s["sequenceEdges"]),
     ),
     ("isHubScene", JsonCombinators.Json.Encode.bool(s["isHubScene"])),
+    (
+      "arrivalView",
+      JsonCombinators.Json.Encode.option(JsonParsers.Encoders.viewFrame)(
+        Nullable.toOption(s["arrivalView"]),
+      ),
+    ),
   ])
 }
 

@@ -144,7 +144,13 @@ let script = `
       }
       const preferredTarget = resolvePreferredNavigationTarget(sceneId, sceneData);
       const focusHotspot = preferredTarget?.hotspot ?? null;
-      const focusView = getHotspotFocusView(focusHotspot);
+      const sceneArrivalView = sceneData?.arrivalView;
+      const focusView =
+        sceneArrivalView &&
+        Number.isFinite(sceneArrivalView.yaw) &&
+        Number.isFinite(sceneArrivalView.pitch)
+          ? { yaw: sceneArrivalView.yaw, pitch: sceneArrivalView.pitch }
+          : getHotspotFocusView(focusHotspot);
       if (!focusView) {
         if (typeof options?.restoreLookingMode === "function") {
           options.restoreLookingMode();
@@ -158,6 +164,22 @@ let script = `
       if (options?.pauseLookingMode === true) {
         lookingMode = false;
         updateLookingModeUI();
+      }
+      if (
+        sceneArrivalView &&
+        Number.isFinite(sceneArrivalView.hfov) &&
+        typeof window.viewer.setHfov === "function"
+      ) {
+        if (typeof window.viewer.setHfovBounds === "function") {
+          const bounds = window.viewer.getHfovBounds ? window.viewer.getHfovBounds() : null;
+          const lower = Array.isArray(bounds) && Number.isFinite(bounds[0]) ? bounds[0] : 50;
+          const upper = Array.isArray(bounds) && Number.isFinite(bounds[1]) ? bounds[1] : 120;
+          window.viewer.setHfovBounds([
+            Math.min(lower, sceneArrivalView.hfov),
+            Math.max(upper, sceneArrivalView.hfov),
+          ]);
+        }
+        window.viewer.setHfov(sceneArrivalView.hfov);
       }
       const currentPitch = typeof window.viewer.getPitch === "function" ? window.viewer.getPitch() : 0;
       const currentYaw = typeof window.viewer.getYaw === "function" ? window.viewer.getYaw() : focusView.yaw;

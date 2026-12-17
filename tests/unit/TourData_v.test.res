@@ -99,6 +99,7 @@ describe("TourData", () => {
         },
       ],
       "isHubScene": false,
+      "arrivalView": Nullable.null,
     } :> TourData.sceneData)
     let manifest = {
       "steps": [
