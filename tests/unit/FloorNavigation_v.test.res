@@ -61,6 +61,7 @@ describe("FloorNavigation", () => {
     _metadataSource: "user",
     isAutoForward: false,
     sequenceId: 0,
+    arrivalView: None,
   }
 
   testAsync("should handle floor button clicks", async t => {

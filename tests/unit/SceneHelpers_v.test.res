@@ -55,6 +55,7 @@ describe("SceneHelpers", () => {
       labelSet: false,
       isAutoForward: false,
       sequenceId,
+      arrivalView: None,
     }
     sc
   }

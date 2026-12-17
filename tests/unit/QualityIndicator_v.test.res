@@ -26,6 +26,7 @@ describe("QualityIndicator", () => {
     _metadataSource: "user",
     isAutoForward: false,
     sequenceId: 0,
+    arrivalView: None,
   }
 
   testAsync("should render quality badges based on analysis", async t => {

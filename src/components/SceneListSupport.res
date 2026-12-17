@@ -190,3 +190,35 @@ let handleDrop = (~canMutateProject: bool, ~dispatch, ~setDraggedIndex, targetIn
     }
   })
 }
+
+// Stores the current camera as this scene's arrival view: the angle a visitor
+// should be looking at when any link brings them here.
+let handleSetArrivalView = (~canMutateProject: bool, ~dispatch, index) => {
+  if canMutateProject {
+    switch Nullable.toOption(ViewerSystem.getActiveViewer()) {
+    | Some(viewer) =>
+      let yaw = ViewerAdapter.getYaw(viewer)
+      let pitch = ViewerAdapter.getPitch(viewer)
+      let hfov = ViewerAdapter.getHfov(viewer)
+      dispatch(Actions.SetSceneArrivalView(index, yaw, pitch, hfov))
+      NotificationManager.dispatch({
+        id: "scene-arrival-set",
+        importance: Info,
+        context: Operation("scene_list"),
+        message: "Arrival view set",
+        details: Some("Every link that arrives in this scene now lands on this angle."),
+        action: None,
+        duration: 4000,
+        dismissible: true,
+        createdAt: Date.now(),
+      })
+    | None => ()
+    }
+  }
+}
+
+let handleClearArrivalView = (~canMutateProject: bool, ~dispatch, index) => {
+  if canMutateProject {
+    dispatch(Actions.ClearSceneArrivalView(index))
+  }
+}

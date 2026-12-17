@@ -29,6 +29,7 @@ describe("LabelMenu", () => {
       labelSet: false,
       isAutoForward: false,
       sequenceId: 0,
+      arrivalView: None,
     }
     let mockState = TestUtils.createMockState(~scenes=[mockScene], ~activeIndex=0, ())
     let mockDispatch = _ => ()
@@ -74,6 +75,7 @@ describe("LabelMenu", () => {
       labelSet: false,
       isAutoForward: false,
       sequenceId: 0,
+      arrivalView: None,
     }
     let mockState = TestUtils.createMockState(~scenes=[mockScene], ~activeIndex=0, ())
     let mockDispatch = _ => ()

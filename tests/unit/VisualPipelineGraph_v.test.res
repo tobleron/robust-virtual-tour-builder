@@ -52,6 +52,7 @@ let makeScene = (
     labelSet: false,
     isAutoForward: false,
     sequenceId: 0,
+    arrivalView: None,
   }
 }
 

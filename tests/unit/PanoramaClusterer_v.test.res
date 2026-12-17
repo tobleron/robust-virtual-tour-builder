@@ -145,6 +145,7 @@ describe("PanoramaClusterer", () => {
       labelSet: false,
       isAutoForward: false,
       sequenceId: 0,
+      arrivalView: None,
     }
 
     /* Mock backend response: High similarity with existing */

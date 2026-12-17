@@ -18,6 +18,7 @@ let makeScene = (~id: string, ~name: string, ~label: string): scene => {
   labelSet: true,
   isAutoForward: false,
   sequenceId: 0,
+  arrivalView: None,
 }
 
 let sampleViewFrame: viewFrame = {

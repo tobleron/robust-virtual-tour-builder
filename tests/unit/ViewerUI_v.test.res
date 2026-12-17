@@ -41,6 +41,7 @@ let defaultScene: scene = {
   _metadataSource: "user",
   isAutoForward: false,
   sequenceId: 0,
+  arrivalView: None,
 }
 
 module WrappedViewerUI = {

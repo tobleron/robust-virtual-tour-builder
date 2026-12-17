@@ -139,6 +139,7 @@ describe("VisualPipeline", () => {
       _metadataSource: "user",
       isAutoForward: false,
       sequenceId: 0,
+      arrivalView: None,
     }
 
     let mockState = TestUtils.createMockState(
@@ -194,6 +195,7 @@ describe("VisualPipeline", () => {
       _metadataSource: "user",
       isAutoForward: false,
       sequenceId: 0,
+      arrivalView: None,
     }
 
     let _ = OperationLifecycle.start(
@@ -272,6 +274,7 @@ describe("VisualPipeline", () => {
       _metadataSource: "user",
       isAutoForward: false,
       sequenceId: 0,
+      arrivalView: None,
     }
 
     let targetScene: Types.scene = {
@@ -291,6 +294,7 @@ describe("VisualPipeline", () => {
       _metadataSource: "user",
       isAutoForward: false,
       sequenceId: 1,
+      arrivalView: None,
     }
 
     let mockState = TestUtils.createMockState(
@@ -375,6 +379,7 @@ describe("VisualPipeline", () => {
         _metadataSource: "user",
         isAutoForward: false,
         sequenceId: 0,
+        arrivalView: None,
       }
 
       let otherScene: Types.scene = {
@@ -394,6 +399,7 @@ describe("VisualPipeline", () => {
         _metadataSource: "user",
         isAutoForward: false,
         sequenceId: 1,
+        arrivalView: None,
       }
 
       let mockState = TestUtils.createMockState(
@@ -477,6 +483,7 @@ describe("VisualPipeline", () => {
       _metadataSource: "user",
       isAutoForward: false,
       sequenceId: 0,
+      arrivalView: None,
     }
 
     let _ = OperationLifecycle.start(
@@ -585,6 +592,7 @@ describe("VisualPipeline", () => {
       _metadataSource: "user",
       isAutoForward: false,
       sequenceId: 0,
+      arrivalView: None,
     }
 
     let s2: Types.scene = {
@@ -604,6 +612,7 @@ describe("VisualPipeline", () => {
       _metadataSource: "user",
       isAutoForward: false,
       sequenceId: 1,
+      arrivalView: None,
     }
 
     let s3: Types.scene = {
@@ -623,6 +632,7 @@ describe("VisualPipeline", () => {
       _metadataSource: "user",
       isAutoForward: false,
       sequenceId: 2,
+      arrivalView: None,
     }
 
     let mockState = TestUtils.createMockState(

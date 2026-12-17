@@ -24,6 +24,8 @@ type rec action =
   | SyncSceneNames
   | ApplyLazyRename(int, string)
   | UpdateSceneMetadata(int, JSON.t)
+  | SetSceneArrivalView(int, float, float, float)
+  | ClearSceneArrivalView(int)
   | UpdateHotspotMetadata(int, int, JSON.t)
   | UpdateHotspotTargetView(int, int, float, float, float)
   | AddToTimeline(JSON.t)
@@ -76,6 +78,8 @@ let sceneActionToString = (action: action): option<string> =>
   | SyncSceneNames => Some("SyncSceneNames")
   | ApplyLazyRename(idx, name) => Some(`ApplyLazyRename(${Belt.Int.toString(idx)}, ${name})`)
   | UpdateSceneMetadata(idx, _) => Some(`UpdateSceneMetadata(${Belt.Int.toString(idx)})`)
+  | SetSceneArrivalView(idx, _, _, _) => Some(`SetSceneArrivalView(${Belt.Int.toString(idx)})`)
+  | ClearSceneArrivalView(idx) => Some(`ClearSceneArrivalView(${Belt.Int.toString(idx)})`)
   | _ => None
   }
 

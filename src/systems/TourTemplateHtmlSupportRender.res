@@ -38,6 +38,15 @@ let generateTourHTML = (
   } else {
     Belt.Map.String.empty
   }
+  // Authored arrival views, by scene id. A link that arrives in a scene with one
+  // lands on that angle instead of the view stored when the link was captured.
+  let arrivalViewBySceneId: Dict.t<Types.viewFrame> = Dict.make()
+  scenes->Belt.Array.forEach(sc =>
+    switch sc.arrivalView {
+    | Some(v) => Dict.set(arrivalViewBySceneId, sc.id, v)
+    | None => ()
+    }
+  )
   let maxDerivedSequence =
     derivedBadgeByLinkId
     ->Belt.Map.String.toArray
@@ -96,6 +105,7 @@ let generateTourHTML = (
           ~hasValidTarget,
           ~isReturnLink,
           ~sequenceNumber,
+          ~arrivalView=?Dict.get(arrivalViewBySceneId, resolvedTargetId),
         )
       })
       ->Belt.Array.keepMap(item => item)

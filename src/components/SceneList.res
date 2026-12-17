@@ -137,6 +137,16 @@ let make = React.memo(() => {
     (canMutateProject, dispatch, sceneSlice.scenes),
   )
 
+  let handleSetArrival = React.useMemo1(
+    () => index => SceneListSupport.handleSetArrivalView(~canMutateProject, ~dispatch, index),
+    [canMutateProject],
+  )
+
+  let handleClearArrival = React.useMemo1(
+    () => index => SceneListSupport.handleClearArrivalView(~canMutateProject, ~dispatch, index),
+    [canMutateProject],
+  )
+
   let handleClearLinks = React.useMemo1(
     () =>
       index => SceneListSupport.handleClearLinks(~canMutateProject, ~getState, ~dispatch, index),
@@ -216,6 +226,8 @@ let make = React.memo(() => {
               onItemRequestReorder={openReorderDialog}
               onItemDelete={handleDelete}
               onItemClearLinks={handleClearLinks}
+              onItemSetArrival={handleSetArrival}
+              onItemClearArrival={handleClearArrival}
               onItemRename={handleRename}
             />
           </div>

@@ -21,6 +21,8 @@ let make = React.memo((
   ~onItemRequestReorder: int => unit,
   ~onItemDelete: int => unit,
   ~onItemClearLinks: int => unit,
+  ~onItemSetArrival: int => unit,
+  ~onItemClearArrival: int => unit,
   ~onItemRename: (int, string) => unit,
 ) => {
   let (handleSceneClick, _, wasThrottled) = UseInteraction.useInteraction(
@@ -250,6 +252,26 @@ let make = React.memo((
           </Shadcn.DropdownMenu.Item>
 
           <Shadcn.DropdownMenu.Separator />
+
+          {isActive
+            ? <>
+                <Shadcn.DropdownMenu.Item
+                  onClick={_ => onItemSetArrival(index)}
+                  className="px-2 py-1.5 text-[10px] font-semibold uppercase tracking-wide cursor-pointer text-slate-600"
+                >
+                  <LucideIcons.Eye className="text-lg mr-2 text-primary" />
+                  <span> {React.string("Set Arrival View")} </span>
+                </Shadcn.DropdownMenu.Item>
+                <Shadcn.DropdownMenu.Item
+                  onClick={_ => onItemClearArrival(index)}
+                  className="px-2 py-1.5 text-[10px] font-semibold uppercase tracking-wide cursor-pointer text-slate-500"
+                >
+                  <LucideIcons.RotateCcw className="text-lg mr-2 text-slate-400" />
+                  <span> {React.string("Clear Arrival View")} </span>
+                </Shadcn.DropdownMenu.Item>
+                <Shadcn.DropdownMenu.Separator />
+              </>
+            : React.null}
 
           <Shadcn.DropdownMenu.Item
             onClick={handleDeleteClick}

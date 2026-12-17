@@ -101,6 +101,7 @@ let decodeScene = (f: Decode.fieldDecoders) => {
     labelSet: f.optional("labelSet", bool)->Option.getOr(lbl->Option.isSome),
     isAutoForward: f->opt("isAutoForward", bool, false),
     sequenceId: f.optional("sequenceId", int)->Option.getOr(0),
+    arrivalView: f.optional("arrivalView", option(viewFrame))->Option.flatMap(x => x),
   }
 }
 

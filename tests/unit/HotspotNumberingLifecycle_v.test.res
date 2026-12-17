@@ -43,6 +43,7 @@ let makeScene = (~id: string, ~hotspots: array<hotspot>): scene => {
   labelSet: true,
   isAutoForward: false,
   sequenceId: 0,
+  arrivalView: None,
 }
 
 // A -> B, A -> C, B -> C (all forward), scenes in order A, B, C.

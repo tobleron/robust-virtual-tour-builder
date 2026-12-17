@@ -22,6 +22,7 @@ describe("SimulationChainSkipper", () => {
       labelSet: false,
       isAutoForward,
       sequenceId: 0,
+      arrivalView: None,
     }
   }
 

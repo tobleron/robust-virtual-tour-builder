@@ -77,6 +77,7 @@ describe("TourLogic", () => {
         labelSet: false,
         isAutoForward: false,
         sequenceId: 1,
+        arrivalView: None,
       }
       let unnamedScene: Types.scene = {
         ...labeledScene,
@@ -84,6 +85,7 @@ describe("TourLogic", () => {
         name: "032_untagged.webp",
         label: "",
         sequenceId: 0,
+        arrivalView: None,
       }
 
       t->expect(formatDisplayLabel(labeledScene))->Expect.toBe("001_Living_Room_Main")

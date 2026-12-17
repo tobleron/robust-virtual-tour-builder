@@ -21,6 +21,7 @@ let makeMockScene = (~id) => {
     _metadataSource: "user",
     isAutoForward: false,
     sequenceId: 0,
+    arrivalView: None,
   }
 }
 

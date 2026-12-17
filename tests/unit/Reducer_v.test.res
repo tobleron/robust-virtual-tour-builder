@@ -24,6 +24,7 @@ describe("Reducer (Root Re-export)", () => {
       labelSet: false,
       isAutoForward: false,
       sequenceId: 0,
+      arrivalView: None,
     }
     sc
   }

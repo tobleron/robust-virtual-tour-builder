@@ -26,6 +26,7 @@ describe("PersistentLabel", () => {
     _metadataSource: "user",
     isAutoForward: false,
     sequenceId: 0,
+    arrivalView: None,
   }
 
   testAsync("should render sequence badge and label", async t => {

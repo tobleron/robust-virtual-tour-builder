@@ -116,6 +116,7 @@ testAsync(
       labelSet: false,
       isAutoForward: false,
       sequenceId: 0,
+      arrivalView: None,
     }
 
     let modelBase = TestUtils.createMockState(~scenes=[sceneA], ~activeIndex=0, ())

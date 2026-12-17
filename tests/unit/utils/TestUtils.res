@@ -60,6 +60,7 @@ let createMockScene = (
     categorySet,
     labelSet: label != "",
     sequenceId,
+    arrivalView: None,
   }
 }
 

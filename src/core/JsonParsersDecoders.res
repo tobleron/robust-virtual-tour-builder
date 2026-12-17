@@ -138,6 +138,7 @@ let importScene = object(field => {
     labelSet: false,
     isAutoForward: false,
     sequenceId: field.optional("sequenceId", int)->Option.getOr(0),
+    arrivalView: field.optional("arrivalView", option(viewFrame))->Option.flatMap(x => x),
   }
 })
 

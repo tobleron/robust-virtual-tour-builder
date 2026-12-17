@@ -51,6 +51,14 @@ module Scene = {
     SceneMutations.handleUpdateSceneMetadata(state, index, metaJson)
   }
 
+  let handleSetSceneArrivalView = (state: state, index: int, yaw, pitch, hfov): state => {
+    SceneMutations.handleSetSceneArrivalView(state, index, yaw, pitch, hfov)
+  }
+
+  let handleClearSceneArrivalView = (state: state, index: int): state => {
+    SceneMutations.handleClearSceneArrivalView(state, index)
+  }
+
   let handleSyncSceneNames = (state: state): state => {
     {...state, inventory: SceneMutations.syncInventoryNames(state.inventory, state.sceneOrder)}
   }
@@ -68,6 +76,9 @@ module Scene = {
       Some(handleSetActiveScene(state, index, yaw, pitch, transition))
     | UpdateSceneMetadata(index, metaJson) =>
       Some(handleUpdateSceneMetadata(state, index, metaJson))
+    | SetSceneArrivalView(index, yaw, pitch, hfov) =>
+      Some(handleSetSceneArrivalView(state, index, yaw, pitch, hfov))
+    | ClearSceneArrivalView(index) => Some(handleClearSceneArrivalView(state, index))
     | SyncSceneNames => Some(handleSyncSceneNames(state))
     | ApplyLazyRename(index, name) => Some(handleApplyLazyRename(state, index, name))
     | PatchSceneThumbnail(id, file) =>

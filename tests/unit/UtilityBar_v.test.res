@@ -30,6 +30,7 @@ module WrappedUtilityBar = {
       _metadataSource: "user",
       isAutoForward: false,
       sequenceId: 0,
+      arrivalView: None,
     }
     let mockState = TestUtils.createMockState(
       ~scenes=[scene1],
