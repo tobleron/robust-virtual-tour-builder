@@ -48,8 +48,8 @@ let script = `
       autoTourSpeedMultiplier: 1.0,
     };
     const portraitModeSelectorState = {
-      baseMode: EXPORT_DEFAULT_NAVIGATION_MODE,
-      hasResolvedIntro: false,
+      baseMode: EXPORT_NAVIGATION_MODE_MANUAL,
+      hasResolvedIntro: true,
       introVisible: false,
       isCollapsing: false,
       collapseTimeoutId: null,

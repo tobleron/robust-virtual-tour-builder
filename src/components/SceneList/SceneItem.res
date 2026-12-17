@@ -153,7 +153,7 @@ let make = React.memo((
                 setEditing(_ => true)
               }}
             >
-              {React.string(TourLogic.formatDisplayLabel(scene))}
+              {React.string(TourLogic.formatRoomLabel(scene))}
             </h4>
           }}
           {if Array.length(scene.hotspots) > 0 {
