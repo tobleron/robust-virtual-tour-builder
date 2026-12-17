@@ -21,6 +21,7 @@ let make = React.memo((
   ~onItemRequestReorder: int => unit,
   ~onItemDelete: int => unit,
   ~onItemClearLinks: int => unit,
+  ~onItemRename: (int, string) => unit,
 ) => {
   let (handleSceneClick, _, wasThrottled) = UseInteraction.useInteraction(
     ~id="scene_navigation",
@@ -51,6 +52,15 @@ let make = React.memo((
     ? "active border-slate-200 ring-0 bg-slate-50/50"
     : "border-slate-100 hover:border-slate-200 bg-white"
   let lockClasses = interactionLocked ? "opacity-80 pointer-events-none" : ""
+  let (isEditing, setEditing) = React.useState(_ => false)
+  let (draft, setDraft) = React.useState(_ => scene.label)
+  let commitRename = () => {
+    let trimmed = String.trim(draft)
+    if trimmed != scene.label {
+      onItemRename(index, trimmed)
+    }
+    setEditing(_ => false)
+  }
 
   <div
     key={scene.id}
@@ -112,15 +122,40 @@ let make = React.memo((
     <Tooltip content={displayInfo.tooltipName} delayDuration=Constants.tooltipDelayDuration>
       <div className="flex-1 min-w-0 py-1.5 px-2 flex flex-col justify-center cursor-pointer">
         <div className="flex items-center justify-between gap-2 overflow-hidden">
-          <h4
-            className={`text-[12px] font-medium truncate tracking-tight ${if isActive {
-                "text-primary"
-              } else {
-                "text-slate-700"
-              }}`}
-          >
-            {React.string(TourLogic.formatDisplayLabel(scene))}
-          </h4>
+          {if isEditing {
+            <input
+              className="text-[12px] font-medium w-full min-w-0 rounded border border-primary/40 px-1 py-0.5 text-slate-800 focus:outline-none"
+              value={draft}
+              autoFocus=true
+              placeholder="Room name"
+              onClick={e => JsxEvent.Mouse.stopPropagation(e)}
+              onChange={e => setDraft(_ => ReactEvent.Form.target(e)["value"])}
+              onBlur={_ => commitRename()}
+              onKeyDown={e => {
+                switch JsxEvent.Keyboard.key(e) {
+                | "Enter" => commitRename()
+                | "Escape" => setEditing(_ => false)
+                | _ => ()
+                }
+              }}
+            />
+          } else {
+            <h4
+              className={`text-[12px] font-medium truncate tracking-tight cursor-text ${if isActive {
+                  "text-primary"
+                } else {
+                  "text-slate-700"
+                }}`}
+              title="Double-click to rename this room"
+              onDoubleClick={e => {
+                JsxEvent.Mouse.stopPropagation(e)
+                setDraft(_ => scene.label)
+                setEditing(_ => true)
+              }}
+            >
+              {React.string(TourLogic.formatDisplayLabel(scene))}
+            </h4>
+          }}
           {if Array.length(scene.hotspots) > 0 {
             <div
               className="flex items-center gap-1 text-slate-400 group-hover:text-primary transition-colors shrink-0"

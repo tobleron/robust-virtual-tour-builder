@@ -117,6 +117,14 @@ let make = React.memo(() => {
     [canMutateProject],
   )
 
+  let handleRename = React.useMemo1(
+    () => (index, name) =>
+      if canMutateProject {
+        dispatch(Actions.ApplyLazyRename(index, name))
+      },
+    [canMutateProject],
+  )
+
   let openReorderDialog = React.useMemo3(
     () =>
       index =>
@@ -208,6 +216,7 @@ let make = React.memo(() => {
               onItemRequestReorder={openReorderDialog}
               onItemDelete={handleDelete}
               onItemClearLinks={handleClearLinks}
+              onItemRename={handleRename}
             />
           </div>
         })
