@@ -247,6 +247,43 @@ let make = (
                 {React.string("#")}
               </span>
             </div>
+            // ARRIVAL VIEW BUTTON (eye) - stores the current camera as the view
+            // a visitor gets when they arrive through this link
+            <div
+              className={`hs-hotspot-control hs-hotspot-control--secondary hs-hotspot-control--arrival absolute inset-0 rounded-md flex items-center justify-center z-10 cursor-pointer 
+                         transition-all duration-300 ease-out 
+                         opacity-0 translate-y-0
+                         group-hover:opacity-100 group-hover:translate-y-[324%] ${secondaryCollapseClass}`}
+              onMouseEnter={_ => keepDrawerOpen()}
+              onClick={e =>
+                PreviewArrowSupport.handleSetArrivalView(
+                  e,
+                  ~sceneIndex,
+                  ~hotspotIndex,
+                  ~dispatch,
+                )}
+              title="Set Arrival View"
+            >
+              <LucideIcons.Eye.make className="text-white" size=14 strokeWidth=3.0 />
+            </div>
+            // RESET ARRIVAL VIEW BUTTON
+            <div
+              className={`hs-hotspot-control hs-hotspot-control--secondary hs-hotspot-control--arrival-reset absolute inset-0 rounded-md flex items-center justify-center z-10 cursor-pointer 
+                         transition-all duration-300 ease-out 
+                         opacity-0 translate-y-0
+                         group-hover:opacity-100 group-hover:translate-y-[432%] ${secondaryCollapseClass}`}
+              onMouseEnter={_ => keepDrawerOpen()}
+              onClick={e =>
+                PreviewArrowSupport.handleResetArrivalView(
+                  e,
+                  ~sceneIndex,
+                  ~hotspotIndex,
+                  ~dispatch,
+                )}
+              title="Reset Arrival View"
+            >
+              <LucideIcons.RotateCcw.make className="text-white" size=14 strokeWidth=3.0 />
+            </div>
             // LEFT BUTTON (Delete)
             <div
               className={`hs-hotspot-control hs-hotspot-control--secondary hs-hotspot-control--delete absolute inset-0 rounded-md flex items-center justify-center z-10 cursor-pointer

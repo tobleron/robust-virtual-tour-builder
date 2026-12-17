@@ -11,6 +11,8 @@ type updateHotspotMetadata = {
   target: option<string>,
   targetSceneId: option<string>,
   sequenceOrder: option<int>,
+  viewFrame: option<Types.viewFrame>,
+  clearArrivalView: option<bool>,
 }
 
 // Aliases
@@ -154,6 +156,8 @@ let updateHotspotMetadata = object(field => {
     target: field.optional("target", option(string))->Option.flatMap(x => x),
     targetSceneId: field.optional("targetSceneId", option(string))->Option.flatMap(x => x),
     sequenceOrder: field.optional("sequenceOrder", option(int))->Option.flatMap(x => x),
+    viewFrame: field.optional("viewFrame", option(viewFrame))->Option.flatMap(x => x),
+    clearArrivalView: field.optional("clearArrivalView", option(bool))->Option.flatMap(x => x),
   }
 })
 

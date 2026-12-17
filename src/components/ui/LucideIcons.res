@@ -435,3 +435,23 @@ module Hourglass = {
     ~fill: string=?,
   ) => React.element = "Hourglass"
 }
+
+module Eye = {
+  @module("lucide-react") @react.component
+  external make: (
+    ~className: string=?,
+    ~size: int=?,
+    ~strokeWidth: float=?,
+    ~fill: string=?,
+  ) => React.element = "Eye"
+}
+
+module RotateCcw = {
+  @module("lucide-react") @react.component
+  external make: (
+    ~className: string=?,
+    ~size: int=?,
+    ~strokeWidth: float=?,
+    ~fill: string=?,
+  ) => React.element = "RotateCcw"
+}

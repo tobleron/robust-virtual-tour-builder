@@ -35,6 +35,8 @@ let emptyHotspotMetadata = (): JsonParsersDecoders.updateHotspotMetadata => {
   target: None,
   targetSceneId: None,
   sequenceOrder: None,
+  viewFrame: None,
+  clearArrivalView: None,
 }
 
 let decodeHotspotMetadata = (metadata: JSON.t): JsonParsersDecoders.updateHotspotMetadata => {
@@ -51,5 +53,9 @@ let applyHotspotMetadata = (hotspot: hotspot, meta: JsonParsersDecoders.updateHo
     target: withFallback(meta.target, hotspot.target),
     targetSceneId: withOptionalFallback(meta.targetSceneId, hotspot.targetSceneId),
     sequenceOrder: withOptionalFallback(meta.sequenceOrder, hotspot.sequenceOrder),
+    viewFrame: switch meta.clearArrivalView {
+    | Some(true) => None
+    | _ => withOptionalFallback(meta.viewFrame, hotspot.viewFrame)
+    },
   }
 }
