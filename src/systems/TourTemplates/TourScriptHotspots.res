@@ -408,7 +408,7 @@ let script = `
         ? Math.trunc(ownerHotspot.sequenceNumber)
         : null;
       const resolvedSequenceNumber = dynamicSequenceFromEdge ?? sequenceFromArgs ?? sequenceFromOwner;
-      const faceText = isReturnLink ? "R" : (targetSceneNumber !== null ? String(targetSceneNumber) : "");
+      const faceText = targetSceneNumber !== null ? String(targetSceneNumber) : "";
       const afKey = ownerScene + ":" + hotspotIndex;
       const isAutoForwardExpired = isAutoForwardConfig && visitedAutoForwards.has(afKey);
 

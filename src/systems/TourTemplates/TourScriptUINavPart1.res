@@ -29,17 +29,21 @@ let script = `
     function updateExportFloorNav(sceneId) {
       const nav = document.getElementById("viewer-floor-nav-export");
       if (!nav) return;
+      const sceneData = scenesData[sceneId];
+      const currentFloor = normalizeSceneFloor(sceneData);
+      const visibleFloorLevels = getExportFloorLevelsInUse();
+      // A single-floor tour has nothing to switch between, so the selector is
+      // hidden outright rather than shown with one disabled button.
       const shouldShowFloorNav =
+        visibleFloorLevels.length > 1 &&
         !(
           typeof isPortraitModeSelectorBlockingUi === "function" &&
           isPortraitModeSelectorBlockingUi()
         );
-      const sceneData = scenesData[sceneId];
-      const currentFloor = normalizeSceneFloor(sceneData);
-      const visibleFloorLevels = getExportFloorLevelsInUse();
-      nav.classList.toggle("state-interactive", shouldShowFloorNav && visibleFloorLevels.length > 0);
-      nav.setAttribute("aria-hidden", shouldShowFloorNav && visibleFloorLevels.length > 0 ? "false" : "true");
+      nav.classList.toggle("state-interactive", shouldShowFloorNav);
+      nav.setAttribute("aria-hidden", shouldShowFloorNav ? "false" : "true");
       while (nav.firstChild) nav.removeChild(nav.firstChild);
+      if (!shouldShowFloorNav) return;
       for (const level of visibleFloorLevels) {
         const btn = document.createElement("button");
         btn.type = "button";
