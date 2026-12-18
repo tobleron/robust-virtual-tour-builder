@@ -90,6 +90,19 @@ jobs:
         # what is broken quickly; retries come back once the suite is green.
         run: npx playwright test --project=chromium --shard=${{ matrix.shard }}/6 --retries=0 --max-failures=10
 
+      - name: Show the backend's own log
+        # The dev stack writes its tracing to logs/, not to stdout, so a failing
+        # upload shows up in the job log as a bare 500 with no reason. Print the
+        # error log so the reason is in the run.
+        if: always()
+        run: |
+          for f in logs/error.log logs/diagnostic.log; do
+            if [ -f "$f" ]; then
+              echo "== $f (last 300 lines)"
+              tail -n 300 "$f"
+            fi
+          done
+
       - name: Keep the Playwright report
         if: failure()
         uses: actions/upload-artifact@v7
