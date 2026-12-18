@@ -98,6 +98,20 @@ test.describe('Optimistic Update Rollback', () => {
       await startBtn.click();
     }
     await expect(page.locator('.scene-item').first()).toBeVisible({ timeout: 60000 });
+
+    // A modal left open by whatever ran before this spec (the recovery prompt
+    // for an interrupted operation is the usual one) blocks clicks on the
+    // sidebar. A user dismisses it, so the test does the same before it starts.
+    const overlay = page.locator('#modal-container .modal-overlay');
+    if (await overlay.isVisible({ timeout: 2000 }).catch(() => false)) {
+      const dismiss = page
+        .getByRole('button', { name: /Discard|Close|Cancel|Dismiss|Continue/i })
+        .first();
+      if (await dismiss.isVisible().catch(() => false)) {
+        await dismiss.click();
+      }
+      await overlay.waitFor({ state: 'hidden', timeout: 10000 }).catch(() => {});
+    }
   });
 
   test('scene deletion is undoable and restores the scene', async ({ page }) => {

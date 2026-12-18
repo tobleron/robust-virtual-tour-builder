@@ -12,10 +12,18 @@ pub fn extract_project_metadata_from_zip(
     path: &PathBuf,
 ) -> Result<(String, serde_json::Value), AppError> {
     let file = fs::File::open(path).map_err(AppError::IoError)?;
-    let mut archive = zip::ZipArchive::new(file).map_err(|e| AppError::ZipError(e.to_string()))?;
-    let mut json_file = archive
-        .by_name("project.json")
-        .map_err(|_| AppError::InternalError("project.json missing".into()))?;
+    /* A body that will not open as a zip is an incomplete upload, not a server
+       fault: say so in a way the client can show the user. */
+    let mut archive = zip::ZipArchive::new(file).map_err(|e| {
+        AppError::CorruptUpload(format!(
+            "the project package could not be read ({e}). Re-send the package."
+        ))
+    })?;
+    let mut json_file = archive.by_name("project.json").map_err(|_| {
+        AppError::CorruptUpload(
+            "the project package has no project.json. Re-send the package.".to_string(),
+        )
+    })?;
     let mut json_str = String::new();
     json_file
         .read_to_string(&mut json_str)
@@ -139,6 +147,30 @@ mod tests {
     use serde_json::json;
     use std::io::Write;
     use tempfile::tempdir;
+
+    #[test]
+    fn truncated_upload_reports_an_incomplete_upload() {
+        /* The CI failure this covers: a body that is not a readable zip came
+           back as 500 "Zip Compression Failed", the client retried, and the
+           user was told nothing useful. */
+        let tmp = tempdir().expect("failed to create temp directory");
+        let path = tmp.path().join("truncated.vt.zip");
+        let mut file = fs::File::create(&path).expect("failed to create file");
+        file.write_all(b"PK\x03\x04 not a real archive")
+            .expect("failed to write");
+        file.sync_all().expect("failed to sync");
+
+        let error = extract_project_metadata_from_zip(&path).expect_err("must not parse");
+        match error {
+            AppError::CorruptUpload(message) => {
+                assert!(
+                    message.contains("Re-send the package"),
+                    "message must tell the user to re-send: {message}"
+                );
+            }
+            other => panic!("expected CorruptUpload, got {other:?}"),
+        }
+    }
 
     #[test]
     fn test_extract_zip_path_traversal() {
