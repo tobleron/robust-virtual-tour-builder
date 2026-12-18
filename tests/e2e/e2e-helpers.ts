@@ -279,6 +279,7 @@ export async function uploadImageAndWaitForSceneCount(
 
   const maxAttempts = 1;
   let lastError: unknown = null;
+  let lastStatusText: string[] = [];
 
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     const attemptBudget = Math.max(15000, Math.floor(timeoutMs / maxAttempts));
@@ -295,20 +296,34 @@ export async function uploadImageAndWaitForSceneCount(
       break;
     } catch (err) {
       lastError = err;
-      const cancelBtn = page.getByRole('button', { name: /^Cancel$/ }).first();
-      if (await cancelBtn.isVisible().catch(() => false)) {
-        await cancelBtn.click().catch(() => undefined);
+      // Read what the app says before touching anything: that status is the
+      // evidence. Cancelling is only a reset between attempts, and with the
+      // single attempt this helper makes, cancelling here destroyed the
+      // evidence and then reported "Upload cancelled", a state the app had not
+      // reached on its own.
+      lastStatusText = await page
+        .locator('.processing-status, [role="status"]')
+        .allTextContents()
+        .catch(() => []);
+      if (attempt < maxAttempts) {
+        const cancelBtn = page.getByRole('button', { name: /^Cancel$/ }).first();
+        if (await cancelBtn.isVisible().catch(() => false)) {
+          await cancelBtn.click().catch(() => undefined);
+        }
+        await page.waitForTimeout(800);
+        await waitForSidebarInteractive(page, attemptBudget).catch(() => undefined);
       }
-      await page.waitForTimeout(800);
-      await waitForSidebarInteractive(page, attemptBudget).catch(() => undefined);
     }
   }
 
   if (lastError) {
-    const statusText = await page
-      .locator('.processing-status, [role="status"]')
-      .allTextContents()
-      .catch(() => []);
+    const statusText =
+      lastStatusText.length > 0
+        ? lastStatusText
+        : await page
+            .locator('.processing-status, [role="status"]')
+            .allTextContents()
+            .catch(() => []);
     throw new Error(
       `Scene count did not reach ${expectedSceneCount}. Status: ${statusText.join(' | ')}. ${String(lastError)}`,
     );
