@@ -159,6 +159,22 @@ test.describe('Optimistic Update Rollback (real project)', () => {
     const project = path.resolve(process.cwd(), 'tests/e2e/fixtures/tour_sim.vt.zip');
     await page.locator('input[type="file"][accept*=".zip"]').setInputFiles(project);
     await expect(page.locator('.scene-item').first()).toBeVisible({ timeout: 90000 });
+
+    // Opening a project can leave a modal over the builder, and a modal in
+    // #modal-container swallows every click on the viewer. In CI the one that
+    // shows up here is the Project Validation Summary (Continue), and the
+    // recovery prompt for an interrupted operation is the other. A user closes
+    // it before touching the toolbar, so the test does the same.
+    const dialog = page.locator('#modal-container .modal-overlay');
+    if (await dialog.isVisible({ timeout: 5000 }).catch(() => false)) {
+      const dismiss = dialog
+        .getByRole('button', { name: /Continue|Close|Dismiss|Discard|Start Building/i })
+        .first();
+      if (await dismiss.isVisible().catch(() => false)) {
+        await dismiss.click();
+      }
+      await dialog.waitFor({ state: 'hidden', timeout: 10000 }).catch(() => {});
+    }
   });
 
   test('hotspot creation rolls back when the save fails', async ({ page }) => {
