@@ -280,6 +280,19 @@ pub async fn import_project_complete(
         .ok_or(AppError::Unauthorized("Authentication required".into()))?;
     let payload = payload.into_inner();
 
+    /* What the client thinks it is importing. A package that arrives as an
+    image, for instance, is a client-side routing bug, and this is the line
+    that says so. */
+    tracing::info!(
+        module = "ProjectManager",
+        user_id = %user.id,
+        upload_id = %payload.upload_id,
+        filename = %payload.filename,
+        size_bytes = payload.size_bytes,
+        total_chunks = payload.total_chunks,
+        "IMPORT_COMPLETE_REQUESTED"
+    );
+
     let assembled_zip = upload_manager
         .complete_session(
             &user.id,
