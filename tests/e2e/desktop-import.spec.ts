@@ -18,20 +18,27 @@ test('comprehensive import and interaction with layan_complete_tour.zip', async 
   const fixturePath = path.resolve(process.cwd(), 'tests/e2e/fixtures/tour.vt.zip');
   const fileInput = page.locator('#sidebar-project-upload');
 
-  // 1. Upload and wait for the summary modal
+  // 1. Upload and wait for the imported project to load. A zip import opens the
+  // project directly; the "Start Building" summary modal belongs to the
+  // image-upload path, so it is dismissed when present and not required when
+  // absent.
   await fileInput.setInputFiles(fixturePath);
   const startBtn = page.getByRole('button', { name: /Start Building|Close/i }).first();
-  await expect(startBtn).toBeVisible({ timeout: 60000 });
-  await startBtn.click();
+  if (await startBtn.isVisible({ timeout: 5000 }).catch(() => false)) {
+    await startBtn.click();
+  }
 
   // 2. Verify Project Identity
   // Imported tours usually change the "Project Name" field
   const projectNameInput = page.locator('#project-name-input');
-  await expect(projectNameInput).not.toHaveValue('', { timeout: 15000 });
+  await expect(projectNameInput).not.toHaveValue('', { timeout: 60000 });
   const importedName = await projectNameInput.inputValue();
 
   // 3. Verify Sidebar and Scene Count
-  const sceneItems = page.locator('.scene-item, [role="button"]:has-text("#")');
+  // The scene list renders after the project document loads, so wait for the
+  // first row rather than counting straight away and reading zero.
+  const sceneItems = page.locator('.scene-item');
+  await expect(sceneItems.first()).toBeVisible({ timeout: 60000 });
   const initialCount = await sceneItems.count();
   expect(initialCount).toBeGreaterThan(0);
 
