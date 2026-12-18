@@ -199,7 +199,18 @@ pub async fn process_image_full(payload: Multipart) -> Result<HttpResponse, AppE
         )
     })
     .await
-    .map_err(|e| AppError::InternalError(e.to_string()))?;
+    .map_err(|e| {
+        /* A panic inside the blocking image pipeline surfaces here as a join
+        error, which used to become a bare 500 with nothing in the log. */
+        tracing::error!(
+            module = "Processor",
+            operation = "process_image_full",
+            error = %e,
+            upload_bytes = total_size,
+            "PROCESS_IMAGE_FULL_BLOCK_FAILED"
+        );
+        AppError::InternalError(e.to_string())
+    })?;
 
     match result_zip {
         Ok(zip_bytes) => {
