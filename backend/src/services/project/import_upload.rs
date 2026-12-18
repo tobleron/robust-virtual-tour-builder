@@ -316,8 +316,8 @@ mod tests {
     #[tokio::test]
     async fn a_failed_import_keeps_the_session_so_a_retry_can_complete() {
         /* The CI failure this covers: completing an upload whose bytes were not
-           a readable zip removed the session first, so the client's retry got
-           "Upload session not found or expired" with nothing left to retry. */
+        a readable zip removed the session first, so the client's retry got
+        "Upload session not found or expired" with nothing left to retry. */
         let manager = ChunkedProjectImportManager::new().expect("manager should initialize");
         let chunk_size = MIN_IMPORT_CHUNK_SIZE_BYTES;
         let total_size = chunk_size as u64;

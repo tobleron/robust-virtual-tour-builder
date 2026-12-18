@@ -305,10 +305,13 @@ mod tests {
     #[test]
     fn corrupt_upload_is_a_bad_request_not_a_server_fault() {
         /* A 500 tells the client the server broke and it retries a body that
-           can never parse. An unreadable upload is the caller's payload. */
+        can never parse. An unreadable upload is the caller's payload. */
         let err = AppError::CorruptUpload("the project package could not be read".to_string());
         let resp = err.error_response();
         assert_eq!(resp.status(), actix_web::http::StatusCode::BAD_REQUEST);
-        assert_eq!(err.to_string(), "Upload Incomplete: the project package could not be read");
+        assert_eq!(
+            err.to_string(),
+            "Upload Incomplete: the project package could not be read"
+        );
     }
 }
