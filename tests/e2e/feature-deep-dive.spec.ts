@@ -142,13 +142,16 @@ test.describe('Feature Deep Dive & Comprehensive Tests', () => {
         await page.locator('.scene-item').first().click();
         const addLinkBtn = page.getByRole('button', { name: /Add Link/i });
         await addLinkBtn.click();
-        await expect(page.getByText('Link Mode: Choose Destination')).toBeVisible();
+        // Entering link mode is announced by the "Linking mode ON" toast
+        // (src/components/UtilityBar.res); the old "Link Mode: Choose
+        // Destination" copy is not in the app any more.
+        await expect(page.getByText('Linking mode ON')).toBeVisible();
 
         // 2. Press ESC
         await page.keyboard.press('Escape');
 
         // 3. Verify Modal and Overlay are gone
-        await expect(page.getByText('Link Mode: Choose Destination')).toBeHidden();
+        await expect(page.getByText('Linking mode ON')).toBeHidden();
         await expect(page.locator('.interaction-lock-overlay')).not.toBeVisible();
 
         // Ensure "Add Link" button is enabled again
