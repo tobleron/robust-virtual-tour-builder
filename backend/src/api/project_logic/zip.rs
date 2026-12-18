@@ -13,7 +13,7 @@ pub fn extract_project_metadata_from_zip(
 ) -> Result<(String, serde_json::Value), AppError> {
     let file = fs::File::open(path).map_err(AppError::IoError)?;
     /* A body that will not open as a zip is an incomplete upload, not a server
-       fault: say so in a way the client can show the user. */
+    fault: say so in a way the client can show the user. */
     let mut archive = zip::ZipArchive::new(file).map_err(|e| {
         AppError::CorruptUpload(format!(
             "the project package could not be read ({e}). Re-send the package."
@@ -151,8 +151,8 @@ mod tests {
     #[test]
     fn truncated_upload_reports_an_incomplete_upload() {
         /* The CI failure this covers: a body that is not a readable zip came
-           back as 500 "Zip Compression Failed", the client retried, and the
-           user was told nothing useful. */
+        back as 500 "Zip Compression Failed", the client retried, and the
+        user was told nothing useful. */
         let tmp = tempdir().expect("failed to create temp directory");
         let path = tmp.path().join("truncated.vt.zip");
         let mut file = fs::File::create(&path).expect("failed to create file");
