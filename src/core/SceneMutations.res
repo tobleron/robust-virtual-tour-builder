@@ -85,28 +85,6 @@ let handleSetSceneArrivalView = (state: state, index: int, yaw: float, pitch: fl
   }
 }
 
-let handleSetSceneArrivalHfov = (state: state, index: int, hfov: float): state => {
-  switch Belt.Array.get(state.sceneOrder, index) {
-  | Some(id) =>
-    switch state.inventory->Belt.Map.String.get(id) {
-    | Some(entry) =>
-      switch entry.scene.arrivalView {
-      | Some(view) =>
-        {
-          ...state,
-          inventory: state.inventory->Belt.Map.String.set(
-            id,
-            {...entry, scene: {...entry.scene, arrivalView: Some({...view, hfov: hfov})}},
-          ),
-        }
-      | None => state
-      }
-    | None => state
-    }
-  | None => state
-  }
-}
-
 let handleClearSceneArrivalView = (state: state, index: int): state => {
   switch Belt.Array.get(state.sceneOrder, index) {
   | Some(id) =>

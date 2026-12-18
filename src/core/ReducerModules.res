@@ -55,10 +55,6 @@ module Scene = {
     SceneMutations.handleSetSceneArrivalView(state, index, yaw, pitch, hfov)
   }
 
-  let handleSetSceneArrivalHfov = (state: state, index: int, hfov: float): state => {
-    SceneMutations.handleSetSceneArrivalHfov(state, index, hfov)
-  }
-
   let handleClearSceneArrivalView = (state: state, index: int): state => {
     SceneMutations.handleClearSceneArrivalView(state, index)
   }
@@ -83,7 +79,6 @@ module Scene = {
     | SetSceneArrivalView(index, yaw, pitch, hfov) =>
       Some(handleSetSceneArrivalView(state, index, yaw, pitch, hfov))
     | ClearSceneArrivalView(index) => Some(handleClearSceneArrivalView(state, index))
-    | SetSceneArrivalHfov(index, hfov) => Some(handleSetSceneArrivalHfov(state, index, hfov))
     | SyncSceneNames => Some(handleSyncSceneNames(state))
     | ApplyLazyRename(index, name) => Some(handleApplyLazyRename(state, index, name))
     | PatchSceneThumbnail(id, file) =>

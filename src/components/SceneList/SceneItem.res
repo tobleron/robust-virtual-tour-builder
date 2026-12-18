@@ -22,7 +22,6 @@ let make = React.memo((
   ~onItemDelete: int => unit,
   ~onItemClearLinks: int => unit,
   ~onItemSetArrival: int => unit,
-  ~onItemSetArrivalHfov: (int, float) => unit,
   ~onItemClearArrival: int => unit,
   ~onItemRename: (int, string) => unit,
 ) => {
@@ -263,30 +262,6 @@ let make = React.memo((
                   <LucideIcons.Eye className="text-lg mr-2 text-primary" />
                   <span> {React.string("Set Arrival View")} </span>
                 </Shadcn.DropdownMenu.Item>
-                <div
-                  className="px-2 py-1.5 flex items-center gap-2"
-                  onPointerDown={e => e->ReactEvent.Pointer.preventDefault}
-                  onKeyDown={e => e->ReactEvent.Keyboard.stopPropagation}>
-                  <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
-                    {React.string("Arrival FOV")}
-                  </span>
-                  <input
-                    type_="number"
-                    step=5.0
-                    min="50"
-                    max="140"
-                    disabled={scene.arrivalView->Option.isNone}
-                    value={scene.arrivalView->Option.map(v => Belt.Float.toString(v.hfov))->Option.getOr("")}
-                    onChange={e => {
-                      let raw = JsxEvent.Form.target(e)["value"]
-                      switch Belt.Float.fromString(String.trim(raw)) {
-                      | Some(hfov) if hfov >= 50.0 && hfov <= 140.0 => onItemSetArrivalHfov(index, hfov)
-                      | _ => ()
-                      }
-                    }}
-                    className="w-16 rounded border border-slate-300 px-1 py-0.5 text-[11px] text-slate-700"
-                  />
-                </div>
                 <Shadcn.DropdownMenu.Item
                   onClick={_ => onItemClearArrival(index)}
                   className="px-2 py-1.5 text-[10px] font-semibold uppercase tracking-wide cursor-pointer text-slate-500"
