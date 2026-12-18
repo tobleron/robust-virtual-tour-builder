@@ -1,4 +1,5 @@
 use serde_json::Value;
+use sha2::{Digest, Sha256};
 use std::collections::HashSet;
 use std::fs;
 use std::io::{Read, Write};
@@ -8,6 +9,25 @@ use zip::write::SimpleFileOptions;
 
 use crate::models::AppError;
 
+/// Record what actually arrived when a package cannot be read. Without this the
+/// only record is that the zip was unreadable, which cannot tell a truncated
+/// upload from a scrambled one.
+fn log_unreadable_package(path: &Path, error: &zip::result::ZipError) {
+    let bytes = fs::read(path).unwrap_or_default();
+    let head_hex: String = bytes.iter().take(16).map(|b| format!("{b:02x}")).collect();
+    let mut hasher = Sha256::new();
+    hasher.update(&bytes);
+    let sha256 = format!("{:x}", hasher.finalize());
+    tracing::error!(
+        module = "ProjectImport",
+        size = bytes.len(),
+        sha256 = %sha256,
+        head_hex = %head_hex,
+        error = %error,
+        "IMPORT_PACKAGE_UNREADABLE"
+    );
+}
+
 pub fn extract_project_metadata_from_zip(
     path: &PathBuf,
 ) -> Result<(String, serde_json::Value), AppError> {
@@ -15,6 +35,7 @@ pub fn extract_project_metadata_from_zip(
     /* A body that will not open as a zip is an incomplete upload, not a server
     fault: say so in a way the client can show the user. */
     let mut archive = zip::ZipArchive::new(file).map_err(|e| {
+        log_unreadable_package(path, &e);
         AppError::CorruptUpload(format!(
             "the project package could not be read ({e}). Re-send the package."
         ))

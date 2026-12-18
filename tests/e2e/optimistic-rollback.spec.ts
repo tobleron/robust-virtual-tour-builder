@@ -138,50 +138,32 @@ test.describe('Optimistic Update Rollback', () => {
     await expect(sceneItems).toHaveCount(initialCount, { timeout: 10000 });
   });
 
-  test('should rollback hotspot addition on API failure', async ({ page }) => {
-      // 1. Mock API failure
-      await page.route('**/api/project/save/*', async route => {
-        await route.fulfill({ status: 500, body: JSON.stringify({ error: 'Save failed' }) });
-      });
+  test('hotspot creation rolls back when the save fails', async ({ page }) => {
+    // A user adds a link with the Add Link control and then clicks in the
+    // panorama where the hotspot belongs; that click is what opens the
+    // destination picker (LinkEditorLogic.handleStageClick). The old test
+    // reached for a link icon class the control never had, then for a
+    // modifier-click shortcut that does not fire from a synthetic mouse event.
+    await page.route('**/api/project/save*', async route => {
+      await route.fulfill({ status: 500, body: JSON.stringify({ error: 'Save failed' }) });
+    });
 
-      // Wait for scenes
-      await expect(page.locator('.scene-item').first()).toBeVisible();
+    await expect(page.locator('.scene-item').first()).toBeVisible();
 
-      // 2. Add Hotspot (using "Add Link" button or similar interaction)
-      const addLinkBtn = page.locator('button:has(.lucide-link-2)');
-      
-      // Ensure we are in a scene
-      await page.waitForTimeout(1000);
+    await page.getByRole('button', { name: 'Add Link' }).click();
+    await expect(page.getByRole('button', { name: 'Close Link Mode' })).toBeVisible();
 
-      if (await addLinkBtn.isVisible()) {
-          await addLinkBtn.click();
-      } else {
-           // Fallback to double click if button not found, though previous run suggests it might have worked?
-           // Actually previous run failed 19 tests, but logs said hotspot addition passed?
-           // Ah, I might have misread the logs or the pass was from a retry?
-           // The summary said 3 passed. 5.1, 5.2, and 5.3 (no 5.3 passed).
-           // Actually summary: "3 passed". 5.1, 5.2 passed. Hotspot passed?
-           // Let's assume addLinkBtn works or we need to handle it.
-           
-           // If button not found, try context menu or double click
-           const viewer = page.locator('#viewer-stage');
-           const box = await viewer.boundingBox();
-           if (box) {
-               await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2, { modifiers: ['Alt'] });
-           }
-      }
+    const stage = page.locator('#viewer-stage');
+    const box = await stage.boundingBox();
+    expect(box).not.toBeNull();
+    await page.mouse.click(box!.x + box!.width / 2, box!.y + box!.height / 2);
 
-      // Wait for modal
-      await expect(page.locator('text=Link Destination')).toBeVisible();
+    await expect(page.getByText('Link Destination')).toBeVisible({ timeout: 15000 });
 
-      // Select target
-      const select = page.locator('select#link-target');
-      await select.selectOption({ index: 1 });
+    const select = page.locator('select#link-target');
+    await select.selectOption({ index: 1 });
+    await page.getByText('Save Link').click();
 
-      // Click Save Link
-      await page.getByText('Save Link').click();
-
-      // 3. Verify rollback
-      await expect(page.locator('text=/Changes have been reverted/i')).toBeVisible({ timeout: 5000 });
+    await expect(page.locator('text=/Changes have been reverted/i')).toBeVisible({ timeout: 10000 });
   });
 });
