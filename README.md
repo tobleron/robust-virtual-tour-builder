@@ -1,5 +1,9 @@
 # Robust Virtual Tour Builder
 
+[![The Lythwood demo tour, opened in the lounge](docs/images/tour-hero.jpg)](https://tobleron.github.io/robust-virtual-tour-builder/demo/lythwood-tour.html)
+
+**Walk a real tour:** [open the demo in your browser](https://tobleron.github.io/robust-virtual-tour-builder/demo/lythwood-tour.html) or [open the same file from this repo](docs/demo/lythwood-tour.html). Four rooms, one HTML file, works offline.
+
 ![CI](https://github.com/tobleron/robust-virtual-tour-builder/actions/workflows/ci.yml/badge.svg?branch=main)
 ![License](https://img.shields.io/badge/License-AGPL_v3-blue.svg)
 ![GitHub Stars](https://img.shields.io/github/stars/tobleron/robust-virtual-tour-builder)
