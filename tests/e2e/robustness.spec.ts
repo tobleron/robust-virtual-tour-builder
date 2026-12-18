@@ -88,7 +88,10 @@ test.describe('Application Robustness', () => {
       // at all while linking (UtilityBar renders it only when !isLinking), which
       // is what a user sees: the control is gone, not merely greyed out.
       const addLinkBtn = page.getByRole('button', { name: "Add Link" });
-      await expect(addLinkBtn).toBeVisible();
+      // The control is present before it is usable: it stays disabled until the
+      // project's scenes are loaded, and a click on a disabled button does
+      // nothing. Wait for it to be enabled, which is what a user waits for.
+      await expect(addLinkBtn).toBeEnabled({ timeout: 20000 });
       await addLinkBtn.click();
 
       await expect(page.getByRole('button', { name: 'Close Link Mode' })).toBeVisible();
