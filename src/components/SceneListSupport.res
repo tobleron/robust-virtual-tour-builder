@@ -217,6 +217,14 @@ let handleSetArrivalView = (~canMutateProject: bool, ~dispatch, index) => {
   }
 }
 
+// Widens or narrows the lens a visitor arrives with. Only meaningful once the
+// scene has an arrival view; the width is stored with it.
+let handleSetArrivalHfov = (~canMutateProject: bool, ~dispatch, index, hfov) => {
+  if canMutateProject {
+    dispatch(Actions.SetSceneArrivalHfov(index, hfov))
+  }
+}
+
 let handleClearArrivalView = (~canMutateProject: bool, ~dispatch, index) => {
   if canMutateProject {
     dispatch(Actions.ClearSceneArrivalView(index))

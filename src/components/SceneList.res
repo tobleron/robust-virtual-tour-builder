@@ -142,6 +142,12 @@ let make = React.memo(() => {
     [canMutateProject],
   )
 
+  let handleSetArrivalHfov = React.useMemo1(
+    () => (index, hfov) =>
+      SceneListSupport.handleSetArrivalHfov(~canMutateProject, ~dispatch, index, hfov),
+    [canMutateProject],
+  )
+
   let handleClearArrival = React.useMemo1(
     () => index => SceneListSupport.handleClearArrivalView(~canMutateProject, ~dispatch, index),
     [canMutateProject],
@@ -227,6 +233,7 @@ let make = React.memo(() => {
               onItemDelete={handleDelete}
               onItemClearLinks={handleClearLinks}
               onItemSetArrival={handleSetArrival}
+              onItemSetArrivalHfov={handleSetArrivalHfov}
               onItemClearArrival={handleClearArrival}
               onItemRename={handleRename}
             />
