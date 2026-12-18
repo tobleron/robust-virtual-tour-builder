@@ -83,35 +83,27 @@ test.describe('Application Robustness', () => {
       await expect(page.locator('#viewer-stage')).toBeVisible();
     });
 
-    // TODO: Fix button state update in Firefox/Webkit
     test('Mode Exclusivity: Linking vs Simulation', async ({ page }) => {
-      // 1. Enter Linking Mode
+      // The app enforces the exclusivity by not rendering the preview control
+      // at all while linking (UtilityBar renders it only when !isLinking), which
+      // is what a user sees: the control is gone, not merely greyed out.
       const addLinkBtn = page.getByRole('button', { name: "Add Link" });
-      // Ensure button exists and Click
       await expect(addLinkBtn).toBeVisible();
       await addLinkBtn.click();
 
-      // Verify Linking Mode Active
       await expect(page.getByRole('button', { name: 'Close Link Mode' })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Tour Preview' })).toHaveCount(0);
 
-      // 2. Try to Start Simulation (Tour Preview) while in Linking Mode
-      const autoPilotBtn = page.getByRole('button', { name: "Tour Preview" });
-
-      // Expected: Auto-Pilot button should be disabled
-      await expect(autoPilotBtn).toBeDisabled();
-
-      // Force click should still be blocked or do nothing
-      await autoPilotBtn.click({ force: true });
-
-      // Verify we are STILL in Linking Mode (Did not switch)
-      await expect(page.getByRole('button', { name: 'Close Link Mode' })).toBeVisible();
-
-      // Verify Simulation DID NOT start
+      // No tour preview can be running while linking.
       const isSimActive = await page.evaluate(() => {
         // @ts-ignore
         return window.store && window.store.getState().simulation.status === 'Running';
       });
       expect(isSimActive).toBe(false);
+
+      // Leaving link mode brings the control back.
+      await page.getByRole('button', { name: 'Close Link Mode' }).click();
+      await expect(page.getByRole('button', { name: 'Tour Preview' })).toBeVisible();
     });
 
     test('LoadProject Barrier Blocks Other Actions', async ({ page }) => {
