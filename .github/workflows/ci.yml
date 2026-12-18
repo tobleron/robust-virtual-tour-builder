@@ -42,6 +42,10 @@ jobs:
       # with the tests for the runner's cores.
       RSBUILD_AUTO_RELOAD: '0'
       CI: 'true'
+      # Playwright only prints its webServer output when asked. The dev stack
+      # starts the backend here, so without this the backend's own tracing
+      # never reaches the job log and a failing upload shows up as a bare 500.
+      DEBUG: 'pw:webserver'
 
     steps:
       - name: Checkout Code

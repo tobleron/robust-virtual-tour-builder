@@ -226,7 +226,19 @@ pub async fn process_image_full(payload: Multipart) -> Result<HttpResponse, AppE
                 .content_type("application/zip")
                 .body(zip_bytes))
         }
-        Err(e) => Err(AppError::ImageError(e)),
+        Err(e) => {
+            // The client only ever sees a bare 500 here, which is why a failing
+            // upload in CI could not be diagnosed from the run log. Log the
+            // reason the pipeline gave before returning it.
+            tracing::error!(
+                module = "Processor",
+                operation = "process_image_full",
+                error = %e,
+                upload_bytes = total_size,
+                "PROCESS_IMAGE_FULL_FAILED"
+            );
+            Err(AppError::ImageError(e))
+        }
     }
 }
 
