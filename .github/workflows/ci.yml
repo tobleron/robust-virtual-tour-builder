@@ -96,11 +96,12 @@ jobs:
         # error log so the reason is in the run.
         if: always()
         run: |
-          for f in logs/error.log logs/diagnostic.log; do
-            if [ -f "$f" ]; then
-              echo "== $f (last 300 lines)"
-              tail -n 300 "$f"
-            fi
+          # The backend writes to LOG_DIR, which defaults to ../logs relative
+          # to wherever it was started, so the files are not always under the
+          # checkout. Find them rather than guessing one path.
+          for f in $(find . .. -maxdepth 4 -name '*.log' -newermt '-2 hours' 2>/dev/null | head -20); do
+            echo "== $f (last 300 lines)"
+            tail -n 300 "$f"
           done
 
       - name: Keep the Playwright report
