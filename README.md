@@ -252,20 +252,6 @@ On local installs:
 
 Full setup details: [docs/operations/local-builder-setup.md](docs/operations/local-builder-setup.md)
 
-## Donations & Maintenance
-
-This project is maintained solo by **Arto Kalishian**. If it is useful to your work, sharing it and helping more brokers discover it is already meaningful support.
-
-Financial support helps cover maintenance time, hosting, tooling, and continued improvements for the open-source builder.
-
-Preferred channels:
-- **PayPal:** `arto.eg@gmail.com`
-- **Bitcoin (BTC):** `bc1q5z7lajjcj2p729w2znekr8yqfds8vys8rn6cun`
-- **Litecoin (LTC):** `ltc1qv94sxtpjtylu2fc5qu3rx9245has83p2a4zjdq`
-- **Monero (XMR):** `89HKiL5Gb9KWvpJxtwEciKYBBzSkpT6MxEi4hirE5ZRV9hCqeoUk4BDY11pjuE4wpvNZCANJmk13WHmpKZckTiJj5W3yQm8`
-- **Ethereum (ETH):** `0xEb046A1434Fe8AB3c5AAf10AA68Cc4DAB7038acc`
-- **Solana (SOL):** `Cu4CxpSwGG9pw2fNMuboGouC3A3USBJ6mfaUX6W9uPtD`
-
 ## Why This Project
 
 - **Local-first editing:** keep working project state on your machine by default
@@ -387,3 +373,17 @@ Maintained by **Arto Kalishian**, the original developer of Robust Virtual Tour 
 - Website: `https://www.robust-vtb.com`
 - GitHub Issues: use the repo issue tracker for bugs and setup problems
 - Commercial / implementation inquiries: contact directly by email
+
+## Donations & Maintenance
+
+This project is maintained solo by **Arto Kalishian**. If it is useful to your work, sharing it and helping more brokers discover it is already meaningful support.
+
+Financial support helps cover maintenance time, hosting, tooling, and continued improvements for the open-source builder.
+
+Preferred channels:
+- **PayPal:** `arto.eg@gmail.com`
+- **Bitcoin (BTC):** `bc1q5z7lajjcj2p729w2znekr8yqfds8vys8rn6cun`
+- **Litecoin (LTC):** `ltc1qv94sxtpjtylu2fc5qu3rx9245has83p2a4zjdq`
+- **Monero (XMR):** `89HKiL5Gb9KWvpJxtwEciKYBBzSkpT6MxEi4hirE5ZRV9hCqeoUk4BDY11pjuE4wpvNZCANJmk13WHmpKZckTiJj5W3yQm8`
+- **Ethereum (ETH):** `0xEb046A1434Fe8AB3c5AAf10AA68Cc4DAB7038acc`
+- **Solana (SOL):** `Cu4CxpSwGG9pw2fNMuboGouC3A3USBJ6mfaUX6W9uPtD`
