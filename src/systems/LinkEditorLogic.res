@@ -57,6 +57,26 @@ let handleStageClick = (e: Dom.event) => {
     currentState.navigationState.navigation != Idle ||
       currentState.navigationState.navigationFsm != IdleFsm
 
+  /* A click that does nothing should say why. The info-level traces below are
+  not forwarded to the CI console, so a declined click was invisible there. */
+  if (
+    !(currentState.isLinking || isModifier) ||
+    currentState.simulation.status == Running ||
+    isNavBusy
+  ) {
+    Logger.warn(
+      ~module_="LinkEditorLogic",
+      ~message="STAGE_CLICK_DECLINED",
+      ~data=Some({
+        "isLinking": currentState.isLinking,
+        "isModifier": isModifier,
+        "simRunning": currentState.simulation.status == Running,
+        "isNavBusy": isNavBusy,
+      }),
+      (),
+    )
+  }
+
   if (
     (currentState.isLinking || isModifier) &&
     currentState.simulation.status != Running &&
