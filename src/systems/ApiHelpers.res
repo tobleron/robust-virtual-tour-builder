@@ -57,13 +57,15 @@ let processErrorResponse = (response: Fetch.response): Promise.t<apiResult<Fetch
   Fetch.json(response)
   ->Promise.then(json => {
     // Safely extract message from JSON.t without unsafe record casting
+    /* The detail is what the user can act on ("... Re-send the package."),
+       the error field is only the category, so the detail is read first. */
     let msg = switch JsonCombinators.Json.decode(
       json,
       JsonCombinators.Json.Decode.oneOf([
+        JsonCombinators.Json.Decode.field("details", JsonCombinators.Json.Decode.string),
+        JsonCombinators.Json.Decode.field("detail", JsonCombinators.Json.Decode.string),
         JsonCombinators.Json.Decode.field("message", JsonCombinators.Json.Decode.string),
         JsonCombinators.Json.Decode.field("error", JsonCombinators.Json.Decode.string),
-        JsonCombinators.Json.Decode.field("detail", JsonCombinators.Json.Decode.string),
-        JsonCombinators.Json.Decode.field("details", JsonCombinators.Json.Decode.string),
         JsonCombinators.Json.Decode.field("msg", JsonCombinators.Json.Decode.string),
       ]),
     ) {

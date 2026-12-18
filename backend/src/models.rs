@@ -39,6 +39,11 @@ pub enum AppError {
     #[cfg_attr(not(feature = "video-export"), allow(dead_code))]
     FFmpegError(String),
     ZipError(String),
+    /// The uploaded archive could not be read: it is truncated, empty, or not a
+    /// zip at all. That is the caller's payload, not a server fault, so it must
+    /// not be reported as a 500 (which tells the client to retry a body that
+    /// will never parse).
+    CorruptUpload(String),
     InternalError(String),
     NotImplemented(String),
     #[allow(dead_code)]
@@ -59,6 +64,7 @@ impl fmt::Display for AppError {
             AppError::ImageError(e) => write!(f, "Image Processing Error: {}", e),
             AppError::FFmpegError(e) => write!(f, "FFmpeg Error: {}", e),
             AppError::ZipError(e) => write!(f, "Zip Error: {}", e),
+            AppError::CorruptUpload(e) => write!(f, "Upload Incomplete: {}", e),
             AppError::InternalError(e) => write!(f, "Internal Error: {}", e),
             AppError::NotImplemented(e) => write!(f, "Not Implemented: {}", e),
             AppError::ValidationError(e) => write!(f, "Validation Error: {}", e),
@@ -99,6 +105,11 @@ impl ResponseError for AppError {
             AppError::ZipError(e) => (
                 actix_web::http::StatusCode::INTERNAL_SERVER_ERROR,
                 "Zip Compression Failed",
+                Some(e.clone()),
+            ),
+            AppError::CorruptUpload(e) => (
+                actix_web::http::StatusCode::BAD_REQUEST,
+                "Upload Incomplete",
                 Some(e.clone()),
             ),
             AppError::InternalError(e) => (
@@ -289,5 +300,15 @@ mod tests {
         let err = AppError::ValidationError("test message".to_string());
         let resp = err.error_response();
         assert_eq!(resp.status(), actix_web::http::StatusCode::BAD_REQUEST);
+    }
+
+    #[test]
+    fn corrupt_upload_is_a_bad_request_not_a_server_fault() {
+        /* A 500 tells the client the server broke and it retries a body that
+           can never parse. An unreadable upload is the caller's payload. */
+        let err = AppError::CorruptUpload("the project package could not be read".to_string());
+        let resp = err.error_response();
+        assert_eq!(resp.status(), actix_web::http::StatusCode::BAD_REQUEST);
+        assert_eq!(err.to_string(), "Upload Incomplete: the project package could not be read");
     }
 }
