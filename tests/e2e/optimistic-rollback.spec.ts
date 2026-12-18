@@ -90,9 +90,14 @@ test.describe('Optimistic Update Rollback', () => {
     await page.reload();
     const fileInput = page.locator('input[type="file"][accept*=".zip"]');
     await fileInput.setInputFiles(desktopPath);
-    const startBtn = page.getByRole('button', { name: /Start Building|Close/i });
-    await expect(startBtn).toBeVisible({ timeout: 60000 });
-    await startBtn.click();
+    // A zip import opens the project directly; the Start Building summary modal
+    // belongs to the image-upload path, so dismiss it when it appears and assert
+    // the state the user actually ends up in: a loaded project with scenes.
+    const startBtn = page.getByRole('button', { name: /Start Building|Close/i }).first();
+    if (await startBtn.isVisible({ timeout: 5000 }).catch(() => false)) {
+      await startBtn.click();
+    }
+    await expect(page.locator('.scene-item').first()).toBeVisible({ timeout: 60000 });
   });
 
   test('should rollback scene deletion on API failure', async ({ page }) => {
