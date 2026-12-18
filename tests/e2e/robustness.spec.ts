@@ -92,7 +92,7 @@ test.describe('Application Robustness', () => {
       await addLinkBtn.click();
 
       // Verify Linking Mode Active
-      await expect(page.getByText('Link Mode: Choose Destination')).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Close Link Mode' })).toBeVisible();
 
       // 2. Try to Start Simulation (Tour Preview) while in Linking Mode
       const autoPilotBtn = page.getByRole('button', { name: "Tour Preview" });
@@ -104,7 +104,7 @@ test.describe('Application Robustness', () => {
       await autoPilotBtn.click({ force: true });
 
       // Verify we are STILL in Linking Mode (Did not switch)
-      await expect(page.getByText('Link Mode: Choose Destination')).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Close Link Mode' })).toBeVisible();
 
       // Verify Simulation DID NOT start
       const isSimActive = await page.evaluate(() => {
