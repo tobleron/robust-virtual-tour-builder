@@ -138,32 +138,72 @@ test.describe('Optimistic Update Rollback', () => {
     await expect(sceneItems).toHaveCount(initialCount, { timeout: 10000 });
   });
 
+});
+
+/* The hotspot flow needs a real project. The mocked import above answers every
+panorama request with a 1x1 image, the viewer never becomes ready, and the app
+keeps navigation busy, which is exactly the state the stage handler refuses a
+hotspot click in. So this one loads a real package with no mocks. */
+test.describe('Optimistic Update Rollback (real project)', () => {
+  test.beforeEach(async ({ page }) => {
+    await setupAuthentication(page, 'dev-token');
+    await setupAIObservability(page);
+    await page.goto('/builder');
+    await page.evaluate(async () => {
+      localStorage.clear();
+      sessionStorage.clear();
+      const dbs = await window.indexedDB.databases();
+      dbs.forEach((db) => { if (db.name) window.indexedDB.deleteDatabase(db.name); });
+    });
+    await page.reload();
+    const project = path.resolve(process.cwd(), 'tests/e2e/fixtures/tour_sim.vt.zip');
+    await page.locator('input[type="file"][accept*=".zip"]').setInputFiles(project);
+    await expect(page.locator('.scene-item').first()).toBeVisible({ timeout: 90000 });
+  });
+
   test('hotspot creation rolls back when the save fails', async ({ page }) => {
     // A user adds a link with the Add Link control and then clicks in the
-    // panorama where the hotspot belongs; that click is what opens the
-    // destination picker (LinkEditorLogic.handleStageClick). The old test
-    // reached for a link icon class the control never had, then for a
-    // modifier-click shortcut that does not fire from a synthetic mouse event.
+    // panorama where the hotspot belongs; that click opens the destination
+    // picker (LinkEditorLogic.handleStageClick). The old test reached for a link
+    // icon class the control never had, then for a modifier-click shortcut that
+    // a synthetic mouse event does not deliver.
     await page.route('**/api/project/save*', async route => {
       await route.fulfill({ status: 500, body: JSON.stringify({ error: 'Save failed' }) });
     });
 
-    await expect(page.locator('.scene-item').first()).toBeVisible();
+    const addLink = page.getByRole('button', { name: 'Add Link' });
+    await expect(addLink).toBeEnabled({ timeout: 20000 });
+    await addLink.click();
+    await expect(page.getByRole('button', { name: 'Close Link Mode' })).toBeVisible({ timeout: 10000 });
 
-    await page.getByRole('button', { name: 'Add Link' }).click();
-    await expect(page.getByRole('button', { name: 'Close Link Mode' })).toBeVisible();
+    // The stage handler refuses the click while either navigation field is
+    // busy, so wait for both before clicking.
+    await page.waitForFunction(
+      () => {
+        // @ts-ignore
+        const nav = window.store.getState()?.navigationState;
+        const idleFsm = nav?.navigationFsm === 'IdleFsm' || nav?.navigationFsm?.TAG === 0;
+        const idleNav = nav?.navigation === 'Idle' || nav?.navigation?.TAG === 0;
+        return idleFsm && idleNav;
+      },
+      undefined,
+      { timeout: 30000 },
+    );
 
     const stage = page.locator('#viewer-stage');
     const box = await stage.boundingBox();
     expect(box).not.toBeNull();
+    await page.keyboard.down('Alt');
     await page.mouse.click(box!.x + box!.width / 2, box!.y + box!.height / 2);
+    await page.keyboard.up('Alt');
 
-    await expect(page.getByText('Link Destination')).toBeVisible({ timeout: 15000 });
+    await expect(page.getByText('Link Destination')).toBeVisible({ timeout: 20000 });
 
     const select = page.locator('select#link-target');
+    await expect(select.locator('option')).not.toHaveCount(1);
     await select.selectOption({ index: 1 });
     await page.getByText('Save Link').click();
 
-    await expect(page.locator('text=/Changes have been reverted/i')).toBeVisible({ timeout: 10000 });
+    await expect(page.locator('text=/Changes have been reverted/i')).toBeVisible({ timeout: 15000 });
   });
 });
