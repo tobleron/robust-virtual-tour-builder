@@ -100,37 +100,28 @@ test.describe('Optimistic Update Rollback', () => {
     await expect(page.locator('.scene-item').first()).toBeVisible({ timeout: 60000 });
   });
 
-  test('should rollback scene deletion on API failure', async ({ page }) => {
-    // 1. Mock API failure
-    await page.route('**/api/project/save/*', async route => {
-      await route.fulfill({ status: 500, body: JSON.stringify({ error: 'Save failed' }) });
-    });
-
+  test('scene deletion is undoable and restores the scene', async ({ page }) => {
+    // Scene deletion is not a save-then-rollback round trip: the scene goes at
+    // once and the app keeps it recoverable through the undo toast
+    // ("Scene deleted. Press U to undo.", src/components/Sidebar/
+    // SidebarSceneActions.res), saving the deletion only after the undo window
+    // closes. So the behaviour to hold down is delete, then undo, then the
+    // scene is back.
     const sceneItems = page.locator('.scene-item');
-    // Wait for scenes to be loaded
     await expect(sceneItems.first()).toBeVisible({ timeout: 10000 });
     const initialCount = await sceneItems.count();
     expect(initialCount).toBeGreaterThan(0);
 
-    // 2. Open context menu and delete
     await sceneItems.first().locator('button[aria-label^="Actions for"]').click();
     await page.getByText('Remove Scene').click();
 
-    // Confirm deletion in modal
-    const confirmBtn = page.getByRole('button', { name: /Delete|Confirm|Remove|Yes/i });
-    if (await confirmBtn.isVisible()) {
-        await confirmBtn.click();
-    } else {
-        // Try finding by text if role not matched or specific class
-        await page.getByText(/Delete|Confirm/i).click();
-    }
+    await expect(sceneItems).toHaveCount(initialCount - 1, { timeout: 10000 });
+    await expect(page.getByText('Scene deleted. Press U to undo.')).toBeVisible({ timeout: 5000 });
 
-    // 3. Verify rollback
-    // Notification should appear
-    await expect(page.locator('text=/Changes have been reverted/i')).toBeVisible({ timeout: 5000 });
+    await page.getByRole('button', { name: 'Undo' }).click();
 
-    // Verify count is back to initial
-    await expect(sceneItems).toHaveCount(initialCount);
+    await expect(page.getByText('Scene deletion undone')).toBeVisible({ timeout: 5000 });
+    await expect(sceneItems).toHaveCount(initialCount, { timeout: 10000 });
   });
 
   test('should rollback hotspot addition on API failure', async ({ page }) => {

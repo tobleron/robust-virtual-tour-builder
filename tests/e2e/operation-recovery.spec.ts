@@ -74,8 +74,13 @@ test.describe('Operation Recovery', () => {
 
     await page.reload();
 
-    const prompt = page.getByText('Incomplete Uploads Detected');
+    // The prompt is titled "Incomplete Uploads Detected" only when every
+    // interrupted entry is an image upload. The seeded entry is a save, so the
+    // app titles it "Unfinished Work Detected" and describes it as unfinished
+    // work rather than unfinished images (src/components/RecoveryCheck.res).
+    const prompt = page.getByText('Unfinished Work Detected');
     await expect(prompt).toBeVisible({ timeout: 20000 });
+    await expect(page.getByText('We found work from your last session that did not finish.')).toBeVisible();
 
     await page.getByRole('button', { name: 'Discard' }).click();
 
