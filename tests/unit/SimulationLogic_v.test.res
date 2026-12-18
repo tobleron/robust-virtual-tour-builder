@@ -42,6 +42,7 @@ describe("SimulationLogic", () => {
     labelSet: false,
     isAutoForward: false,
     sequenceId: 0,
+    arrivalView: None,
   }
 
   test("getNextMove returns Move when a link is found", t => {

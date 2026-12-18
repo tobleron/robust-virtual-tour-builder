@@ -176,6 +176,9 @@ type scene = {
   labelSet: bool,
   isAutoForward: bool,
   sequenceId: int,
+  // Where a visitor should be looking when they arrive in this scene. Every
+  // link that arrives here uses it; empty means "use the link's own view".
+  arrivalView: option<viewFrame>,
 }
 
 type sceneStatus = Active | Deleted(float) // timestamp of deletion

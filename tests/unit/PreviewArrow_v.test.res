@@ -47,6 +47,7 @@ describe("PreviewArrow", () => {
       labelSet: false,
       isAutoForward,
       sequenceId: 0,
+      arrivalView: None,
     }
   }
 

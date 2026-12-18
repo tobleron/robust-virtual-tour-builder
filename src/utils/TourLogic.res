@@ -241,6 +241,17 @@ let formatDisplayLabel = (scene: Types.scene) => {
   }
 }
 
+/* Sidebar-only label: the room name without the export filename prefix.
+   The scene list is where people read rooms, not files. */
+let formatRoomLabel = (scene: Types.scene) => {
+  let label = if scene.label != "" {
+    scene.label
+  } else {
+    UrlUtils.stripExtension(scene.name)
+  }
+  toUnderscoreDisplayName(label)
+}
+
 let computeSceneFilename = (sequenceId, label, _baseName) => {
   let seq = normalizeSequenceId(sequenceId)
   let prefix = sequencePrefix(seq)

@@ -144,7 +144,13 @@ let script = `
       }
       const preferredTarget = resolvePreferredNavigationTarget(sceneId, sceneData);
       const focusHotspot = preferredTarget?.hotspot ?? null;
-      const focusView = getHotspotFocusView(focusHotspot);
+      const sceneArrivalView = sceneData?.arrivalView;
+      const focusView =
+        sceneArrivalView &&
+        Number.isFinite(sceneArrivalView.yaw) &&
+        Number.isFinite(sceneArrivalView.pitch)
+          ? { yaw: sceneArrivalView.yaw, pitch: sceneArrivalView.pitch }
+          : getHotspotFocusView(focusHotspot);
       if (!focusView) {
         if (typeof options?.restoreLookingMode === "function") {
           options.restoreLookingMode();
@@ -408,7 +414,7 @@ let script = `
         ? Math.trunc(ownerHotspot.sequenceNumber)
         : null;
       const resolvedSequenceNumber = dynamicSequenceFromEdge ?? sequenceFromArgs ?? sequenceFromOwner;
-      const faceText = isReturnLink ? "R" : (targetSceneNumber !== null ? String(targetSceneNumber) : "");
+      const faceText = targetSceneNumber !== null ? String(targetSceneNumber) : "";
       const afKey = ownerScene + ":" + hotspotIndex;
       const isAutoForwardExpired = isAutoForwardConfig && visitedAutoForwards.has(afKey);
 

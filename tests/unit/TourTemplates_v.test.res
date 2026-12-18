@@ -49,6 +49,7 @@ let _ = describe("TourTemplates", () => {
     labelSet: true,
     isAutoForward: false,
     sequenceId: 0,
+    arrivalView: None,
   }
 
   let mockScene2: scene = {
@@ -68,6 +69,7 @@ let _ = describe("TourTemplates", () => {
     labelSet: true,
     isAutoForward: false,
     sequenceId: 0,
+    arrivalView: None,
   }
 
   let mockScene3Auto: scene = {

@@ -246,6 +246,71 @@ let handleMoveClick = (
   }
 }
 
+let handleSetArrivalView = (
+  e,
+  ~sceneIndex: int,
+  ~hotspotIndex: int,
+  ~dispatch: Actions.action => unit,
+): unit => {
+  e->JsxEvent.Mouse.stopPropagation
+  if !canProceed(~capability=CanMutateProject, ~context="preview_arrow") {
+    ()
+  } else {
+    switch Nullable.toOption(ViewerSystem.getActiveViewer()) {
+    | Some(viewer) =>
+      let yaw = ReBindings.Viewer.getYaw(viewer)
+      let pitch = ReBindings.Viewer.getPitch(viewer)
+      let hfov = ReBindings.Viewer.getHfov(viewer)
+      let metadata = JSON.Encode.object(dict{
+        "viewFrame": JSON.Encode.object(dict{
+          "yaw": JSON.Encode.float(yaw),
+          "pitch": JSON.Encode.float(pitch),
+          "hfov": JSON.Encode.float(hfov),
+        }),
+      })
+      dispatch(Actions.UpdateHotspotMetadata(sceneIndex, hotspotIndex, metadata))
+      NotificationManager.dispatch({
+        id: "hotspot-arrival-set",
+        importance: Info,
+        context: Operation("preview_arrow"),
+        message: "Arrival view set",
+        details: Some("Visitors arriving through this link now start from this angle."),
+        action: None,
+        duration: 4000,
+        dismissible: true,
+        createdAt: Date.now(),
+      })
+    | None => ()
+    }
+  }
+}
+
+let handleResetArrivalView = (
+  e,
+  ~sceneIndex: int,
+  ~hotspotIndex: int,
+  ~dispatch: Actions.action => unit,
+): unit => {
+  e->JsxEvent.Mouse.stopPropagation
+  if !canProceed(~capability=CanMutateProject, ~context="preview_arrow") {
+    ()
+  } else {
+    let metadata = JSON.Encode.object(dict{"clearArrivalView": JSON.Encode.bool(true)})
+    dispatch(Actions.UpdateHotspotMetadata(sceneIndex, hotspotIndex, metadata))
+    NotificationManager.dispatch({
+      id: "hotspot-arrival-reset",
+      importance: Info,
+      context: Operation("preview_arrow"),
+      message: "Arrival view cleared",
+      details: Some("This link arrives facing the stored default again."),
+      action: None,
+      duration: 4000,
+      dismissible: true,
+      createdAt: Date.now(),
+    })
+  }
+}
+
 let handleRetargetClick = (e, ~sceneIndex: int, ~hotspotIndex: int): unit => {
   e->JsxEvent.Mouse.stopPropagation
   if !canProceed(~capability=CanMutateProject, ~context="preview_arrow") {

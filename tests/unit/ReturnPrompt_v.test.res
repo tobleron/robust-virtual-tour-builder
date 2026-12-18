@@ -35,6 +35,7 @@ describe("ReturnPrompt", () => {
     _metadataSource: "user",
     isAutoForward: false,
     sequenceId: 0,
+    arrivalView: None,
   }
 
   testAsync("should handle click and dispatch action", async t => {

@@ -66,3 +66,39 @@ let handleApplyLazyRename = (state: state, index: int, name: string): state => {
 let handlePatchSceneThumbnail = (state: state, id: string, file: file): state => {
   SceneOperations.handlePatchSceneThumbnail(state, id, file)
 }
+
+let handleSetSceneArrivalView = (state: state, index: int, yaw: float, pitch: float, hfov: float): state => {
+  switch Belt.Array.get(state.sceneOrder, index) {
+  | Some(id) =>
+    switch state.inventory->Belt.Map.String.get(id) {
+    | Some(entry) =>
+      {
+        ...state,
+        inventory: state.inventory->Belt.Map.String.set(
+          id,
+          {...entry, scene: {...entry.scene, arrivalView: Some({yaw: yaw, pitch: pitch, hfov: hfov})}},
+        ),
+      }
+    | None => state
+    }
+  | None => state
+  }
+}
+
+let handleClearSceneArrivalView = (state: state, index: int): state => {
+  switch Belt.Array.get(state.sceneOrder, index) {
+  | Some(id) =>
+    switch state.inventory->Belt.Map.String.get(id) {
+    | Some(entry) =>
+      {
+        ...state,
+        inventory: state.inventory->Belt.Map.String.set(
+          id,
+          {...entry, scene: {...entry.scene, arrivalView: None}},
+        ),
+      }
+    | None => state
+    }
+  | None => state
+  }
+}

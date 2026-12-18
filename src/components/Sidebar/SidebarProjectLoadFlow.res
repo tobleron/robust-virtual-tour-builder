@@ -26,7 +26,12 @@ let finalizeLoadedProject = async (
     }
     dispatch(Actions.SetSessionId(sessionId))
     dispatch(Actions.LoadProject(projectData))
-    UploadReport.showFromProjectData(projectData, ~getState, ~dispatch)
+    /* The upload summary belongs to the upload that produced the images, not to
+       every later open of the project. Opening a saved tour used to throw the
+       summary dialog over the toolbar again, which read as a warning about work
+       the user had not just done and had to be dismissed before anything could
+       be clicked. It is still shown once, by the upload flow, in
+       SidebarUploadLogic. */
 
     finalizeStageStarted := true
     if !loadSettled.contents {

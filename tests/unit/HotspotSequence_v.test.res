@@ -44,6 +44,7 @@ let makeScene = (~id: string, ~hotspots: array<hotspot>, ()): scene => {
   labelSet: true,
   isAutoForward: false,
   sequenceId: 0,
+  arrivalView: None,
 }
 
 let makeGraphState = (~manual=false, ()) => {

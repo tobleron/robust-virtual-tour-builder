@@ -68,6 +68,7 @@ let buildExportHotspotEntry = (
   ~hasValidTarget: bool,
   ~isReturnLink: bool,
   ~sequenceNumber: option<int>,
+  ~arrivalView: option<Types.viewFrame>=?,
 ): option<TourTemplateHtmlSupportData.exportHotspotEntry> =>
   switch hasValidTarget {
   | false => None
@@ -89,7 +90,10 @@ let buildExportHotspotEntry = (
       "startPitch": hotspot.startPitch->Nullable.fromOption,
       "waypoints": hotspot.waypoints->Nullable.fromOption,
       "truePitch": hotspot.pitch,
-      "viewFrame": hotspot.viewFrame->Nullable.fromOption,
+      "viewFrame": switch arrivalView {
+      | Some(v) => Nullable.make(v)
+      | None => hotspot.viewFrame->Nullable.fromOption
+      },
       "targetYaw": hotspot.targetYaw->Nullable.fromOption,
       "targetPitch": hotspot.targetPitch->Nullable.fromOption,
     }

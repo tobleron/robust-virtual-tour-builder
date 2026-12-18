@@ -53,7 +53,7 @@ let hotspot = (h: Types.hotspot) => {
 }
 
 let scene = (s: Types.scene) => {
-  Encode.object([
+  let base = [
     ("id", Encode.string(s.id)),
     ("name", Encode.string(s.name)),
     ("file", fileWithFallback(s.file, ~fallbackName=s.name)),
@@ -70,7 +70,14 @@ let scene = (s: Types.scene) => {
     ("labelSet", Encode.bool(s.labelSet)),
     ("isAutoForward", Encode.bool(s.isAutoForward)),
     ("sequenceId", Encode.int(s.sequenceId)),
-  ])
+  ]
+  // Only written when set, so projects without an arrival view encode exactly
+  // as they did before.
+  let withArrival = switch s.arrivalView {
+  | Some(v) => Belt.Array.concat(base, [("arrivalView", viewFrame(v))])
+  | None => base
+  }
+  Encode.object(withArrival)
 }
 
 let timelineItem = (t: Types.timelineItem) => {

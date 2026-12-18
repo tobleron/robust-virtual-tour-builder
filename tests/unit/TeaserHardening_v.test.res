@@ -164,6 +164,7 @@ describe("Teaser Hardening Regression", () => {
         labelSet: false,
         isAutoForward: false,
         sequenceId: 0,
+        arrivalView: None,
       }
     }
     let _mockDispatch = _ => ()
