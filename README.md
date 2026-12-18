@@ -11,8 +11,7 @@
 <!-- METADATA_START -->
 **Version:** 5.4.1 (Build 0)  
 **Directing Developer:** Arto Kalishian  
-**Release Date:** December 6, 2026  
-**Status:** Commercial Ready
+**Release Date:** December 6, 2026
 <!-- METADATA_END -->
 
 Robust Virtual Tour Builder is an open source local-first web app for creating, exporting, and delivering interactive 360 virtual tours.
@@ -22,13 +21,14 @@ It is built first for real estate brokers, solo operators, and small teams who w
 The stable adopter path is the `main` branch.
 
 Quick links:
-- [Try it](#try-it)
+- [See the demo](#see-it)
+- [Why this project](#why-this-project)
 - [How to use it](#how-to-use-it)
 - [Insta360 quick start](#insta360-quick-start)
 - [Docker quick start](#docker-quick-start)
 - [Stable setup](#stable-setup)
-- [Donations & maintenance](#donations--maintenance)
 - [Developer guide](#development--contribution-guide)
+- [Donations & maintenance](#donations--maintenance)
 
 ## What This App Is
 
@@ -85,6 +85,8 @@ A tour is one HTML file. This is a real four-room tour built from four 360 photo
 - [Open the demo tour](docs/demo/lythwood-tour.html) (in the repo, works offline)
 - [Open it on the web](https://tobleron.github.io/robust-virtual-tour-builder/demo/lythwood-tour.html)
 
+The copy in this repo always works offline, with no account and no connection. The web link above is a convenience and may be withdrawn at any time.
+
 The glass panel on the left is the tour's own control surface: looking mode, manual, semi-auto and auto navigation, and the room shortcuts. Every hotspot sits on a door or a gateway, so the tour is walked the way a person walks the house. The terrace leads into the lounge, the lounge into the bedroom, the bedroom back to the lounge, and the terrace gateway out to the field.
 
 | Lounge | Bedroom | Back in the lounge |
@@ -108,8 +110,53 @@ Exporting a four-scene tour takes about two and a half minutes on a laptop, and 
 Tutorial video:
 - [YouTube walkthrough](https://www.youtube.com/watch?v=vs6D9xw4wZA)
 
-Note:
-- this demo link is public for evaluation only and may stop working after a limited time
+
+## Why This Project
+
+- **Local-first editing:** keep working project state on your machine by default
+- **Single-server stable runtime:** the stable builder path serves UI and API from one origin
+- **Structured authoring model:** scenes, floors, hotspots, traversal, and publishing are all part of one workflow
+- **Typed architecture:** ReScript frontend and Rust backend reduce whole classes of runtime mistakes
+
+## What The App Does
+
+### Builder
+- import panoramic scenes and project packages
+- manage scenes, floors, labels, hotspots, traversal, and tagging
+- export self-contained tours
+- support teaser/video workflows and publish-ready packaging
+
+### Reliability Layer
+- track long-running operations through a unified lifecycle
+- preserve local state with recovery-oriented persistence
+- supervise navigation with structured cancellation and retry semantics
+- support first-run setup and local auth reset flows
+
+## Minimal Workflow
+
+```text
+Shoot 360 photos (e.g. Insta360)
+        ↓
+Upload scenes into the local builder
+        ↓
+Organize floors / scenes / labels
+        ↓
+Direct the virtual tour with hotspots and traversal
+        ↓
+Export tour ZIP package
+        ↓
+Share the exported tour with customers
+```
+
+Optional parallel output:
+
+```text
+Same tour project
+        ↓
+Run teaser / video workflow
+        ↓
+Generate promotional WebM content
+```
 
 ## How to Use It
 
@@ -134,9 +181,9 @@ Got an Insta360 camera (X3, X4, ONE X2, ONE RS 1-inch 360 and similar)? Here is 
 
 ### Tested hardware
 
-The workflow is tested with the **Insta360 X3**. Newer models give equivalent or better source images and need no different steps, and an older camera is fine as long as it exports a stitched equirectangular JPG, which is the format the builder expects.
+The workflow is tested with the **Insta360 X3**. Any camera works as long as it exports a stitched equirectangular JPG, which is the format the builder expects.
 
-**Output format.** Uploads become **WebP** at three sizes, 4K, 2K and HD, when a tour is built. That is what keeps a tour package small enough to send to a client, and it is why the JPG you upload can stay at full camera quality.
+**Output format.** The builder converts each upload to **WebP** at three sizes, 4K, 2K and HD, as part of the upload. That is what keeps a tour package small enough to send to a client, and it is why the JPG you upload can stay at full camera quality.
 
 Tips:
 - Use the highest quality export your camera offers. The builder converts and resizes on upload, so the detail is there when a client opens the tour full screen.
@@ -250,53 +297,6 @@ On local installs:
 - full reset is opt-in and wipes local project data
 
 Full setup details: [docs/operations/local-builder-setup.md](docs/operations/local-builder-setup.md)
-
-## Why This Project
-
-- **Local-first editing:** keep working project state on your machine by default
-- **Single-server stable runtime:** the stable builder path serves UI and API from one origin
-- **Structured authoring model:** scenes, floors, hotspots, traversal, and publishing are all part of one workflow
-- **Typed architecture:** ReScript frontend and Rust backend reduce whole classes of runtime mistakes
-
-## What The App Does
-
-### Builder
-- import panoramic scenes and project packages
-- manage scenes, floors, labels, hotspots, traversal, and tagging
-- export self-contained tours
-- support teaser/video workflows and publish-ready packaging
-
-### Reliability Layer
-- track long-running operations through a unified lifecycle
-- preserve local state with recovery-oriented persistence
-- supervise navigation with structured cancellation and retry semantics
-- support first-run setup and local auth reset flows
-
-## Minimal Workflow
-
-```text
-Shoot 360 photos (e.g. Insta360)
-        ↓
-Upload scenes into the local builder
-        ↓
-Organize floors / scenes / labels
-        ↓
-Direct the virtual tour with hotspots and traversal
-        ↓
-Export tour ZIP package
-        ↓
-Share the exported tour with customers
-```
-
-Optional parallel output:
-
-```text
-Same tour project
-        ↓
-Run teaser / video workflow
-        ↓
-Generate promotional WebM content
-```
 
 ## Current Feature Areas
 
