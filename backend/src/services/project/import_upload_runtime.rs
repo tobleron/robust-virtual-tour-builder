@@ -208,7 +208,10 @@ pub async fn complete_session(
         ));
     }
 
-    let _ = remove_session(manager, upload_id, user_id).await;
+    /* The session and its chunks stay until the caller has actually imported
+       the package. They used to be removed here, before the zip was parsed,
+       so a package that failed to parse left the client's retry with
+       "Upload session not found or expired" and nothing to retry against. */
     Ok(assembled_path)
 }
 

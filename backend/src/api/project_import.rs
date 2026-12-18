@@ -304,6 +304,16 @@ pub async fn import_project_complete(
     };
 
     let response = import_project_from_zip_path(&user, &assembled_zip).await?;
+
+    /* Only now is the upload really used up. If the import above failed, the
+       session and its chunks are still there for the client to retry. */
+    if let Err(e) = upload_manager
+        .finish_session(&user.id, &payload.upload_id)
+        .await
+    {
+        tracing::warn!(module = "ProjectManager", error = %e, "IMPORT_SESSION_CLEANUP_FAILED");
+    }
+
     tracing::info!(
         module = "ProjectManager",
         user_id = %user.id,

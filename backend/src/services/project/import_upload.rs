@@ -148,6 +148,13 @@ impl ChunkedProjectImportManager {
         .await
     }
 
+    /// Drop the session once the import that used it has succeeded. A failed
+    /// import keeps it, so the client can retry the same chunks, and a session
+    /// nobody comes back for expires and is cleaned up like any other.
+    pub async fn finish_session(&self, user_id: &str, upload_id: &str) -> Result<bool, String> {
+        self.remove_session(upload_id, user_id).await
+    }
+
     pub async fn abort_session(&self, user_id: &str, upload_id: &str) -> Result<bool, String> {
         self.cleanup_expired().await;
         self.remove_session(upload_id, user_id).await
@@ -241,6 +248,7 @@ impl ChunkedProjectImportManager {
 mod tests {
     use super::*;
     use crate::services::project::import_session::MIN_IMPORT_CHUNK_SIZE_BYTES;
+    use std::time::Duration;
 
     #[tokio::test]
     async fn completes_chunked_payload_and_reassembles_in_order() {
@@ -303,6 +311,99 @@ mod tests {
         assert_eq!(bytes[(chunk_size * 2) + 1], b'c');
 
         let _ = tokio::fs::remove_file(assembled).await;
+    }
+
+    #[tokio::test]
+    async fn a_failed_import_keeps_the_session_so_a_retry_can_complete() {
+        /* The CI failure this covers: completing an upload whose bytes were not
+           a readable zip removed the session first, so the client's retry got
+           "Upload session not found or expired" with nothing left to retry. */
+        let manager = ChunkedProjectImportManager::new().expect("manager should initialize");
+        let chunk_size = MIN_IMPORT_CHUNK_SIZE_BYTES;
+        let total_size = chunk_size as u64;
+        let init = manager
+            .init_session("user-a", "project.zip", total_size, Some(chunk_size))
+            .await
+            .expect("init should succeed");
+        manager
+            .save_chunk(
+                "user-a",
+                &init.upload_id,
+                0,
+                vec![b'a'; chunk_size],
+                Some(chunk_size),
+            )
+            .await
+            .expect("chunk should be accepted");
+
+        let first = manager
+            .complete_session("user-a", &init.upload_id, "project.zip", total_size, 1)
+            .await
+            .expect("assembly should still succeed");
+        let _ = tokio::fs::remove_file(&first).await;
+
+        let status = manager
+            .status("user-a", &init.upload_id)
+            .await
+            .expect("the session must survive a failed import");
+        assert_eq!(status.received_chunks, vec![0]);
+
+        let retry = manager
+            .complete_session("user-a", &init.upload_id, "project.zip", total_size, 1)
+            .await
+            .expect("the retry must be able to complete");
+        let _ = tokio::fs::remove_file(&retry).await;
+
+        manager
+            .finish_session("user-a", &init.upload_id)
+            .await
+            .expect("finishing should succeed");
+        assert!(
+            manager.status("user-a", &init.upload_id).await.is_err(),
+            "a finished session must be gone"
+        );
+    }
+
+    #[tokio::test]
+    async fn an_abandoned_upload_is_cleaned_up_rather_than_leaking() {
+        let manager =
+            ChunkedProjectImportManager::with_ttl(Duration::from_millis(1)).expect("manager");
+        let chunk_size = MIN_IMPORT_CHUNK_SIZE_BYTES;
+        let total_size = chunk_size as u64;
+        let init = manager
+            .init_session("user-a", "project.zip", total_size, Some(chunk_size))
+            .await
+            .expect("init should succeed");
+        manager
+            .save_chunk(
+                "user-a",
+                &init.upload_id,
+                0,
+                vec![b'a'; chunk_size],
+                Some(chunk_size),
+            )
+            .await
+            .expect("chunk should be accepted");
+        let session_dir = {
+            let sessions = manager.sessions.read().await;
+            sessions
+                .get(&init.upload_id)
+                .expect("session should exist")
+                .session_dir
+                .clone()
+        };
+        assert!(session_dir.exists(), "chunks should be on disk");
+
+        std::thread::sleep(Duration::from_millis(20));
+
+        assert!(
+            manager.status("user-a", &init.upload_id).await.is_err(),
+            "an expired session must not be usable"
+        );
+        assert!(
+            !session_dir.exists(),
+            "an abandoned upload's chunks must be removed, not left behind"
+        );
     }
 
     #[tokio::test]
