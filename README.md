@@ -75,7 +75,6 @@ If the project helps you, the most useful support is:
 - use it in real work
 - share it with other brokers
 - star the repository
-- donate if you want to help sustain maintenance
 
 ## See It
 
