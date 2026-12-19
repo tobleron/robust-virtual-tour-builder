@@ -100,10 +100,7 @@ pub fn process_tiny_image_task(
         .map_err(|e| format!("Tiny resize failed: {}", e))?;
     let tiny_img = image::RgbaImage::from_raw(tiny_w, tiny_h, tiny_rgba)
         .ok_or_else(|| "Failed to create tiny image buffer".to_string())?;
-    media::encode_webp(
-        &image::DynamicImage::ImageRgba8(tiny_img),
-        TINY_WEBP_QUALITY,
-    )
+    media::encode_webp_rgba(tiny_img.as_raw(), tiny_w, tiny_h, TINY_WEBP_QUALITY)
 }
 
 pub fn process_large_image_task(
@@ -130,7 +127,7 @@ pub fn process_large_image_task(
                 .map_err(|e| format!("Resize failed: {}", e))?;
         let img = image::RgbaImage::from_raw(target_w, target_h, resized_rgba)
             .ok_or_else(|| "Failed to create image buffer".to_string())?;
-        media::encode_webp(&image::DynamicImage::ImageRgba8(img), WEBP_QUALITY)
+        media::encode_webp_rgba(img.as_raw(), target_w, target_h, WEBP_QUALITY)
     }
 }
 

@@ -16,6 +16,22 @@ pub fn encode_webp(img: &DynamicImage, quality: f32) -> Result<Vec<u8>, String> 
     Ok(webp.to_vec())
 }
 
+/// Encode a buffer we already hold as RGBA. `encode_webp` takes a DynamicImage
+/// and copies the whole picture to RGBA again, which for a 4K panorama is a
+/// second full-size buffer for nothing.
+pub fn encode_webp_rgba(
+    rgba: &[u8],
+    width: u32,
+    height: u32,
+    quality: f32,
+) -> Result<Vec<u8>, String> {
+    if width == 0 || height == 0 {
+        return Err("Invalid dimensions".to_string());
+    }
+    let encoder = webp::Encoder::from_rgba(rgba, width, height);
+    Ok(encoder.encode(quality).to_vec())
+}
+
 pub fn inject_remx_chunk(
     webp_data: Vec<u8>,
     metadata: &MetadataResponse,
