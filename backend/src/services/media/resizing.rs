@@ -111,7 +111,7 @@ mod fit_tests {
 
     #[test]
     fn a_tall_image_is_limited_by_the_box_height() {
-        assert_eq!(fit_within(1000, 4000, 4096, 4096), (1024, 4096));
+        assert_eq!(fit_within(1000, 8000, 4096, 4096), (512, 4096));
     }
 
     #[test]
