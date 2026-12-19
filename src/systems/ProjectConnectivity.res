@@ -42,23 +42,25 @@ let findScenesWithoutExits = (scenes: array<scene>) => {
  * Validates that all scenes have tags (labels).
  */
 let validateTags = (scenes: array<scene>): result<unit, validationError> => {
-  let untaggedScenes = scenes->Belt.Array.keep(s => {
-    let label = s.label->String.trim
-    label == "" || String.toLowerCase(label) == "untagged"
+  // Name the scene by where it sits in the tour. The scene's own name is the
+  // uploaded file's name for anything the app has not labelled yet
+  // ("004_Untagged.webp"), which tells the person reading the message nothing
+  // about which room in their tour still needs naming.
+  let positions = scenes->Belt.Array.reduceWithIndex([], (acc, scene, index) => {
+    let label = scene.label->String.trim
+    let hasNoRoom = label == "" || String.toLowerCase(label) == "untagged"
+    hasNoRoom ? Belt.Array.concat(acc, [Belt.Int.toString(index + 1)]) : acc
   })
 
-  if Belt.Array.length(untaggedScenes) > 0 {
-    let msg =
-      "Untagged: " ++
-      truncateSceneList(untaggedScenes->Belt.Array.map(s => s.label != "" ? s.label : s.name))
-    let sceneNames = truncateSceneList(
-      untaggedScenes->Belt.Array.map(s => s.label != "" ? s.label : s.name),
-    )
-    Error({
-      message: msg,
-      scenes: sceneNames,
-      count: Belt.Array.length(untaggedScenes),
-    })
+  let count = Belt.Array.length(positions)
+  if count > 0 {
+    let shown = truncateSceneList(positions)
+    let msg = if count == 1 {
+      "Scene " ++ shown ++ " has no room name yet. Name the room with the # button on that scene."
+    } else {
+      "Scenes " ++ shown ++ " have no room name yet. Name each room with the # button on the scene."
+    }
+    Error({message: msg, scenes: shown, count})
   } else {
     Ok()
   }

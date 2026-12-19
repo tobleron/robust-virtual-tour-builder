@@ -627,3 +627,27 @@
         gap: 8px;
     }
 }
+
+.publish-options-notice {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-bottom: 12px;
+    padding: 10px 12px;
+    border: 1px solid rgba(251, 191, 36, 0.45);
+    border-radius: 12px;
+    background: rgba(251, 191, 36, 0.12);
+}
+
+.publish-options-notice-title {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    color: rgba(253, 230, 138, 0.95);
+}
+
+.publish-options-notice-body {
+    font-size: 13px;
+    line-height: 1.35;
+    color: rgba(255, 255, 255, 0.9);
+}

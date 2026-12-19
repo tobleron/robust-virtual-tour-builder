@@ -5,6 +5,19 @@ let make = (~onOptionsChanged: SidebarBase.SidebarTypes.publishOptions => unit) 
   let (includeLogo, setIncludeLogo) = React.useState(_ => true)
   let (includeMarketing, setIncludeMarketing) = React.useState(_ => true)
 
+  // Publishing is refused while any scene has no room name
+  // (ProjectConnectivity.validateTags). Say so here, before the button is
+  // pressed, and say it in the tour's own terms: scene numbers, not the
+  // uploaded file names, which is all the exporter can see.
+  let scenes = AppContext.useSceneSlice().scenes
+  let scenesWithoutRoom = scenes->Belt.Array.reduceWithIndex([], (acc, scene, index) => {
+    let label = scene.label->String.trim
+    let hasNoRoom = label == "" || String.toLowerCase(label) == "untagged"
+    hasNoRoom ? Belt.Array.concat(acc, [Belt.Int.toString(index + 1)]) : acc
+  })
+  let roomCount = Belt.Array.length(scenesWithoutRoom)
+  let roomList = scenesWithoutRoom->Array.joinUnsafe(", ")
+
   let buildSelectedProfiles = (~includeWebPackageValue, ~includeStandalone2kValue) => {
     let acc = ref([])
     if includeWebPackageValue {
@@ -41,6 +54,28 @@ let make = (~onOptionsChanged: SidebarBase.SidebarTypes.publishOptions => unit) 
     </span>
 
   <div className="publish-options-panel text-white">
+    {if roomCount > 0 {
+      <div className="publish-options-notice">
+        <div className="publish-options-notice-title">
+          {React.string(
+            roomCount == 1
+              ? "One scene still needs a room name"
+              : Belt.Int.toString(roomCount) ++ " scenes still need a room name",
+          )}
+        </div>
+        <div className="publish-options-notice-body">
+          {React.string(
+            (roomCount == 1 ? "Scene " : "Scenes ") ++
+            roomList ++
+            (roomCount == 1
+              ? " has"
+              : " have") ++ " no room name yet, and the export stops there. Use the # button on the scene to name its room, then publish.",
+          )}
+        </div>
+      </div>
+    } else {
+      React.null
+    }}
     <div className="publish-options-section">
       <div className="publish-options-section-label"> {React.string("Package")} </div>
       <label className="publish-options-row">
