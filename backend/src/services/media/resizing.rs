@@ -88,7 +88,12 @@ pub fn fit_within(src_w: u32, src_h: u32, max_w: u32, max_h: u32) -> (u32, u32) 
         return (max_w.max(1), max_h.max(1));
     }
 
-    let scale = f64::min(max_w as f64 / src_w as f64, max_h as f64 / src_h as f64);
+    // Fit inside the box, but never enlarge: a source smaller than the box has no
+    // detail to gain from it, and enlarging only makes the encoder work harder.
+    let scale = f64::min(
+        f64::min(max_w as f64 / src_w as f64, max_h as f64 / src_h as f64),
+        1.0,
+    );
     let width = ((src_w as f64) * scale).round().max(1.0) as u32;
     let height = ((src_h as f64) * scale).round().max(1.0) as u32;
 
@@ -100,8 +105,8 @@ mod fit_tests {
     use super::fit_within;
 
     #[test]
-    fn a_two_to_one_panorama_keeps_its_shape_inside_a_square_box() {
-        assert_eq!(fit_within(3840, 1920, 4096, 4096), (4096, 2048));
+    fn a_large_two_to_one_panorama_keeps_its_shape_inside_a_square_box() {
+        assert_eq!(fit_within(7680, 3840, 4096, 4096), (4096, 2048));
     }
 
     #[test]
@@ -117,6 +122,11 @@ mod fit_tests {
     #[test]
     fn the_tiny_box_keeps_the_shape_too() {
         assert_eq!(fit_within(3840, 1920, 512, 512), (512, 256));
+    }
+
+    #[test]
+    fn a_panorama_that_already_fits_is_not_enlarged() {
+        assert_eq!(fit_within(3840, 1920, 4096, 4096), (3840, 1920));
     }
 
     #[test]
