@@ -79,3 +79,48 @@ pub fn resize_fast(
         .map(image::DynamicImage::ImageRgba8)
         .ok_or_else(|| "Failed to create RgbaImage from resized data".to_string())
 }
+
+/// Fit `src_w` by `src_h` inside a `max_w` by `max_h` box without changing the
+/// picture's shape. A panorama is 2:1, so forcing it into a square stretches it
+/// vertically and makes the encoder work on twice the pixels it needs to.
+pub fn fit_within(src_w: u32, src_h: u32, max_w: u32, max_h: u32) -> (u32, u32) {
+    if src_w == 0 || src_h == 0 || max_w == 0 || max_h == 0 {
+        return (max_w.max(1), max_h.max(1));
+    }
+
+    let scale = f64::min(max_w as f64 / src_w as f64, max_h as f64 / src_h as f64);
+    let width = ((src_w as f64) * scale).round().max(1.0) as u32;
+    let height = ((src_h as f64) * scale).round().max(1.0) as u32;
+
+    (width.min(max_w), height.min(max_h))
+}
+
+#[cfg(test)]
+mod fit_tests {
+    use super::fit_within;
+
+    #[test]
+    fn a_two_to_one_panorama_keeps_its_shape_inside_a_square_box() {
+        assert_eq!(fit_within(3840, 1920, 4096, 4096), (4096, 2048));
+    }
+
+    #[test]
+    fn a_tall_image_is_limited_by_the_box_height() {
+        assert_eq!(fit_within(1000, 4000, 4096, 4096), (1024, 4096));
+    }
+
+    #[test]
+    fn an_image_already_inside_the_box_keeps_its_own_size() {
+        assert_eq!(fit_within(1920, 960, 4096, 4096), (1920, 960));
+    }
+
+    #[test]
+    fn the_tiny_box_keeps_the_shape_too() {
+        assert_eq!(fit_within(3840, 1920, 512, 512), (512, 256));
+    }
+
+    #[test]
+    fn a_degenerate_size_does_not_divide_by_zero() {
+        assert_eq!(fit_within(0, 0, 512, 512), (512, 512));
+    }
+}
