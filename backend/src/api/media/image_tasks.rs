@@ -5,6 +5,7 @@ use crate::api::utils::{PROCESSED_IMAGE_WIDTH, TINY_WEBP_QUALITY, WEBP_QUALITY};
 use crate::models::{ExifMetadata, MetadataResponse};
 use crate::services::media;
 
+pub const TINY_IMAGE_MAX: u32 = 512;
 pub const DEFAULT_MAX_DECODE_DIMENSION: u32 = 16_384;
 pub const DEFAULT_MAX_DECODE_ALLOC_BYTES: u64 = 1_073_741_824; // 1 GiB
 
@@ -93,9 +94,11 @@ pub fn process_tiny_image_task(
     src_w: u32,
     src_h: u32,
 ) -> Result<Vec<u8>, String> {
-    let tiny_rgba = media::resize_fast_rgba_progressive(src_rgba, src_w, src_h, 512, 512)
+    // Keep the picture's shape: a 2:1 panorama must not be squashed into a square.
+    let (tiny_w, tiny_h) = media::fit_within(src_w, src_h, TINY_IMAGE_MAX, TINY_IMAGE_MAX);
+    let tiny_rgba = media::resize_fast_rgba_progressive(src_rgba, src_w, src_h, tiny_w, tiny_h)
         .map_err(|e| format!("Tiny resize failed: {}", e))?;
-    let tiny_img = image::RgbaImage::from_raw(512, 512, tiny_rgba)
+    let tiny_img = image::RgbaImage::from_raw(tiny_w, tiny_h, tiny_rgba)
         .ok_or_else(|| "Failed to create tiny image buffer".to_string())?;
     media::encode_webp(
         &image::DynamicImage::ImageRgba8(tiny_img),
@@ -117,17 +120,16 @@ pub fn process_large_image_task(
         );
         Ok(data.to_vec())
     } else {
-        let resized_rgba = media::resize_fast_rgba_progressive(
-            src_rgba,
-            src_w,
-            src_h,
-            PROCESSED_IMAGE_WIDTH,
-            PROCESSED_IMAGE_WIDTH,
-        )
-        .map_err(|e| format!("Resize failed: {}", e))?;
-        let img =
-            image::RgbaImage::from_raw(PROCESSED_IMAGE_WIDTH, PROCESSED_IMAGE_WIDTH, resized_rgba)
-                .ok_or_else(|| "Failed to create image buffer".to_string())?;
+        // Keep the picture's shape inside the 4096 box. Resizing to 4096 by 4096
+        // squashed every panorama into a square and made the encoder chew through
+        // twice the pixels it needed to.
+        let (target_w, target_h) =
+            media::fit_within(src_w, src_h, PROCESSED_IMAGE_WIDTH, PROCESSED_IMAGE_WIDTH);
+        let resized_rgba =
+            media::resize_fast_rgba_progressive(src_rgba, src_w, src_h, target_w, target_h)
+                .map_err(|e| format!("Resize failed: {}", e))?;
+        let img = image::RgbaImage::from_raw(target_w, target_h, resized_rgba)
+            .ok_or_else(|| "Failed to create image buffer".to_string())?;
         media::encode_webp(&image::DynamicImage::ImageRgba8(img), WEBP_QUALITY)
     }
 }
