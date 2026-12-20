@@ -155,6 +155,17 @@ let createResultFiles = async (extractedResult, originalName) => {
   }
 }
 
+let timeoutAfter = (delayMs: int, value: 'a): Promise.t<'a> =>
+  Promise.make((resolve, _reject) => {
+    let _ = ReBindings.Window.setTimeout(() => resolve(value), delayMs)
+  })
+
+let extractExifBounded = (file: File.t): Promise.t<result<exifMetadata, string>> =>
+  Promise.race([
+    FeatureLoaders.extractExifFromFileLazy(file),
+    timeoutAfter(Constants.Media.uploadExifExtractionTimeoutMs, Error("Exif extraction timed out")),
+  ])
+
 let processAndAnalyzeImage = (file: File.t, ~onStatus: option<statusCallback>): Promise.t<
   result<processResult, string>,
 > => {
@@ -176,13 +187,26 @@ let processAndAnalyzeImage = (file: File.t, ~onStatus: option<statusCallback>): 
   let _fetchStart = now()
 
   Promise.all2((
-    FeatureLoaders.extractExifFromFileLazy(file),
+    extractExifBounded(file),
     ImageOptimizer.compressToWebP(file, Constants.Media.uploadWebpQuality),
   ))
   ->Promise.then(((exifResult, compressionResult)) => {
     let exifDataOpt = switch exifResult {
     | Ok(exif) => Some(exif)
-    | Error(_) => None
+    | Error(msg) =>
+      // Exif is optional: a slow or stalled import must not hold the upload.
+      if String.includes(msg, "timed out") {
+        Logger.warn(
+          ~module_="Resizer",
+          ~message="EXIF_EXTRACTION_TIMED_OUT",
+          ~data=Some({
+            "file": File.name(file),
+            "timeoutMs": Belt.Int.toString(Constants.Media.uploadExifExtractionTimeoutMs),
+          }),
+          (),
+        )
+      }
+      None
     }
     switch compressionResult {
     | Ok(webpBlob) =>
