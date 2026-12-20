@@ -46,6 +46,12 @@ jobs:
       # starts the backend here, so without this the backend's own tracing
       # never reaches the job log and a failing upload shows up as a bare 500.
       DEBUG: 'pw:webserver'
+      # The suite's uploads are image processing on the backend. A debug build
+      # takes about fifteen times as long on the same picture (measured: 27.5s
+      # against 1.8s for one 3840x1920 upload), which is what pushed the
+      # scene-count waits past their budget. Build it once, in release, and have
+      # the dev stack run that binary.
+      E2E_BACKEND_PREBUILT: '1'
 
     steps:
       - name: Checkout Code
@@ -73,7 +79,7 @@ jobs:
           cache: true
 
       - name: Build the backend
-        run: cargo build --manifest-path backend/Cargo.toml
+        run: cargo build --release --manifest-path backend/Cargo.toml
 
       - name: Install System Dependencies
         run: |

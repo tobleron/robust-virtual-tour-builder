@@ -136,8 +136,12 @@ export default defineConfig({
   projects: filteredProjects,
   /* Run your local dev server before starting the tests */
   webServer: {
-    command:
-      'npm run res:build && concurrently --kill-others -n "BACK,FRONT" -c "blue,green" "npm run dev:backend" "npm run dev:frontend"',
+    // CI builds the backend once in release and points the stack at that binary:
+    // a debug backend takes about fifteen times as long on one image upload,
+    // which is longer than the scene-count waits allow.
+    command: `npm run res:build && concurrently --kill-others -n "BACK,FRONT" -c "blue,green" "${
+      process.env.E2E_BACKEND_PREBUILT ? 'npm run dev:backend:prebuilt' : 'npm run dev:backend'
+    }" "npm run dev:frontend"`,
     url: 'http://localhost:3000',
     reuseExistingServer: isBudgetMode ? false : true,
     // The dev stack has to compile ReScript and start rsbuild before it answers;
