@@ -354,9 +354,7 @@ Start with [CONTRIBUTING.md](CONTRIBUTING.md) for the path from a fresh clone to
 
 ## License
 
-This project uses a dual-license model:
-- **AGPL v3** for users comfortable with AGPL compliance
-- **Commercial terms** for proprietary or separately contracted use
+AGPL v3, free for any use including commercial work; commercial terms exist only for embedding it in a proprietary product or for paid support.
 
 Start here:
 - [docs/security/licensing.md](docs/security/licensing.md)
@@ -368,7 +366,6 @@ Start here:
 Maintained by **Arto Kalishian**, the original developer of Robust Virtual Tour Builder.
 
 - Email: `arto.eg@gmail.com`
-- Phone / WhatsApp: `+201005684094`
 - Website: `https://www.robust-vtb.com`
 - GitHub Issues: use the repo issue tracker for bugs and setup problems
 - Commercial / implementation inquiries: contact directly by email
