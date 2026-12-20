@@ -105,11 +105,15 @@ let make = React.memo(() => {
   let endIndex = startIndex + visibleCount->Float.toInt + buffer * 2
   let endIndex = Math.Int.min(Array.length(sceneSlice.scenes) - 1, endIndex)
 
+  // The handler closes over sceneSlice, so the slice itself is a dependency.
+  // Keying it on activeIndex alone left a stale slice after an upload: the list
+  // rendered the new scene but the handler still held the shorter scenes array,
+  // so a click on it found no target and did nothing until another scene changed.
   let handleSceneClick = React.useMemo3(
     () =>
       index =>
         SceneListSupport.handleSceneClick(~sceneSlice, ~uiSlice, ~canNavigate, ~dispatch, index),
-    (sceneSlice.activeIndex, uiSlice.isLinking, canNavigate),
+    (sceneSlice, uiSlice.isLinking, canNavigate),
   )
 
   let handleDelete = React.useMemo1(
