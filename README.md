@@ -1,6 +1,6 @@
 # Robust Virtual Tour Builder
 
-[![The Lythwood demo tour, opened in the lounge](docs/images/tour-hero.jpg)](https://tobleron.github.io/robust-virtual-tour-builder/demo/lythwood-tour.html)
+[![The Lythwood demo tour, opening on the field below the house](docs/images/tour-hero.jpg)](https://tobleron.github.io/robust-virtual-tour-builder/demo/lythwood-tour.html)
 
 **Walk a real tour:** [open the demo in your browser](https://tobleron.github.io/robust-virtual-tour-builder/demo/lythwood-tour.html) or [open the same file from this repo](docs/demo/lythwood-tour.html). Four rooms, one HTML file, works offline.
 
