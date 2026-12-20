@@ -363,6 +363,12 @@ module Media = {
   let uploadValidateWorkerTimeoutMs = 4000
   let uploadFingerprintWorkerTimeoutMs = 6000
   let exifWorkerTimeoutMs = 4000
+  // Exif is optional metadata on an upload, but it is fetched through a lazy
+  // dynamic import. A stalled or slow chunk fetch for that module used to hold
+  // the whole upload at "Optimizing 10%" until the 300 s processing guard fired,
+  // because the exif leg had no bound of its own. Eight seconds is well past a
+  // normal chunk load and short enough that a person does not notice.
+  let uploadExifExtractionTimeoutMs = 8000
   let tinyWorkerTimeoutMs = 4000
 }
 let sceneLoadTimeout = 30000
