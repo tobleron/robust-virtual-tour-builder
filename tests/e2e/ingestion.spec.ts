@@ -8,7 +8,10 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const FIXTURES_DIR = path.join(__dirname, 'fixtures');
-const ZIP_PATH = path.resolve(process.cwd(), 'tests/e2e/fixtures/tour.vt.zip');
+// The large-import case: a 29-scene project named Layan, built by
+// fixtures/setup_fixtures.mjs. It used to be a client archive that no longer
+// exists in the repo; the assertions below were never wrong, the fixture was.
+const ZIP_PATH = path.resolve(process.cwd(), 'tests/e2e/fixtures/layan_complete_tour.zip');
 const IMAGE_PATH = path.join(FIXTURES_DIR, 'image.jpg');
 const IMAGE2_PATH = path.join(FIXTURES_DIR, 'image2.jpg');
 
