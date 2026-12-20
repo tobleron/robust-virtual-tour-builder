@@ -10,6 +10,7 @@ const __dirname = path.dirname(__filename);
 const FIXTURES_DIR = path.join(__dirname, 'fixtures');
 const ZIP_PATH = path.resolve(process.cwd(), 'tests/e2e/fixtures/tour.vt.zip');
 const IMAGE_PATH = path.join(FIXTURES_DIR, 'image.jpg');
+const IMAGE2_PATH = path.join(FIXTURES_DIR, 'image2.jpg');
 
 test.describe('Ingestion Pipeline', () => {
   test.beforeEach(async ({ page }) => {
@@ -27,5 +28,22 @@ test.describe('Ingestion Pipeline', () => {
 
   test('should upload images and create new scenes', async ({ page }) => {
     await uploadImageAndWaitForSceneCount(page, IMAGE_PATH, 1, 30000);
+  });
+
+  // Regression: the sidebar used to memoise its click handler on activeIndex
+  // alone. After an upload the list rendered the new scene but the handler still
+  // held the shorter scenes array, so clicking the new thumbnail did nothing
+  // until some other scene changed. A person sees a dead thumbnail.
+  test('clicking a newly uploaded scene opens it', async ({ page }) => {
+    await uploadImageAndWaitForSceneCount(page, IMAGE_PATH, 1, 90000);
+    await uploadImageAndWaitForSceneCount(page, IMAGE2_PATH, 2, 90000);
+
+    const items = page.locator('.scene-item');
+    await expect(items).toHaveCount(2, { timeout: 30000 });
+
+    // Click the thumbnail side of the row, not the metadata chips in the middle.
+    await items.nth(1).click({ position: { x: 60, y: 32 } });
+
+    await expect(items.nth(1)).toHaveClass(/active/, { timeout: 20000 });
   });
 });
