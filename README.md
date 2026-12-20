@@ -366,7 +366,7 @@ Start here:
 Maintained by **Arto Kalishian**, the original developer of Robust Virtual Tour Builder.
 
 - Email: `arto.eg@gmail.com`
-- Website: `https://www.robust-vtb.com`
+- Live demo: `https://tobleron.github.io/robust-virtual-tour-builder/demo/lythwood-tour.html`
 - GitHub Issues: use the repo issue tracker for bugs and setup problems
 - Commercial / implementation inquiries: contact directly by email
 
