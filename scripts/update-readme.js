@@ -15,10 +15,9 @@ try {
     const buildNumber = pkg.buildNumber || 0;
     const date = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
     
-    const metadataContent = `**Version:** ${version} (Build ${buildNumber})  
-**Directing Developer:** Arto Kalishian  
-**Release Date:** ${date}  
-**Status:** Commercial Ready`;
+    // One HTML comment: GitHub renders any markdown between the markers as
+    // visible text, so the release metadata is kept inside a comment.
+    const metadataContent = `<!-- Version: ${version} (Build ${buildNumber}) | Directing Developer: Arto Kalishian | Release Date: ${date} -->`;
     
     readme = readme.replace(/<!-- METADATA_START -->[\s\S]*<!-- METADATA_END -->/, `<!-- METADATA_START -->\n${metadataContent}\n<!-- METADATA_END -->`);
 
