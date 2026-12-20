@@ -7,7 +7,6 @@ A local-first app for turning 360° photos into interactive virtual tours you ho
 Open the [four-room demo tour](https://tobleron.github.io/robust-virtual-tour-builder/demo/lythwood-tour.html): built with this tool, one HTML file, works offline.
 
 [![License](https://img.shields.io/badge/license-AGPL_v3-blue.svg)](LICENSE)
-[![GitHub stars](https://img.shields.io/github/stars/tobleron/robust-virtual-tour-builder)](https://github.com/tobleron/robust-virtual-tour-builder/stargazers)
 
 <!-- METADATA_START -->
 <!-- Version: 5.4.1 (Build 0) | Directing Developer: Arto Kalishian | Release Date: December 6, 2026 -->
