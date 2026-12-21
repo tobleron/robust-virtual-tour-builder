@@ -1,0 +1,32 @@
+open Vitest
+
+// The deterministic encoder is opt-in: it only runs when the browser flag is
+// set and WebCodecs is present. In the unit environment neither is true, so
+// these pin the off-state that ships by default and the no-op returns the
+// renderer relies on when the encoder is not in use.
+describe("TeaserEncoderRuntime", _ => {
+  test("reports unavailable when the opt-in flag is absent", t => {
+    t->expect(TeaserRecorder.deterministicEncodeAvailable())->Expect.toBe(false)
+  })
+
+  test("start reports that nothing started when the encoder is off", t => {
+    t
+    ->expect(TeaserRecorder.startDeterministicEncode(~fps=60.0, ~width=1920, ~height=1080))
+    ->Expect.toBe(false)
+  })
+
+  test("waiting on the encoder queue resolves at once when no encoder runs", t => {
+    let resolved = ref(false)
+    let _ = TeaserRecorder.waitForEncoderQueue(6)->Promise.then(() => {
+      resolved := true
+      Promise.resolve()
+    })
+    t->expect(resolved.contents)->Expect.toBe(false)
+  })
+
+  test("frame handoff is a no-op when no encoder is running", t => {
+    t
+    ->expect(TeaserRecorder.encodeDeterministicFrame(Nullable.null, 0, 60.0))
+    ->Expect.toBe(false)
+  })
+})
