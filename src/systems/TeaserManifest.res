@@ -157,13 +157,23 @@ let generateSimulationParityManifest = (
             buildShots(nextState, nextPose, Belt.Array.concat(acc, [shot]), count + 1)
 
           | Complete(_) | None =>
+            // The final shot has no move, so it would otherwise add up to zero
+            // duration and the last room would only ever appear during the
+            // incoming crossfade. Give it the same pre-pan hold the other shots
+            // get, so the room settles and is held before the file ends.
+            let closingHoldMs = calculateSimulationWaitDuration(
+              currentScene,
+              false,
+              false,
+              includeIntroPan,
+            )
             let finalShot: motionShot = {
               sceneId: currentScene.id,
               arrivalPose: currentPose,
               animationSegments: [],
               transitionOut: None,
               pathData: None,
-              waitBeforePanMs,
+              waitBeforePanMs: closingHoldMs,
               blinkAfterPanMs: 0,
             }
             Belt.Array.concat(acc, [finalShot])
