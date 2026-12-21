@@ -37,6 +37,23 @@ function sampleCanvasContent(canvas) {
   }
 }
 
+export function stashShots(summary) {
+  try {
+    window.__TEASER_SHOTS__ = summary;
+  } catch (e) {}
+}
+
+export function diagFrame(frameIndex, shotIndex, sceneId) {
+  if (frameIndex % 60 !== 0) return;
+  diag({
+    f: frameIndex,
+    shot: shotIndex,
+    scene: sceneId,
+    at: Date.now(),
+    q: encoder ? encoder.encodeQueueSize : -1,
+  });
+}
+
 function diag(entry) {
   try {
     if (!window.__TEASER_DIAG__) window.__TEASER_DIAG__ = [];
@@ -45,16 +62,22 @@ function diag(entry) {
 }
 
 export function deterministicEncodeAvailable() {
-  const flag = (() => {
-    try {
-      return window.localStorage.getItem('vtbTeaserEncoder') === 'webcodecs';
-    } catch (e) {
-      return false;
-    }
-  })();
+  // WebCodecs is the default sink: it stamps each frame from the manifest, so
+  // the file's duration is the manifest's instead of the wall clock's. The
+  // MediaRecorder path stays reachable as a kill switch for a browser that
+  // reports WebCodecs but cannot encode, via localStorage.vtbTeaserEncoder =
+  // 'legacy'.
+  let mode = 'webcodecs';
+  try {
+    mode = window.localStorage.getItem('vtbTeaserEncoder') || 'webcodecs';
+  } catch (e) {}
+  if (mode === 'legacy') {
+    console.log('[TeaserEncoder] available mode=legacy');
+    return false;
+  }
   const supported = typeof VideoEncoder !== 'undefined' && typeof VideoFrame !== 'undefined';
-  console.log('[TeaserEncoder] available flag=' + flag + ' supported=' + supported);
-  return flag && supported;
+  console.log('[TeaserEncoder] available mode=' + mode + ' supported=' + supported);
+  return supported;
 }
 
 export function startDeterministicEncode({ fps, width, height, bitrate }) {
