@@ -66,3 +66,46 @@ fn test_broken_link_stops_chain() -> Result<(), Box<dyn std::error::Error>> {
     assert_eq!(result_idx, 0);
     Ok(())
 }
+
+// The authored route the user asked for on Dec 16: corridor, kitchen, back
+// through the same corridor, then the living room. The walk used to stop at the
+// kitchen, because the corridor was already in its visited-scene set, and the
+// export then rendered two scenes. Tracking taken links instead of seen scenes
+// keeps the authored route followable.
+#[test]
+fn test_walk_follows_authored_route_through_a_revisit() -> Result<(), Box<dyn std::error::Error>> {
+    let scenes = vec![
+        create_scene(
+            "corridor",
+            false,
+            vec![("kitchen", false), ("living", false)],
+        ),
+        create_scene("kitchen", false, vec![("corridor", false)]),
+        create_scene("living", false, vec![]),
+    ];
+
+    let path = super::walk::calculate_walk_path(scenes, false)?;
+    let idx: Vec<usize> = path.iter().map(|step| step.idx).collect();
+    assert_eq!(
+        idx,
+        vec![0, 1, 0, 2],
+        "walk should revisit the corridor and then branch to the living room"
+    );
+    Ok(())
+}
+
+// The other half of that change: following links must still terminate. Two
+// scenes pointing at each other reuse the same two links, so the walk stops
+// after coming back rather than ping-ponging until the step cap.
+#[test]
+fn test_walk_terminates_on_two_scene_ping_pong() -> Result<(), Box<dyn std::error::Error>> {
+    let scenes = vec![
+        create_scene("a", false, vec![("b", false)]),
+        create_scene("b", false, vec![("a", false)]),
+    ];
+
+    let path = super::walk::calculate_walk_path(scenes, false)?;
+    let idx: Vec<usize> = path.iter().map(|step| step.idx).collect();
+    assert_eq!(idx, vec![0, 1, 0]);
+    Ok(())
+}
