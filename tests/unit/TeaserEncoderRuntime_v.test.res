@@ -9,6 +9,19 @@ describe("TeaserEncoderRuntime", _ => {
     t->expect(TeaserRecorder.deterministicEncodeAvailable())->Expect.toBe(false)
   })
 
+  test("the legacy opt-out keeps the MediaRecorder path", t => {
+    let store = %raw(`(typeof localStorage !== 'undefined' ? localStorage : null)`)
+    switch store {
+    | None => ()
+    | Some(s) => s["setItem"]("vtbTeaserEncoder", "legacy")
+    }
+    t->expect(TeaserRecorder.deterministicEncodeAvailable())->Expect.toBe(false)
+    switch store {
+    | None => ()
+    | Some(s) => s["removeItem"]("vtbTeaserEncoder")
+    }
+  })
+
   test("start reports that nothing started when the encoder is off", t => {
     t
     ->expect(TeaserRecorder.startDeterministicEncode(~fps=60.0, ~width=1920, ~height=1080))
