@@ -7,24 +7,37 @@ use super::utils::{
     get_hotspot_view,
 };
 
+/// Picks the next authored link to follow.
+///
+/// The walk tracks which *links* have been taken, not which scenes have been
+/// seen. A route the user authored may pass through the same scene twice
+/// (corridor, kitchen, back through the corridor, living room), and a
+/// scene-visited set stops that at the kitchen. Tracking links keeps that route
+/// followable while still terminating: a two-scene ping-pong reuses the same
+/// link, and a used link is never taken again.
 fn find_next_link<'a>(
     scenes: &[Scene],
+    from_idx: usize,
     current_scene: &'a Scene,
-    visited: &HashSet<usize>,
+    used_links: &HashSet<(usize, usize)>,
     require_return: bool,
-) -> Option<&'a Hotspot> {
-    current_scene.hotspots.iter().find(|h| {
-        if require_return && !h.is_return_link.unwrap_or(false) {
-            return false;
-        }
-        if !require_return && h.is_return_link.unwrap_or(false) {
-            return false;
-        }
-        match find_scene_index(scenes, &h.target) {
-            Some(idx) => !visited.contains(&idx),
-            None => false,
-        }
-    })
+) -> Option<(usize, &'a Hotspot)> {
+    current_scene
+        .hotspots
+        .iter()
+        .enumerate()
+        .find(|(link_idx, h)| {
+            if used_links.contains(&(from_idx, *link_idx)) {
+                return false;
+            }
+            if require_return && !h.is_return_link.unwrap_or(false) {
+                return false;
+            }
+            if !require_return && h.is_return_link.unwrap_or(false) {
+                return false;
+            }
+            find_scene_index(scenes, &h.target).is_some()
+        })
 }
 
 fn update_step_with_link(path: &mut [Step], link: &Hotspot) {
@@ -42,16 +55,20 @@ fn update_step_with_link(path: &mut [Step], link: &Hotspot) {
 fn walk_forward_phase(
     scenes: &[Scene],
     path: &mut Vec<Step>,
-    visited: &mut HashSet<usize>,
+    used_links: &mut HashSet<(usize, usize)>,
     current_idx: &mut usize,
     skip_auto_forward: bool,
 ) -> Result<(), String> {
     let mut forward_steps = 0;
     while forward_steps < 12 {
         forward_steps += 1;
-        let current_scene = &scenes[*current_idx];
+        let from_idx = *current_idx;
+        let current_scene = &scenes[from_idx];
 
-        if let Some(link) = find_next_link(scenes, current_scene, visited, false) {
+        if let Some((link_idx, link)) =
+            find_next_link(scenes, from_idx, current_scene, used_links, false)
+        {
+            used_links.insert((from_idx, link_idx));
             let mut next_idx = find_scene_index(scenes, &link.target)
                 .ok_or_else(|| format!("Pathfinding error: Scene '{}' not found", link.target))?;
 
@@ -75,7 +92,6 @@ fn walk_forward_phase(
                 arrival_view: arr_view,
             });
 
-            visited.insert(next_idx);
             *current_idx = next_idx;
         } else {
             break;
@@ -147,10 +163,9 @@ pub fn calculate_walk_path(
         return Ok(Vec::new());
     }
 
-    let mut visited = HashSet::new();
+    let mut used_links: HashSet<(usize, usize)> = HashSet::new();
     let mut path: Vec<Step> = Vec::new();
     let mut current_idx = 0;
-    visited.insert(0);
 
     // Initial view
     let initial_view = if !scenes[0].hotspots.is_empty() {
@@ -176,7 +191,7 @@ pub fn calculate_walk_path(
     walk_forward_phase(
         &scenes,
         &mut path,
-        &mut visited,
+        &mut used_links,
         &mut current_idx,
         skip_auto_forward,
     )?;
