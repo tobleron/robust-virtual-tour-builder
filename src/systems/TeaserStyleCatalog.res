@@ -30,13 +30,13 @@ let options: array<styleOption> = [
   {
     id: toString(Cinematic),
     label: "Cinematic",
-    description: "Full deterministic motion parity with simulation dynamics.",
+    description: "Same route every time, with simulation's pan and dissolve.",
     available: true,
   },
   {
     id: toString(FastShots),
     label: "Fast Shots",
-    description: "Static endpoint scene shots, stitched into a deterministic teaser.",
+    description: "Static endpoint shots stitched into one teaser.",
     available: true,
   },
   {
