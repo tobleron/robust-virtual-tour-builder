@@ -42,7 +42,7 @@ test.describe('Auto-Forward Comprehensive', () => {
     await waitForNavigationStabilization(page, 10000);
     await page.waitForFunction(() => {
       // @ts-ignore
-      const state = window.store.getState();
+      const state = window.__RE_STATE__;
       return state?.navigationState?.navigationFsm === 'IdleFsm' || state?.navigationState?.navigationFsm?.TAG === 0;
     });
 
@@ -104,7 +104,7 @@ test.describe('Auto-Forward Comprehensive', () => {
     await waitForNavigationStabilization(page, 10000);
     await page.waitForFunction(() => {
       // @ts-ignore
-      const state = window.store.getState();
+      const state = window.__RE_STATE__;
       return state?.navigationState?.navigationFsm === 'IdleFsm' || state?.navigationState?.navigationFsm?.TAG === 0;
     });
 
@@ -135,13 +135,13 @@ test.describe('Auto-Forward Comprehensive', () => {
 
     const initialScene = await page.evaluate(() => {
       // @ts-ignore
-      return window.store.getState()?.activeIndex || 0;
+      return window.__RE_STATE__?.activeIndex || 0;
     });
 
     await expect(async () => {
       const currentScene = await page.evaluate(() => {
         // @ts-ignore
-        return window.store.getState()?.activeIndex || 0;
+        return window.__RE_STATE__?.activeIndex || 0;
       });
       expect(currentScene).not.toBe(initialScene);
     }).toPass({ timeout: 30000 });
@@ -164,7 +164,7 @@ test.describe('Auto-Forward Comprehensive', () => {
     await waitForNavigationStabilization(page, 10000);
     await page.waitForFunction(() => {
       // @ts-ignore
-      const state = window.store.getState();
+      const state = window.__RE_STATE__;
       return state?.navigationState?.navigationFsm === 'IdleFsm' || state?.navigationState?.navigationFsm?.TAG === 0;
     });
 
@@ -271,7 +271,7 @@ test.describe('Auto-Forward Comprehensive', () => {
 
     const brokenLinks = await page.evaluate(() => {
       // @ts-ignore
-      const state = window.store.getState();
+      const state = window.__RE_STATE__;
       const broken = [];
       state?.scenes?.forEach((scene: any) => {
         scene.hotspots?.forEach((h: any) => {

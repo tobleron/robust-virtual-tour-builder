@@ -50,7 +50,7 @@ test.describe('Editor Interactions', () => {
     // Jules hardening: ensure NavigationFSM is idle before interaction
     await page.waitForFunction(() => {
       // @ts-ignore
-      const state = window.store.getState();
+      const state = window.__RE_STATE__;
       return state?.navigationState?.navigationFsm === 'IdleFsm' || state?.navigationState?.navigationFsm?.TAG === 0;
     });
     await createHotspotAtViewerCenter(page);
@@ -61,7 +61,7 @@ test.describe('Editor Interactions', () => {
     // Verify System is in Linking Mode
     const isLinkingMode = await page.evaluate(() => {
       // @ts-ignore
-      return window.store.getState().isLinking;
+      return window.__RE_STATE__.isLinking;
     });
     expect(isLinkingMode).toBe(true);
 
@@ -74,7 +74,7 @@ test.describe('Editor Interactions', () => {
     // Verify System exited Linking Mode
     const isLinkingModeEnded = await page.evaluate(() => {
       // @ts-ignore
-      return window.store.getState().isLinking;
+      return window.__RE_STATE__.isLinking;
     });
     expect(isLinkingModeEnded).toBe(false);
 

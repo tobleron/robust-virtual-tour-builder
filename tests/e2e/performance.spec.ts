@@ -47,7 +47,7 @@ test.describe('Performance & Load Testing', () => {
             if ((window as any).store && (window as any).store.loadProject) {
                 (window as any).store.loadProject(projectData);
             } else {
-                throw new Error('State Inspector is not enabled or window.store is missing');
+                throw new Error('State Inspector is not enabled or window.__RE_STATE__ is missing');
             }
         });
 

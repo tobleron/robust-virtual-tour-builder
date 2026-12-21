@@ -197,7 +197,7 @@ test.describe('Optimistic Update Rollback (real project)', () => {
     await page.waitForFunction(
       () => {
         // @ts-ignore
-        const nav = window.store.getState()?.navigationState;
+        const nav = window.__RE_STATE__?.navigationState;
         const idleFsm = nav?.navigationFsm === 'IdleFsm' || nav?.navigationFsm?.TAG === 0;
         const idleNav = nav?.navigation === 'Idle' || nav?.navigation?.TAG === 0;
         return idleFsm && idleNav;
