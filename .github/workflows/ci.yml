@@ -81,6 +81,20 @@ jobs:
       - name: Build the backend
         run: cargo build --release --manifest-path backend/Cargo.toml
 
+      # The release binary is the artifact worth keeping: a local machine may not
+      # be able to compile the backend at all (this sandbox gets SIGKILLed by the
+      # OOM killer on minify-html-common in every profile), and without the binary
+      # there is no way to run a real tour against the code that was merged.
+      # Only shard 1 uploads, so the other five do not pay for it.
+      - name: Keep the release backend binary
+        if: matrix.shard == 1
+        uses: actions/upload-artifact@v7
+        with:
+          name: backend-release
+          path: backend/target/release/backend
+          retention-days: 7
+          if-no-files-found: error
+
       - name: Install System Dependencies
         run: |
           sudo apt-get update
