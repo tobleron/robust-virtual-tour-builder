@@ -37,31 +37,34 @@ test.describe('Multi-Floor Management', () => {
     await firstScene.click();
     await waitForNavigationStabilization(page);
 
-    // Floor buttons are typically on the left side of viewer
-    const floorButtons = page.locator(
-      '#viewer-floor-nav, .floor-nav, [data-testid="floor-nav"], ' +
-      'button:has-text("G"), button:has-text("Ground"), button:has-text("1"), button:has-text("2")'
-    );
-    
-    if (await floorButtons.count() > 0) {
-      
-      const groundFloorBtn = page.locator('button:has-text("G"), button:has-text("Ground"), .floor-btn:first-child');
-      if (await groundFloorBtn.isVisible({ timeout: 5000 })) {
-        await groundFloorBtn.click();
-        await page.waitForTimeout(500);
-      }
-    } else {
-    }
+    // The floor control is FloorNavigation: #viewer-floor-nav holds one button per
+    // floor, each with id="floor-nav-button-<floorId>" (Constants.Scene.floorLevels:
+    // b2, b1, ground, first, second, third, fourth, roof). The old locator here was a
+    // comma list of button:text= selectors that also matched Settings and Sign Out,
+    // which is a strict-mode violation rather than a floor.
+    const floorButtons = page.locator('#viewer-floor-nav button.viewer-control--floor');
+    await expect(floorButtons.first()).toBeVisible({ timeout: 10000 });
 
-    const floorAssignment = await page.evaluate(() => {
-      // @ts-ignore
-      const state = window.store.getState();
-      const activeScene = state?.scenes?.[state?.activeIndex || 0];
-      return activeScene?.floor || null;
-    });
-    
-    if (floorAssignment) {
-    }
+    // Assign the open scene to the first floor, which is not the default, so the
+    // assertion below can only pass if the click actually moved it. Ground is the
+    // active floor for a scene with no floor set, so it must lose the active class.
+    // The id sits on an inline-block wrapper span; the floor button, and the
+    // active class, is the button inside it.
+    const groundFloorBtn = page.locator('#floor-nav-button-ground button');
+    const firstFloorBtn = page.locator('#floor-nav-button-first button');
+    await expect(groundFloorBtn).toHaveClass(/viewer-control--active/, { timeout: 10000 });
+    await expect(firstFloorBtn).toBeVisible({ timeout: 5000 });
+    await firstFloorBtn.click();
+
+    await expect(firstFloorBtn).toHaveClass(/viewer-control--active/, { timeout: 10000 });
+    await expect(groundFloorBtn).not.toHaveClass(/viewer-control--active/);
+
+    // Those two class assertions are the state assertion. FloorNavigation derives
+    // isSelected purely from the active scene's floor (currentFloor is the scene's
+    // floor, or "ground" when it has none), so ground losing the active class and
+    // first gaining it cannot happen unless the click wrote floor "first" onto the
+    // scene. The window.store.getState() this spec used to call does not exist in
+    // the app, which is why every test in this file that reached it threw.
   });
 
   test('should assign different floors to multiple scenes', async ({ page }) => {
@@ -83,7 +86,7 @@ test.describe('Multi-Floor Management', () => {
 
     const floorAssignments = await page.evaluate(() => {
       // @ts-ignore
-      const state = window.store.getState();
+      const state = window.__RE_STATE__;
       return state?.scenes?.map((s: any) => s.floor) || [];
     });
 
@@ -141,7 +144,7 @@ test.describe('Multi-Floor Management', () => {
 
     const initialState = await page.evaluate(() => {
       // @ts-ignore
-      const state = window.store.getState();
+      const state = window.__RE_STATE__;
       return state?.scenes?.map((s: any) => ({
         name: s.name,
         floor: s.floor,
@@ -162,7 +165,7 @@ test.describe('Multi-Floor Management', () => {
 
     const postState = await page.evaluate(() => {
       // @ts-ignore
-      const state = window.store.getState();
+      const state = window.__RE_STATE__;
       return state?.scenes?.map((s: any) => ({
         name: s.name,
         floor: s.floor,

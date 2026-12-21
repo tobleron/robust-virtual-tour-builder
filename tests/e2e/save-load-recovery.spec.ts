@@ -119,7 +119,7 @@ test.describe('Project Persistence: Save -> Load Recovery', () => {
     // Verify hotspot existence via state check
     const state = await page.evaluate(() => {
       // @ts-ignore
-      return window.store ? window.store.getState() : null;
+      return window.__RE_STATE__ ?? null;
     });
 
     if (state && state.inventory && state.sceneOrder) {
@@ -135,7 +135,7 @@ test.describe('Project Persistence: Save -> Load Recovery', () => {
       if (!hasHotspots) console.warn('No hotspots found in state dump');
       expect(hasHotspots).toBeTruthy();
     } else {
-      console.warn("Could not access window.store for verification");
+      console.warn("Could not access window.__RE_STATE__ for verification");
     }
 
     // Cleanup

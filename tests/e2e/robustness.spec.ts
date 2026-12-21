@@ -100,7 +100,7 @@ test.describe('Application Robustness', () => {
       // No tour preview can be running while linking.
       const isSimActive = await page.evaluate(() => {
         // @ts-ignore
-        return window.store && window.store.getState().simulation.status === 'Running';
+        return !!window.__RE_STATE__ && window.__RE_STATE__.simulation.status === 'Running';
       });
       expect(isSimActive).toBe(false);
 

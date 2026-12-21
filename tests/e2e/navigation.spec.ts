@@ -9,7 +9,7 @@ const ZIP_SIM_PATH = path.resolve(process.cwd(), 'tests/e2e/fixtures/tour.vt.zip
 async function sceneIdAtIndex(page, index) {
   return await page.evaluate((idx) => {
     // @ts-ignore
-    const state = window.store?.getState?.();
+    const state = window.__RE_STATE__;
     const sceneOrder = state?.sceneOrder ?? [];
     return sceneOrder[idx] ?? null;
   }, index);
@@ -19,7 +19,7 @@ async function waitForActiveIndex(page, expectedIndex, timeout = 30000) {
   await page.waitForFunction(
     (target) => {
       // @ts-ignore
-      const state = window.store?.getState?.();
+      const state = window.__RE_STATE__;
       return state?.activeIndex === target;
     },
     expectedIndex,
@@ -107,7 +107,7 @@ test.describe('Navigation Engine', () => {
 
     const hotspotData = await page.evaluate(() => {
       // @ts-ignore
-      const state = window.store?.getState?.();
+      const state = window.__RE_STATE__;
       const activeIdx = state.activeIndex;
       const sceneOrder = state.sceneOrder;
       const activeId = sceneOrder[activeIdx];
