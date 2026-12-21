@@ -12,7 +12,10 @@ let buildManifest = (state: state, ~skipAutoForward: bool, ~includeIntroPan: boo
   let manifest = {
     ...baseManifest,
     shots: baseManifest.shots->Belt.Array.mapWithIndex((idx, shot) => {
-      if idx == 0 {
+      // The cinematic style trims the pre-pan wait between rooms, but the last
+      // shot has no move of its own: trimming it there would leave the final
+      // room visible only during the incoming crossfade. Keep its hold.
+      if idx == 0 || idx == Belt.Array.length(baseManifest.shots) - 1 {
         shot
       } else {
         {...shot, waitBeforePanMs: 0}
