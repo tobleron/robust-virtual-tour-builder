@@ -202,10 +202,6 @@ let make = React.memo((
       <button
         className="sidebar-action-btn-wide hover-lift active-push group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50 disabled:opacity-50 disabled:cursor-not-allowed"
         disabled={!exportReady || !isPermitted || exportPending}
-        onMouseEnter={_ => {
-          ChunkPrefetch.warmExporter()
-          ChunkPrefetch.warmExif()
-        }}
         onClick={_ => {
           let nextOptions = SidebarActionsSupport.resetPublishOptions()
           publishOptionsRef.current = nextOptions
@@ -233,9 +229,6 @@ let make = React.memo((
       <button
         className="sidebar-action-btn-wide hover-lift active-push group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50 disabled:opacity-50 disabled:cursor-not-allowed"
         disabled={!teaserReady || !isPermitted || isLinking || teaserPending}
-        onMouseEnter={_ => {
-          ChunkPrefetch.warmTeaser()
-        }}
         onClick={_ => {
           EventBus.dispatch(
             ShowModal(

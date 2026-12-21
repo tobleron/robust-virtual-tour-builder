@@ -171,11 +171,7 @@ let make = React.memo((~scenesLoaded, ~isLinking, ~simActive, ~currentJourneyId,
 
     {if !isLinking {
       <>
-        <div
-          onMouseEnter={_ => {
-            ChunkPrefetch.warmSimulation()
-          }}
-        >
+        <div>
           <Tooltip
             alignment=#Right
             content={if simActive {
