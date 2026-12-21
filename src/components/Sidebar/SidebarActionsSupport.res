@@ -230,7 +230,7 @@ module TeaserOptionsContent = {
             </div>
             <div className="teaser-settings-note">
               {React.string(
-                "Applies only to the Cinematic camera pan. Transitions and cuts stay deterministic.",
+                "Applies only to the Cinematic camera pan. The route and the cuts are the same in every render.",
               )}
             </div>
           </div>
