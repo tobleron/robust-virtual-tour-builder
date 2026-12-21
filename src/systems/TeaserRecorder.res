@@ -118,8 +118,77 @@ let appendRecordedChunk = data => {
   }
 }
 
+// Deterministic encoding: frames carry their own timestamps, so the file's
+// duration comes from the manifest instead of from how long the render took.
+@module("./TeaserEncoderRuntime.js")
+external encoderAvailable: unit => bool = "deterministicEncodeAvailable"
+@module("./TeaserEncoderRuntime.js")
+external encoderStart: {..} => bool = "startDeterministicEncode"
+@module("./TeaserEncoderRuntime.js")
+external encoderFrame: (Dom.element, int, float) => bool = "encodeDeterministicFrame"
+@module("./TeaserEncoderRuntime.js")
+external encoderFinish: unit => promise<{..}> = "finishDeterministicEncode"
+@module("./TeaserEncoderRuntime.js")
+external encoderQueueWait: int => promise<unit> = "waitForEncoderQueue"
+
+let waitForEncoderQueue = (max: int) => encoderQueueWait(max)
+
+let deterministicEncodeAvailable = () => encoderAvailable()
+
+let startDeterministicEncode = (~fps: float, ~width: int, ~height: int) => {
+  initGhost()
+  let started =
+    encoderStart({"fps": fps, "width": width, "height": height, "bitrate": 10000000})
+  Logger.info(
+    ~module_="TeaserRecorder",
+    ~message="DETERMINISTIC_ENCODER_START",
+    ~data=Some({"started": string_of_bool(started)}),
+    (),
+  )
+  started
+}
+
+let encodeDeterministicFrame = (canvas: Nullable.t<Dom.element>, frameIndex: int, fps: float) =>
+  encoderFrame(canvas->Nullable.toOption->Option.getOr(Dom.createElement("canvas")), frameIndex, fps)
+
+let finishDeterministicEncode = () => {
+  encoderFinish()->Promise.then(result => {
+    let blob: Blob.t = result["blob"]
+    let frames = result["frames"]
+    internalState := {
+      ...internalState.contents,
+      chunks: Array.concat(internalState.contents.chunks, [blob]),
+    }
+    Logger.info(
+      ~module_="TeaserRecorder",
+      ~message="DETERMINISTIC_ENCODER_FINISHED",
+      ~data=Some({
+        "frames": Belt.Int.toString(frames),
+        "bytes": Belt.Int.toString(Belt.Float.toInt(Blob.size(blob))),
+      }),
+      (),
+    )
+    Promise.resolve()
+  })
+}
+
 let bindRecorderDataHandler = recorder => {
-  recorder->ondataavailable(event => appendRecordedChunk(event["data"]))
+  recorder->ondataavailable(event => {
+    appendRecordedChunk(event["data"])
+    Logger.info(
+      ~module_="TeaserRecorder",
+      ~message="RECORDING_CHUNK",
+      ~data=Some({
+        "chunks": Belt.Int.toString(Array.length(internalState.contents.chunks)),
+        "bytes": Belt.Int.toString(
+          internalState.contents.chunks->Belt.Array.reduce(0, (acc, b) =>
+            acc + Belt.Float.toInt(Blob.size(b))
+          ),
+        ),
+      }),
+      (),
+    )
+  })
 }
 
 let markRecordingStarted = (~recorder, ~stream) => {
@@ -327,5 +396,10 @@ module Recorder = {
   let requestDeterministicFrame = requestDeterministicFrame
   let renderFrame = renderFrame
   let resolveSourceCanvas = resolveSourceCanvas
+  let deterministicEncodeAvailable = deterministicEncodeAvailable
+  let startDeterministicEncode = startDeterministicEncode
+  let encodeDeterministicFrame = encodeDeterministicFrame
+  let finishDeterministicEncode = finishDeterministicEncode
+  let waitForEncoderQueue = waitForEncoderQueue
   let internalState = internalState
 }

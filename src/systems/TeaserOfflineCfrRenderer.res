@@ -161,7 +161,25 @@ let renderWebMDeterministic = async (
   let totalDurationMs = Manifest.calculateTotalManifestDuration(manifest)
   let totalFrames = Belt.Float.toInt(totalDurationMs /. 1000.0 *. fps)
 
-  if Recorder.startRecording(~deterministic=true, ()) {
+  let useDeterministicEncoder = ref(false)
+  let started = if Recorder.deterministicEncodeAvailable() {
+    let ok = Recorder.startDeterministicEncode(
+      ~fps,
+      ~width=Constants.Teaser.canvasWidth,
+      ~height=Constants.Teaser.canvasHeight,
+    )
+    useDeterministicEncoder := ok
+    ok
+  } else {
+    false
+  }
+  let started = if started {
+    true
+  } else {
+    Recorder.startRecording(~deterministic=true, ())
+  }
+
+  if started {
     let state = getState()
     let scenes = SceneInventory.getActiveScenes(state.inventory, state.sceneOrder)
     let visibleFloorIds = floorLevelsInUse(scenes)
@@ -267,7 +285,12 @@ let renderWebMDeterministic = async (
           ~marketing=marketingOverlay,
         )
         Recorder.renderFrame(sc, includeLogo, logoState, ~overlay)
-        Recorder.requestDeterministicFrame()
+        if useDeterministicEncoder.contents {
+          let _ = Recorder.encodeDeterministicFrame(Recorder.getGhostCanvas(), frameIndex, fps)
+          await Recorder.waitForEncoderQueue(6)
+        } else {
+          Recorder.requestDeterministicFrame()
+        }
       | None => ()
       }
 
@@ -306,8 +329,12 @@ let renderWebMDeterministic = async (
     }
 
     onProgress->Option.forEach(cb => cb(98.0, "Encoding container...|Almost done", "Encoding WebM"))
-    Recorder.stopRecording()
-    await Playback.wait(500)
+    if useDeterministicEncoder.contents {
+      await Recorder.finishDeterministicEncode()
+    } else {
+      Recorder.stopRecording()
+      await Playback.wait(500)
+    }
     true
   } else {
     false
