@@ -3,8 +3,12 @@ import path from 'path';
 import { setupAIObservability } from './ai-helper';
 import { loadProjectZipAndWait, resetClientState, setupAuthentication, waitForBuilderShellReady } from './e2e-helpers';
 
-const ZIP_LINKED_PATH = path.resolve(process.cwd(), 'tests/e2e/fixtures/tour.vt.zip');
-const ZIP_SIM_PATH = path.resolve(process.cwd(), 'tests/e2e/fixtures/tour.vt.zip');
+// These two names were both pointing at tour.vt.zip, which is the single-scene
+// archive with no hotspots at all. A hotspot navigation test and a simulation
+// test cannot pass against a tour with no links, and the app is fine: importing
+// tour_linked.vt.zip keeps both links and the viewer renders hs-react-link-1.
+const ZIP_LINKED_PATH = path.resolve(process.cwd(), 'tests/e2e/fixtures/tour_linked.vt.zip');
+const ZIP_SIM_PATH = path.resolve(process.cwd(), 'tests/e2e/fixtures/tour_sim.vt.zip');
 
 async function sceneIdAtIndex(page, index) {
   return await page.evaluate((idx) => {
@@ -88,13 +92,24 @@ test.describe('Navigation Engine', () => {
     await expect(simBtn).toBeVisible({ timeout: 10000 });
     await simBtn.click();
 
-    // Verify simulation is running - processing card appears in sidebar
-    const processingCard = page.locator('.sidebar-processing-card');
-    await expect(processingCard).toBeVisible({ timeout: 15000 });
+    // The tour preview does not use the sidebar processing card: it flips the
+    // toolbar button to "Stop Tour Preview", shows an ESC hint, and sets
+    // state.simulation.status to Running. Assert those, which is what a person
+    // actually sees, instead of a card this path never renders.
+    const stopBtn = page.locator('#viewer-utility-bar button[aria-label="Stop Tour Preview"]');
+    await expect(stopBtn).toBeVisible({ timeout: 15000 });
+    await page.waitForFunction(
+      () => {
+        // @ts-ignore
+        return window.__RE_STATE__?.simulation?.status === 'Running';
+      },
+      undefined,
+      { timeout: 15000 },
+    );
 
     // Stop Simulation
-    await simBtn.click();
-    await expect(processingCard).toBeHidden({ timeout: 10000 });
+    await stopBtn.click();
+    await expect(simBtn).toBeVisible({ timeout: 15000 });
   });
 
   test('should rotate camera 180 degrees when returning to a hub scene', async ({ page }) => {
