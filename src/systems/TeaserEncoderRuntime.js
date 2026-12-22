@@ -151,7 +151,9 @@ export function waitForEncoderQueue(max) {
 }
 
 export async function finishDeterministicEncode() {
-  if (!encoder || !muxer || !target) return null;
+  if (!encoder || !muxer || !target) {
+    return { blob: null, frames: 0, error: 'no encoder running' };
+  }
   try {
     console.log('[TeaserEncoder] flush start frames=' + frames + ' state=' + encoder.state);
     await Promise.race([
@@ -167,12 +169,15 @@ export async function finishDeterministicEncode() {
     encoder = null;
     muxer = null;
     target = null;
-    return { blob, frames };
+    if (blob.size === 0) {
+      return { blob: null, frames, error: 'encoder produced no video data' };
+    }
+    return { blob, frames, error: null };
   } catch (err) {
     console.error('[TeaserEncoder] finish failed', err);
     encoder = null;
     muxer = null;
     target = null;
-    return null;
+    return { blob: null, frames, error: String((err && err.message) || err) };
   }
 }
