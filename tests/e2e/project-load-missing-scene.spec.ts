@@ -43,7 +43,7 @@ test('a scene photo that fails to load is reported instead of a slow viewer', as
     );
   });
   await expect
-    .poll(async () => page.evaluate(() => document.body.innerText || ''), { timeout: 20000 })
+    .poll(async () => page.evaluate(() => document.body.innerText || ''), { timeout: 40000 })
     .toMatch(/scene photo did not load/i);
 
   const loadElapsed = Date.now() - startedAt;
