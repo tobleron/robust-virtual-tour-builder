@@ -34,7 +34,10 @@ test.describe('Performance & Load Testing', () => {
                     id: `scene-${i}`,
                     name: `Scene ${i}`,
                     label: `Scene ${i}`,
-                    file: 'images/image.jpg',
+                    // Served by the app, so the viewer really loads a photo.
+                    // A missing path sends the load into the scene-error path
+                    // and measures a timeout instead of load performance.
+                    file: '/images/DemoTour.png',
                     hotspots: [],
                     quality: { score: 9.0, stats: { avgLuminance: 120 } },
                     colorGroup: (i % 5).toString()
@@ -109,23 +112,38 @@ test.describe('Performance & Load Testing', () => {
     test('5.2: Memory usage should remain stable', async ({ page }) => {
         test.setTimeout(180000);
 
-        await page.evaluate(() => {
+        // window.store.loadProject is not exposed by this app: it threw and the
+        // test measured nothing. Use the same hook the app's own project open
+        // uses, and a photo the server actually serves.
+        await page.evaluate(async () => {
             const scenes = [];
             for (let i = 0; i < 50; i++) {
                 scenes.push({
                     id: `scene-${i}`,
                     name: `Scene ${i}`,
                     label: `Scene ${i}`,
-                    file: 'images/image.jpg',
+                    file: '/images/DemoTour.png',
                     hotspots: [],
                     quality: { score: 9.0, stats: { avgLuminance: 120 } },
                     colorGroup: '1'
                 });
             }
-            (window as any).store.loadProject({ id: 'mem-test', tourName: 'Memory Test', scenes });
+            const load = (window as any).__VTB_LOAD_SAVED_PROJECT__;
+            if (typeof load !== 'function') {
+                throw new Error('window.__VTB_LOAD_SAVED_PROJECT__ is not installed');
+            }
+            await load('mem-test-session', { id: 'mem-test', tourName: 'Memory Test', scenes }, 'Memory Test');
         });
 
-        await expect(page.locator('.scene-item').first()).toBeVisible();
+        await expect(page.locator('.scene-item').first()).toBeVisible({ timeout: 30000 });
+        // The virtualized list keeps laying out while the project loads.
+        await expect
+            .poll(
+                async () => page.evaluate(() => (document.querySelector('.sidebar-content') as HTMLElement | null)?.scrollHeight ?? 0),
+                { timeout: 60000 },
+            )
+            .toBeGreaterThan(0);
+        await page.waitForTimeout(1500);
 
         const getMemory = async () => {
             return await page.evaluate(() => {
@@ -144,7 +162,11 @@ test.describe('Performance & Load Testing', () => {
             }, targetIndex);
 
             // Wait for item to appear and click
-            const item = page.locator('.scene-item h4', { hasText: new RegExp(`Scene ${targetIndex}`) });
+            // Labels render with underscores ("Scene_5"), so match either form
+            // and anchor the end so "Scene 5" cannot match "Scene 50".
+            const item = page.locator('.scene-item h4', {
+                hasText: new RegExp(`Scene[ _]${targetIndex}(?![0-9])`),
+            });
             await item.click();
             await page.waitForTimeout(200);
         }
