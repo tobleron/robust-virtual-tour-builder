@@ -24,7 +24,10 @@ test.describe('Performance & Load Testing', () => {
     test('5.1: Large project (200 scenes) responsiveness', async ({ page }) => {
         test.setTimeout(180000);
 
-        await page.evaluate(() => {
+        // Load through the app's own hook for opening a saved project. The old
+        // version called window.store.loadProject, which this app does not
+        // expose: it threw immediately and measured nothing.
+        await page.evaluate(async () => {
             const scenes = [];
             for (let i = 0; i < 200; i++) {
                 scenes.push({
@@ -44,14 +47,25 @@ test.describe('Performance & Load Testing', () => {
                 scenes: scenes
             };
 
-            if ((window as any).store && (window as any).store.loadProject) {
-                (window as any).store.loadProject(projectData);
-            } else {
-                throw new Error('State Inspector is not enabled or window.__RE_STATE__ is missing');
+            const load = (window as any).__VTB_LOAD_SAVED_PROJECT__;
+            if (typeof load !== 'function') {
+                throw new Error('window.__VTB_LOAD_SAVED_PROJECT__ is not installed');
             }
+            await load('perf-test-session', projectData, 'Performance Test Tour');
         });
 
         await expect(page.locator('.scene-item').first()).toBeVisible({ timeout: 30000 });
+
+        // The list is virtualized and keeps laying out while the project loads,
+        // so a scroll issued the moment the first row appears lands against a
+        // stale scrollHeight and never reaches the last row. Let it settle.
+        await expect
+            .poll(
+                async () => page.evaluate(() => (document.querySelector('.sidebar-content') as HTMLElement | null)?.scrollHeight ?? 0),
+                { timeout: 60000 },
+            )
+            .toBeGreaterThan(0);
+        await page.waitForTimeout(1500);
 
         const start = Date.now();
 
@@ -64,7 +78,9 @@ test.describe('Performance & Load Testing', () => {
         });
 
         // Wait for the last item to be rendered (virtualized)
-        await expect(page.locator('.scene-item h4', { hasText: /Scene 199/ })).toBeVisible({ timeout: 10000 });
+        // The list renders labels with spaces normalized to underscores
+        // ("125_Scene_30"), so the old /Scene 199/ pattern could never match.
+        await expect(page.locator('.scene-item h4', { hasText: /Scene[ _]199/ })).toBeVisible({ timeout: 10000 });
 
         const end = Date.now();
 
@@ -79,7 +95,7 @@ test.describe('Performance & Load Testing', () => {
              if (sidebar) sidebar.scrollTop = 100 * 72;
         });
 
-        const item100 = page.locator('.scene-item h4', { hasText: /Scene 100/ });
+        const item100 = page.locator('.scene-item h4', { hasText: /Scene[ _]100/ });
         await item100.click();
 
         // Check parent for active state.
