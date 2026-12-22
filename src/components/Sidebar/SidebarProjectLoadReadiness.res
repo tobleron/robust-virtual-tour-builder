@@ -85,6 +85,11 @@ let waitForStableInteractivity = (
         let now = Date.now()
         let elapsed = now -. startedAt
 
+        switch viewerFailure(~getState) {
+        | Some(message) => finish(Error(message))
+        | None => ()
+        }
+
         if elapsed >= maxWaitMs->Int.toFloat {
           finish(
             Error(
