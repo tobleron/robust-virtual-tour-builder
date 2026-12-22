@@ -37,6 +37,23 @@ describe("TeaserEncoderRuntime", _ => {
     t->expect(resolved.contents)->Expect.toBe(false)
   })
 
+  testAsync("a failed encoder rejects instead of resolving with no video", async t => {
+    let rejected = ref(false)
+    try {
+      let _ = await TeaserRecorder.finishDeterministicEncode()
+    } catch {
+    | _ => rejected := true
+    }
+    t->expect(rejected.contents)->Expect.toBe(true)
+  })
+
+  test("the failure names the cause and the way out", t => {
+    let message = TeaserRecorder.deterministicFailureMessage("flush timeout after 20s")
+    t->expect(message)->Expect.String.toContain("could not finish")
+    t->expect(message)->Expect.String.toContain("flush timeout after 20s")
+    t->expect(message)->Expect.String.toContain("vtbTeaserEncoder")
+  })
+
   test("frame handoff is a no-op when no encoder is running", t => {
     t
     ->expect(TeaserRecorder.encodeDeterministicFrame(Nullable.null, 0, 60.0))

@@ -151,24 +151,46 @@ let startDeterministicEncode = (~fps: float, ~width: int, ~height: int) => {
 let encodeDeterministicFrame = (canvas: Nullable.t<Dom.element>, frameIndex: int, fps: float) =>
   encoderFrame(canvas->Nullable.toOption->Option.getOr(Dom.createElement("canvas")), frameIndex, fps)
 
+// One place builds the sentence the user sees when the encoder cannot finish,
+// so the failure names the cause and the way out instead of a raw exception.
+let deterministicFailureMessage = (reason: string) =>
+  "The video encoder could not finish this teaser (" ++
+  reason ++
+  "). Set localStorage.vtbTeaserEncoder = 'legacy' to use the compatible recorder, then generate again."
+
 let finishDeterministicEncode = () => {
   encoderFinish()->Promise.then(result => {
-    let blob: Blob.t = result["blob"]
+    let blob = result["blob"]->Nullable.toOption
     let frames = result["frames"]
-    internalState := {
-      ...internalState.contents,
-      chunks: Array.concat(internalState.contents.chunks, [blob]),
+    switch blob {
+    | None =>
+      let reason = result["error"]->Nullable.toOption->Option.getOr("unknown reason")
+      Logger.error(
+        ~module_="TeaserRecorder",
+        ~message="DETERMINISTIC_ENCODER_FAILED",
+        ~data=Some({"reason": reason, "frames": Belt.Int.toString(frames)}),
+        (),
+      )
+      // Reject with something the teaser pipeline can show. Without this the
+      // failure surfaced as "Teaser generation failed: [object Object]" and the
+      // user had no idea the video encoder was the problem.
+      JsError.throwWithMessage(deterministicFailureMessage(reason))
+    | Some(blob) =>
+      internalState := {
+        ...internalState.contents,
+        chunks: Array.concat(internalState.contents.chunks, [blob]),
+      }
+      Logger.info(
+        ~module_="TeaserRecorder",
+        ~message="DETERMINISTIC_ENCODER_FINISHED",
+        ~data=Some({
+          "frames": Belt.Int.toString(frames),
+          "bytes": Belt.Int.toString(Belt.Float.toInt(Blob.size(blob))),
+        }),
+        (),
+      )
+      Promise.resolve()
     }
-    Logger.info(
-      ~module_="TeaserRecorder",
-      ~message="DETERMINISTIC_ENCODER_FINISHED",
-      ~data=Some({
-        "frames": Belt.Int.toString(frames),
-        "bytes": Belt.Int.toString(Belt.Float.toInt(Blob.size(blob))),
-      }),
-      (),
-    )
-    Promise.resolve()
   })
 }
 
@@ -400,6 +422,7 @@ module Recorder = {
   let startDeterministicEncode = startDeterministicEncode
   let encodeDeterministicFrame = encodeDeterministicFrame
   let finishDeterministicEncode = finishDeterministicEncode
+  let deterministicFailureMessage = deterministicFailureMessage
   let waitForEncoderQueue = waitForEncoderQueue
   let internalState = internalState
 }
