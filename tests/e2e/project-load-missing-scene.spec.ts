@@ -6,8 +6,8 @@ import { setupAIObservability, setupAuthentication } from './ai-helper';
  * error state, which the project-load readiness predicate can never satisfy.
  * The load warned "the viewer is still settling", which points at the viewer
  * instead of the missing photo. The load must name the failed photo.
- * The readiness timeout itself is still waited out; making the wait notice the
- * error state is separate follow-up work.
+ * The load must report the failed photo without first waiting out the full
+ * readiness timeout.
  */
 test('a scene photo that fails to load is reported instead of a slow viewer', async ({ page }) => {
   test.setTimeout(120000);
@@ -23,6 +23,7 @@ test('a scene photo that fails to load is reported instead of a slow viewer', as
   await page.reload();
   await page.locator('.scene-item').first().waitFor({ timeout: 60000 }).catch(() => {});
 
+  const startedAt = Date.now();
   await page.evaluate(async () => {
     const scenes = [0, 1].map((i) => ({
       id: `scene-${i}`,
@@ -45,6 +46,9 @@ test('a scene photo that fails to load is reported instead of a slow viewer', as
     .poll(async () => page.evaluate(() => document.body.innerText || ''), { timeout: 20000 })
     .toMatch(/scene photo did not load/i);
 
+  const loadElapsed = Date.now() - startedAt;
   const bodyText = await page.evaluate(() => document.body.innerText || '');
   expect(bodyText).not.toMatch(/viewer is still settling/i);
+  // Waiting out the 15s readiness timeout first is the bug being fixed.
+  expect(loadElapsed).toBeLessThan(10000);
 });
