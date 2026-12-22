@@ -178,13 +178,14 @@ test.describe('Auto-Forward Comprehensive', () => {
     await saveBtn.click();
     await expect(page.locator('[role="dialog"]')).toBeHidden({ timeout: 10000 });
 
-    // Hover and enable auto-forward
+    // Hover and enable auto-forward. The toggle lives in the hotspot action
+    // menu, so the locator has to outlive the hover block that reveals it.
+    const autoForwardBtn = page.locator('button:has-text("AUTO"), button[title*="Auto-Forward"]');
     const hotspot = page.locator('.pnlm-hotspot').first();
     if (await hotspot.isVisible()) {
       await hotspot.hover();
       await page.waitForTimeout(500);
-      
-      const autoForwardBtn = page.locator('button:has-text("AUTO"), button[title*="Auto-Forward"]');
+
       if (await autoForwardBtn.isVisible()) {
         await autoForwardBtn.click();
       }

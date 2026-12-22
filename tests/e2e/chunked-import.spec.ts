@@ -3,6 +3,11 @@ import path from 'path';
 import { setupAIObservability, setupAuthentication } from './ai-helper';
 
 const fixturePath = path.resolve(process.cwd(), 'tests/e2e/fixtures/tour.vt.zip');
+// The app clamps a server-advertised chunk size up to its own minimum (256 KiB,
+// FileSlicer.normalizeChunkSize), so a tour smaller than that is always one
+// chunk. This fixture is the same project with a real 2:1 equirectangular
+// photograph (Lythwood Estate terrace) so a two-chunk upload actually happens.
+const largeFixturePath = path.resolve(process.cwd(), 'tests/e2e/fixtures/tour_large.vt.zip');
 
 async function resetAndOpen(page: Page) {
   await setupAIObservability(page);
@@ -19,9 +24,9 @@ async function resetAndOpen(page: Page) {
   await page.reload();
 }
 
-async function triggerImport(page: Page) {
+async function triggerImport(page: Page, filePath: string = fixturePath) {
   const fileInput = page.locator('#sidebar-project-upload');
-  await fileInput.setInputFiles(fixturePath);
+  await fileInput.setInputFiles(filePath);
   const startBtn = page.getByRole('button', { name: /Start Building|Close/i }).first();
   try {
     await expect(startBtn).toBeVisible({ timeout: 15000 });
@@ -101,17 +106,18 @@ test.describe('Chunked Import', () => {
 
   test('resume uploads only missing chunks after interruption', async ({ page }) => {
     let chunkBodies: string[] = [];
+    const chunkSize = 262144; // the app's own minimum, so the size is not clamped
     await page.route('**/api/project/import/**', async route => {
       const url = route.request().url();
       if (url.includes('/init')) {
         await route.fulfill({
           status: 200,
-          json: { uploadId: 'up-resume', chunkSizeBytes: 16, totalChunks: 2, expiresAtEpochMs: Date.now() + 3600000 },
+          json: { uploadId: 'up-resume', chunkSizeBytes: chunkSize, totalChunks: 3, expiresAtEpochMs: Date.now() + 3600000 },
         });
       } else if (url.includes('/status')) {
         await route.fulfill({
           status: 200,
-          json: { receivedChunks: [0], nextExpectedChunk: 1, totalChunks: 2, expiresAtEpochMs: Date.now() + 3600000 },
+          json: { receivedChunks: [0, 1], nextExpectedChunk: 2, totalChunks: 3, expiresAtEpochMs: Date.now() + 3600000 },
         });
       } else if (url.includes('/chunk')) {
         const body = route.request().postData() || '';
@@ -131,12 +137,13 @@ test.describe('Chunked Import', () => {
     await page.route('**/api/telemetry/**', async route => route.fulfill({ status: 200 }));
 
     await resetAndOpen(page);
-    await triggerImport(page);
+    await triggerImport(page, largeFixturePath);
     await expect(page.locator('.scene-item')).toHaveCount(2, { timeout: 20000 });
 
+    // Two chunks already landed, so exactly the missing third is sent.
     expect(chunkBodies.length).toBe(1);
     expect(chunkBodies[0]).toContain('name="chunkIndex"');
-    expect(chunkBodies[0]).toContain('\r\n1\r\n');
+    expect(chunkBodies[0]).toContain('\r\n2\r\n');
   });
 
   test('handles 429 backoff during chunk upload and recovers', async ({ page }) => {
