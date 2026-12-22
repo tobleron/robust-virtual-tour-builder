@@ -55,7 +55,11 @@ let make = React.memo(() => {
             setHotspotMenu(_ => None)
           }}
       >
-        <Shadcn.Popover.Anchor virtualRef={menu.anchor} />
+        // Radix reads virtualRef.current, so the anchor has to be a ref-shaped
+        // object: passing the bare element left .current undefined and the
+        // popover opened at the top-left corner, off screen, where the Auto-
+        // Forward control could not be clicked at all.
+        <Shadcn.Popover.Anchor virtualRef={"current": menu.anchor} />
         <Shadcn.Popover.Content
           side="top" sideOffset=12 className="p-0 border-none shadow-none z-[30000]"
         >
