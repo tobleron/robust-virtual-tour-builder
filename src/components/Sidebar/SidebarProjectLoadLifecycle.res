@@ -138,6 +138,26 @@ let warnViewerSlow = (~waitMsg: string) => {
   })
 }
 
+let warnViewerFailed = (~message: string) => {
+  Logger.warn(
+    ~module_="SidebarLogic",
+    ~message="PROJECT_READY_SCENE_FAILED",
+    ~data=Some({"failure": message}),
+    (),
+  )
+  NotificationManager.dispatch({
+    id: "",
+    importance: Warning,
+    context: Operation("sidebar_load_project"),
+    message: "Project loaded, but a scene photo did not load.",
+    details: Some(message),
+    action: None,
+    duration: NotificationTypes.defaultTimeoutMs(Warning),
+    dismissible: true,
+    createdAt: Date.now(),
+  })
+}
+
 let completeReadyWarning = (
   ~dispatch: Actions.action => unit,
   ~opId: OperationLifecycle.operationId,
