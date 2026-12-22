@@ -23,11 +23,13 @@ let isProjectViewerReady = (~getState: unit => Types.state): bool => {
    satisfied. Waiting out the full timeout in that state buys nothing and ends
    in a "viewer is still settling" warning that hides the real problem: the
    photo did not load. Report the failure as soon as it happens instead. */
-let viewerFailure = (~getState: unit => Types.state): option<string> => {
-  let state = getState()
-  switch state.navigationState.navigationFsm {
+/* Pure so it can be tested without building a whole app state. */
+let failureForNavigation = (
+  ~navigationFsm: Types.navigationFsmState,
+  ~activeSceneId: option<string>,
+): option<string> =>
+  switch navigationFsm {
   | ErrorFsm(info) =>
-    let activeSceneId = getActiveSceneId(state)
     let sceneLabel = switch info.recoveryTarget {
     | Some(target) => target
     | None => activeSceneId->Option.getOr("the first scene")
@@ -35,6 +37,13 @@ let viewerFailure = (~getState: unit => Types.state): option<string> => {
     Some("Scene " ++ sceneLabel ++ " did not load (" ++ info.code ++ ").")
   | _ => None
   }
+
+let viewerFailure = (~getState: unit => Types.state): option<string> => {
+  let state = getState()
+  failureForNavigation(
+    ~navigationFsm=state.navigationState.navigationFsm,
+    ~activeSceneId=getActiveSceneId(state),
+  )
 }
 
 let delayMs = (ms: int): Promise.t<unit> =>
