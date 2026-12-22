@@ -27,17 +27,33 @@ test.describe('Performance & Load Testing', () => {
         // Load through the app's own hook for opening a saved project. The old
         // version called window.store.loadProject, which this app does not
         // expose: it threw immediately and measured nothing.
-        await page.evaluate(async () => {
+        // A real 2:1 equirectangular texture, built in the page so the test
+        // carries no image asset. Pannellum only treats blob: sources as
+        // loadable files, so this is a blob URL, not a data: URL.
+        const panoUrl = await page.evaluate(async () => {
+            const canvas = document.createElement('canvas');
+            canvas.width = 2048;
+            canvas.height = 1024;
+            const ctx = canvas.getContext('2d')!;
+            const grad = ctx.createLinearGradient(0, 0, 0, 1024);
+            grad.addColorStop(0, '#7fb3e6');
+            grad.addColorStop(0.5, '#e8e2d4');
+            grad.addColorStop(1, '#4a5a3a');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, 2048, 1024);
+            const blob = await new Promise<Blob | null>((resolve) =>
+                canvas.toBlob((b) => resolve(b), 'image/jpeg', 0.85),
+            );
+            return URL.createObjectURL(blob!);
+        });
+        await page.evaluate(async (panoUrl) => {
             const scenes = [];
             for (let i = 0; i < 200; i++) {
                 scenes.push({
                     id: `scene-${i}`,
                     name: `Scene ${i}`,
                     label: `Scene ${i}`,
-                    // Served by the app, so the viewer really loads a photo.
-                    // A missing path sends the load into the scene-error path
-                    // and measures a timeout instead of load performance.
-                    file: '/images/DemoTour.png',
+                    file: panoUrl,
                     hotspots: [],
                     quality: { score: 9.0, stats: { avgLuminance: 120 } },
                     colorGroup: (i % 5).toString()
@@ -55,7 +71,7 @@ test.describe('Performance & Load Testing', () => {
                 throw new Error('window.__VTB_LOAD_SAVED_PROJECT__ is not installed');
             }
             await load('perf-test-session', projectData, 'Performance Test Tour');
-        });
+        }, panoUrl);
 
         await expect(page.locator('.scene-item').first()).toBeVisible({ timeout: 30000 });
 
@@ -115,14 +131,33 @@ test.describe('Performance & Load Testing', () => {
         // window.store.loadProject is not exposed by this app: it threw and the
         // test measured nothing. Use the same hook the app's own project open
         // uses, and a photo the server actually serves.
-        await page.evaluate(async () => {
+        // A real 2:1 equirectangular texture, built in the page so the test
+        // carries no image asset. Pannellum only treats blob: sources as
+        // loadable files, so this is a blob URL, not a data: URL.
+        const panoUrl = await page.evaluate(async () => {
+            const canvas = document.createElement('canvas');
+            canvas.width = 2048;
+            canvas.height = 1024;
+            const ctx = canvas.getContext('2d')!;
+            const grad = ctx.createLinearGradient(0, 0, 0, 1024);
+            grad.addColorStop(0, '#7fb3e6');
+            grad.addColorStop(0.5, '#e8e2d4');
+            grad.addColorStop(1, '#4a5a3a');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, 2048, 1024);
+            const blob = await new Promise<Blob | null>((resolve) =>
+                canvas.toBlob((b) => resolve(b), 'image/jpeg', 0.85),
+            );
+            return URL.createObjectURL(blob!);
+        });
+        await page.evaluate(async (panoUrl) => {
             const scenes = [];
             for (let i = 0; i < 50; i++) {
                 scenes.push({
                     id: `scene-${i}`,
                     name: `Scene ${i}`,
                     label: `Scene ${i}`,
-                    file: '/images/DemoTour.png',
+                    file: panoUrl,
                     hotspots: [],
                     quality: { score: 9.0, stats: { avgLuminance: 120 } },
                     colorGroup: '1'
@@ -133,7 +168,7 @@ test.describe('Performance & Load Testing', () => {
                 throw new Error('window.__VTB_LOAD_SAVED_PROJECT__ is not installed');
             }
             await load('mem-test-session', { id: 'mem-test', tourName: 'Memory Test', scenes }, 'Memory Test');
-        });
+        }, panoUrl);
 
         await expect(page.locator('.scene-item').first()).toBeVisible({ timeout: 30000 });
         // The virtualized list keeps laying out while the project loads.
