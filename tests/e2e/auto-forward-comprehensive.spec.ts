@@ -119,8 +119,10 @@ test.describe('Auto-Forward Comprehensive', () => {
     await hotspot.hover();
     await page.waitForTimeout(1000);
 
+    // The toggle lives in the hotspot action menu, which is a portaled popover:
+    // scope to the popper wrapper so this cannot match a hidden copy elsewhere.
     const autoForwardBtn = page.locator(
-      'button[title="Toggle Auto-Forward"], button[id$="-auto-forward-toggle"], button:has-text("Auto-Forward"), button[title*="Auto-Forward"]',
+      '[data-radix-popper-content-wrapper] button[title="Toggle Auto-Forward"], [data-radix-popper-content-wrapper] button:has-text("AUTO"), [data-radix-popper-content-wrapper] button:has-text("MANUAL")',
     );
     await expect(autoForwardBtn.first()).toBeVisible({ timeout: 10000 });
     await autoForwardBtn.first().click();
@@ -180,7 +182,9 @@ test.describe('Auto-Forward Comprehensive', () => {
 
     // Hover and enable auto-forward. The toggle lives in the hotspot action
     // menu, so the locator has to outlive the hover block that reveals it.
-    const autoForwardBtn = page.locator('button:has-text("AUTO"), button[title*="Auto-Forward"]');
+    const autoForwardBtn = page.locator(
+      '[data-radix-popper-content-wrapper] button[title="Toggle Auto-Forward"], [data-radix-popper-content-wrapper] button:has-text("AUTO"), [data-radix-popper-content-wrapper] button:has-text("MANUAL")',
+    );
     const hotspot = page.locator('.pnlm-hotspot').first();
     if (await hotspot.isVisible()) {
       await hotspot.hover();
