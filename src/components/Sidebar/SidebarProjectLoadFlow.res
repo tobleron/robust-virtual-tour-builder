@@ -45,7 +45,10 @@ let finalizeLoadedProject = async (
         switch ready {
         | Ok(_) => Promise.resolve()
         | Error(waitMsg) =>
-          SidebarProjectLoadLifecycle.warnViewerSlow(~waitMsg)
+          switch SidebarProjectLoadReadiness.viewerFailure(~getState) {
+          | Some(failure) => SidebarProjectLoadLifecycle.warnViewerFailed(~message=failure)
+          | None => SidebarProjectLoadLifecycle.warnViewerSlow(~waitMsg)
+          }
           Promise.resolve()
         }
       })

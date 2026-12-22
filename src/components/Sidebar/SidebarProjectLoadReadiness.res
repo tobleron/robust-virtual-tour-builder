@@ -18,6 +18,25 @@ let isProjectViewerReady = (~getState: unit => Types.state): bool => {
   }
 }
 
+/* A scene whose photo fails to load parks the navigation FSM in ErrorFsm and
+   it never returns to Idle on its own, so the readiness predicate can never be
+   satisfied. Waiting out the full timeout in that state buys nothing and ends
+   in a "viewer is still settling" warning that hides the real problem: the
+   photo did not load. Report the failure as soon as it happens instead. */
+let viewerFailure = (~getState: unit => Types.state): option<string> => {
+  let state = getState()
+  switch state.navigationState.navigationFsm {
+  | ErrorFsm(info) =>
+    let activeSceneId = getActiveSceneId(state)
+    let sceneLabel = switch info.recoveryTarget {
+    | Some(target) => target
+    | None => activeSceneId->Option.getOr("the first scene")
+    }
+    Some("Scene " ++ sceneLabel ++ " did not load (" ++ info.code ++ ").")
+  | _ => None
+  }
+}
+
 let delayMs = (ms: int): Promise.t<unit> =>
   Promise.make((resolve, _reject) => {
     ignore(ReBindings.Window.setTimeout(() => resolve(), ms))
@@ -159,24 +178,28 @@ let waitForProjectReady = (
   let startedAt = Date.now()
 
   let rec poll = (): Promise.t<result<unit, string>> => {
-    if isProjectViewerReady(~getState) {
-      waitForStableInteractivity(~getState, ~opId, ~startedAt, ~maxWaitMs)
-    } else {
-      let elapsed = Date.now() -. startedAt
-      if elapsed >= maxWaitMs->Int.toFloat {
-        Promise.resolve(Error("Viewer readiness timed out; continuing with current state."))
+    switch viewerFailure(~getState) {
+    | Some(message) => Promise.resolve(Error(message))
+    | None =>
+      if isProjectViewerReady(~getState) {
+        waitForStableInteractivity(~getState, ~opId, ~startedAt, ~maxWaitMs)
       } else {
-        if OperationLifecycle.isActive(opId) {
-          let pct = 90.0 +. Math.min(9.0, elapsed /. maxWaitMs->Int.toFloat *. 9.0)
-          OperationLifecycle.progress(
-            opId,
-            pct,
-            ~message="Preparing viewer...",
-            ~phase="Project Load",
-            (),
-          )
+        let elapsed = Date.now() -. startedAt
+        if elapsed >= maxWaitMs->Int.toFloat {
+          Promise.resolve(Error("Viewer readiness timed out; continuing with current state."))
+        } else {
+          if OperationLifecycle.isActive(opId) {
+            let pct = 90.0 +. Math.min(9.0, elapsed /. maxWaitMs->Int.toFloat *. 9.0)
+            OperationLifecycle.progress(
+              opId,
+              pct,
+              ~message="Preparing viewer...",
+              ~phase="Project Load",
+              (),
+            )
+          }
+          delayMs(pollIntervalMs)->Promise.then(_ => poll())
         }
-        delayMs(pollIntervalMs)->Promise.then(_ => poll())
       }
     }
   }
