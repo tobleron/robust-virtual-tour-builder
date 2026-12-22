@@ -234,12 +234,14 @@ test.describe('Application Robustness', () => {
         await route.fulfill({ status: 200, contentType: 'image/gif', body: buffer });
       });
 
-      // Expected: Recovery modal appears
-      await expect(page.locator('text=/Interrupted Operations/i')).toBeVisible({ timeout: 10000 });
+      // Expected: the recovery prompt appears. Its title is "Unfinished Work
+      // Detected" for a non-upload operation (RecoveryCheck.res); the old
+      // assertion looked for copy that no longer exists.
+      await expect(page.locator('text=/Unfinished Work Detected/i')).toBeVisible({ timeout: 10000 });
 
-      // Dismiss recovery
-      await page.locator('button:has-text("Dismiss")').click();
-      await expect(page.locator('text=/Interrupted Operations/i')).not.toBeVisible();
+      // Discard recovery
+      await page.locator('button:has-text("Discard")').click();
+      await expect(page.locator('text=/Unfinished Work Detected/i')).not.toBeVisible();
     });
   });
 
