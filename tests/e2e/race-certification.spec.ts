@@ -44,15 +44,23 @@ test.describe('Race Reliability Certification (Task 1504)', () => {
         await page.route('**/api/project/import/complete', async route => {
             const jsonResponse = {
                 sessionId: "cert-session-id",
+                // The importer reads the current project schema (file,
+                // hotspots, label). The old legacy shape (fileName, url, links,
+                // fov) decoded to zero scenes, so every test in this file waited
+                // 20s for scenes that never arrived.
                 projectData: {
+                    id: 'cert-project',
+                    tourName: 'Certification Tour',
                     scenes: Array.from({ length: 10 }, (_, i) => ({
                         id: `scene_${i}`,
                         name: `Scene ${i}`,
-                        fileName: `image_${i}.jpg`,
-                        url: "blob:test",
-                        fov: 100,
-                        links: [],
-                        quality: null
+                        label: `Scene ${i}`,
+                        // A served photo, so the viewer loads instead of failing
+                        // on a missing file.
+                        file: '/images/DemoTour.png',
+                        hotspots: [],
+                        quality: { score: 9, stats: { avgLuminance: 120 } },
+                        colorGroup: '1',
                     })),
                     version: 1
                 }
@@ -80,7 +88,7 @@ test.describe('Race Reliability Certification (Task 1504)', () => {
         // Wait for state to reflect the 10 scenes from mock
         await expect.poll(async () => {
             const state = await page.evaluate(() => (window as any).__RE_STATE__);
-            return state?.scenes?.length || 0;
+            return state?.sceneOrder?.length || 0;
         }, { timeout: 20000 }).toBe(10);
 
         // Wait for UI to render them
