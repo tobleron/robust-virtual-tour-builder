@@ -72,7 +72,9 @@ test.describe('Scene Delete Undo', () => {
 
   test('delete scene without undo times out and persists deletion', async ({ page }) => {
     let saveCallCount = 0;
-    await page.route('**/api/project/save/**', async route => {
+    // The app saves to /api/project/save with nothing after it, so the old
+    // '**/api/project/save/**' glob never matched and the counter stayed 0.
+    await page.route('**/api/project/save', async route => {
       saveCallCount += 1;
       await route.fulfill({ status: 200, body: '{}' });
     });
