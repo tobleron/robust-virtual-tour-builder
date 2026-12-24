@@ -72,6 +72,35 @@ let processLoadedProjectData = (
   )
 }
 
+/* A project can arrive with scenes that no hotspot points at - a tour exported
+   from another tool, or one whose links have not been drawn yet. Those scenes
+   are kept now, and this is how the user hears about them instead of finding
+   out from a scene list that looks short. */
+let notifyUnlinkedScenes = (projectData: JSON.t) => {
+  let decoder = JsonCombinators.Json.Decode.object(field =>
+    field.required("validationReport", JsonParsers.Shared.validationReport)
+  )
+  switch JsonCombinators.Json.decode(projectData, decoder) {
+  | Ok(report) if Array.length(report.orphanedScenes) > 0 =>
+    let count = Array.length(report.orphanedScenes)
+    let message = count == 1
+      ? "1 scene is not linked from another scene yet. It was kept."
+      : Int.toString(count) ++ " scenes are not linked from another scene yet. They were kept."
+    NotificationManager.dispatch({
+      id: "",
+      importance: Warning,
+      context: Operation("project_import"),
+      message,
+      details: None,
+      action: None,
+      duration: NotificationTypes.defaultTimeoutMs(Warning),
+      dismissible: true,
+      createdAt: Date.now(),
+    })
+  | _ => ()
+  }
+}
+
 let loadProjectZip = (
   zipFile: File.t,
   ~signal: option<BrowserBindings.AbortSignal.t>=?,
@@ -126,6 +155,7 @@ let loadProjectZip = (
         (),
       )
       progress(50, 100, "Processing response...", ~phase="Project Load")
+      notifyUnlinkedScenes(response.projectData)
       validateProjectStructure(response.projectData)
       ->Belt.Result.map(pd => (response.sessionId, pd))
       ->Promise.resolve

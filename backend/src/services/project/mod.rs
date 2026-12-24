@@ -92,12 +92,14 @@ mod tests {
         let available_files = HashSet::from(["img1.webp".to_string()]);
         let (project, report) = validate_and_clean_project(project, &available_files)?;
         assert_eq!(report.orphaned_scenes.len(), 1);
+        /* The scene nothing links to is reported, not deleted. Removing it here
+           lost the user's scenes on import and again on every reload. */
         assert_eq!(
             project["scenes"]
                 .as_array()
                 .ok_or("Scenes array missing")?
                 .len(),
-            1
+            2
         );
         Ok(())
     }
