@@ -89,14 +89,60 @@ fn load_logo_asset(image_files: &[(String, PathBuf)]) -> Result<Option<(String, 
 }
 
 fn load_lib_assets(image_files: &[(String, PathBuf)]) -> Result<HashMap<String, Vec<u8>>, String> {
+    /* A package without the viewer library has every scene and every image and
+    opens blank. The client can fail to fetch one and carry on, so the server
+    refuses the export instead of shipping a tour that shows nothing. */
     let mut lib_assets = HashMap::new();
     for lib_name in LIB_FILES {
-        if let Some((_, path)) = image_files.iter().find(|(name, _)| name == lib_name) {
-            let bytes = std::fs::read(path).map_err(|e| e.to_string())?;
-            lib_assets.insert(lib_name.to_string(), bytes);
-        }
+        let Some((_, path)) = image_files.iter().find(|(name, _)| name == lib_name) else {
+            return Err(format!(
+                "The export is missing the viewer library {lib_name}, so the tour would open blank. Retry the export."
+            ));
+        };
+        let bytes = std::fs::read(path)
+            .map_err(|e| format!("The viewer library {lib_name} could not be read: {e}"))?;
+        lib_assets.insert(lib_name.to_string(), bytes);
     }
     Ok(lib_assets)
+}
+
+#[cfg(test)]
+mod library_asset_tests {
+    use super::*;
+
+    #[test]
+    fn a_package_without_the_viewer_is_refused() {
+        let temp = tempfile::tempdir().expect("temp dir");
+        let scene = temp.path().join("scene-001.webp");
+        std::fs::write(&scene, b"scene").expect("write scene");
+
+        let error = load_lib_assets(&[("scene-001.webp".to_string(), scene)])
+            .expect_err("an export without the viewer must be refused");
+        assert!(
+            error.contains("pannellum.js"),
+            "the refusal must name the missing library: {error}"
+        );
+        assert!(
+            error.contains("blank"),
+            "the refusal must say what the user would see: {error}"
+        );
+    }
+
+    #[test]
+    fn a_package_with_both_libraries_is_accepted() {
+        let temp = tempfile::tempdir().expect("temp dir");
+        let js = temp.path().join("pannellum.js");
+        let css = temp.path().join("pannellum.css");
+        std::fs::write(&js, b"// viewer").expect("write js");
+        std::fs::write(&css, b"/* viewer */").expect("write css");
+
+        let assets = load_lib_assets(&[
+            ("pannellum.js".to_string(), js),
+            ("pannellum.css".to_string(), css),
+        ])
+        .expect("a complete package must be accepted");
+        assert_eq!(assets.len(), 2);
+    }
 }
 
 fn processed_scene_results(
