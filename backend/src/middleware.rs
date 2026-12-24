@@ -212,9 +212,13 @@ mod tests {
             .set_payload(vec![0u8; 4096])
             .to_request();
         let res = test::call_service(&app, oversized).await;
-        assert!(
-            !res.status().is_success(),
-            "a body without Content-Length must still be capped"
+        /* Assert the failure this test is about. "Not success" would also pass
+        on a 404 from a misrouted request or a 500 from a broken handler, so
+        the middleware could be gone and the test would still be green. */
+        assert_eq!(
+            res.status(),
+            actix_web::http::StatusCode::PAYLOAD_TOO_LARGE,
+            "a body without Content-Length must be refused at the payload cap"
         );
     }
 
