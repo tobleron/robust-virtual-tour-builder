@@ -63,11 +63,18 @@ test.describe('Project Persistence: Save -> Load Recovery', () => {
     await expect(page.getByText('Link Destination')).toBeHidden();
 
     // 2. Save Project (Download)
+    //
+    // The sidebar Save button opens a chooser (SidebarActionsSupport.saveModalConfig):
+    // a server save writes a snapshot on the backend and downloads nothing, so the
+    // old code that waited for a download on that click hung until the 30s timeout.
+    // The round trip this test needs is the offline package, which is the only
+    // branch that streams a .vt.zip to the browser (DownloadSystem.saveBlob).
     const saveBtn = page.getByRole('button', { name: 'Save to Server', exact: true });
     await expect(saveBtn).toBeVisible();
-
-    const downloadPromise = page.waitForEvent('download');
     await saveBtn.click();
+
+    const downloadPromise = page.waitForEvent('download', { timeout: 60000 });
+    await page.getByRole('button', { name: 'Save Offline (.vt.zip)' }).click();
     const download = await downloadPromise;
     const savePath = path.join(__dirname, 'temp_saved_project.zip');
     await download.saveAs(savePath);
