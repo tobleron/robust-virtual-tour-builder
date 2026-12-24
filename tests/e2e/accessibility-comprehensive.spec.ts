@@ -117,15 +117,49 @@ test.describe('Accessibility Comprehensive', () => {
     expect(controls.filter(entry => entry.name.length === 0)).toEqual([]);
   });
 
-  test.fixme('should not skip heading levels', async ({ page }) => {
+  test('should not skip heading levels', async ({ page }) => {
     test.setTimeout(120000);
 
-    // Parked with the reason, because this one fails today and the cause is app
-    // code, not the test. The builder page has one h1 (SidebarBranding.res:12, the
-    // brand), and the modal title is an h3 (ModalContext.res:202) with no h2 above
-    // it, as is the loading heading in App.res:243. A screen reader user hears a
-    // level skipped. When those become h2s, this is the assertion: every heading
-    // after the h1 steps down by at most one level.
+    // Levels are read from the DOM, in document order, from the headings that are
+    // actually rendered - not assumed from component names.
+    const readOutline = () =>
+      page.evaluate(() => {
+        const visible = (el: Element) => el.getClientRects().length > 0;
+        const all = Array.from(document.querySelectorAll('h1,h2,h3,h4,h5,h6')).filter(visible);
+        // ErrorFallbackUI replaces the whole page and keeps its own h1, which is
+        // correct, so it is excluded from the single-h1 rule rather than counted
+        // as a second one.
+        const fallback = all.filter(el => el.classList.contains('error-fallback-title'));
+        const pageHeadings = all.filter(el => !fallback.includes(el));
+        return {
+          levels: pageHeadings.map(el => Number(el.tagName[1])),
+          fallbackH1: fallback.length,
+        };
+      });
+
+    const builder = await readOutline();
+    expect(builder.levels.length).toBeGreaterThan(0);
+    // One h1 for the page (the sidebar brand), and no step down that skips a
+    // level: an outline of 1, 2, 3 is fine; 1, 3 is not.
+    expect(builder.levels.filter(level => level === 1)).toHaveLength(1);
+    for (let i = 1; i < builder.levels.length; i++) {
+      expect(
+        builder.levels[i] - builder.levels[i - 1],
+        `heading ${i} jumps from h${builder.levels[i - 1]} to h${builder.levels[i]}`,
+      ).toBeLessThanOrEqual(1);
+    }
+
+    // The same holds with a dialog open: its title is a heading too, and the old
+    // outline went from the brand's h1 straight to the dialog's h3.
+    await createHotspotAtViewerCenter(page);
+    await expect(page.locator('[role="dialog"]').first()).toBeVisible({ timeout: 15000 });
+    const withDialog = await readOutline();
+    for (let i = 1; i < withDialog.levels.length; i++) {
+      expect(
+        withDialog.levels[i] - withDialog.levels[i - 1],
+        `with a dialog open, heading ${i} jumps from h${withDialog.levels[i - 1]} to h${withDialog.levels[i]}`,
+      ).toBeLessThanOrEqual(1);
+    }
   });
 
   test.skip('should announce state changes to screen readers', async ({ page }) => {
