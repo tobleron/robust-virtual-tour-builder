@@ -126,10 +126,106 @@ pub fn create_tour_package(
         zip.finish().map_err(|e| e.to_string())?;
     }
 
+    validate_package_contents(&output_zip_path, &fields)?;
+
     // Cleanup temp files.
     for (_, path) in image_files {
         let _ = std::fs::remove_file(path);
     }
 
     Ok(())
+}
+
+/// Refuses a package that would open with a room missing.
+///
+/// The tour data names the image each scene uses. If one of those images is not
+/// in the archive the tour opens with an empty room, which is worse for the
+/// person showing it than an export that refused and said why.
+fn validate_package_contents(
+    zip_path: &std::path::Path,
+    fields: &HashMap<String, String>,
+) -> Result<(), String> {
+    let Some(project_data) = fields.get("project_data") else {
+        return Ok(());
+    };
+    let project: serde_json::Value = serde_json::from_str(project_data)
+        .map_err(|error| format!("The export metadata could not be read: {error}"))?;
+    let referenced =
+        crate::api::project_logic::reference::collect_referenced_project_files(&project);
+    if referenced.is_empty() {
+        return Ok(());
+    }
+
+    let file = std::fs::File::open(zip_path).map_err(|error| error.to_string())?;
+    let mut archive = zip::ZipArchive::new(file).map_err(|error| error.to_string())?;
+    let mut entries: Vec<String> = Vec::with_capacity(archive.len());
+    for index in 0..archive.len() {
+        if let Ok(entry) = archive.by_index_raw(index)
+            && let Ok(name) = entry.name()
+        {
+            entries.push(name.to_string());
+        }
+    }
+
+    let mut missing: Vec<String> = referenced
+        .into_iter()
+        .filter(|name| {
+            let suffix = format!("/{name}");
+            !entries
+                .iter()
+                .any(|entry| entry == name || entry.ends_with(&suffix))
+        })
+        .collect();
+    missing.sort();
+
+    if missing.is_empty() {
+        return Ok(());
+    }
+
+    Err(format!(
+        "The export is missing {} image(s) the tour uses: {}. It was not produced because the tour would open with empty rooms.",
+        missing.len(),
+        missing.join(", ")
+    ))
+}
+
+#[cfg(test)]
+mod package_content_tests {
+    use super::*;
+
+    fn write_zip(path: &std::path::Path, entries: &[(&str, &[u8])]) {
+        let file = std::fs::File::create(path).expect("create zip");
+        let mut zip = zip::ZipWriter::new(file);
+        let options = SimpleFileOptions::default();
+        for (name, bytes) in entries {
+            zip.start_file(*name, options).expect("start entry");
+            std::io::Write::write_all(&mut zip, bytes).expect("write entry");
+        }
+        zip.finish().expect("finish zip");
+    }
+
+    #[test]
+    fn a_package_missing_a_scene_image_is_refused() {
+        let temp = tempfile::tempdir().expect("temp dir");
+        let zip_path = temp.path().join("tour.zip");
+        write_zip(&zip_path, &[("web_only/4k/images/001.webp", b"scene")]);
+
+        let mut fields = HashMap::new();
+        fields.insert(
+            "project_data".to_string(),
+            r#"{"scenes":[{"name":"images/001.webp"}]}"#.to_string(),
+        );
+        validate_package_contents(&zip_path, &fields).expect("a complete package must pass");
+
+        fields.insert(
+            "project_data".to_string(),
+            r#"{"scenes":[{"name":"images/002.webp"}]}"#.to_string(),
+        );
+        let error = validate_package_contents(&zip_path, &fields)
+            .expect_err("a missing scene image must be refused");
+        assert!(
+            error.contains("002.webp"),
+            "the refusal must name the missing image: {error}"
+        );
+    }
 }
