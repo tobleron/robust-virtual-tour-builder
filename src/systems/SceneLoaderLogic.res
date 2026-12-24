@@ -205,11 +205,13 @@ let onSceneError = (
     | None => ()
     }
 
+    /* The viewer's own text can be a bare status or a browser error string; a
+       person needs a sentence. */
     NotificationManager.dispatch({
       id: "",
       importance: Error,
       context: Operation("scene_loader"),
-      message: NotificationTypes.truncateForToast(msg),
+      message: NotificationTypes.truncateForToast(ApiErrorMessage.toUserMessage(msg)),
       details: None,
       action: None,
       duration: NotificationTypes.defaultTimeoutMs(Error),
