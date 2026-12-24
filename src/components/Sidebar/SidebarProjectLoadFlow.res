@@ -4,6 +4,12 @@ open ReBindings
 @get external value: 'a => string = "value"
 @set external set_value: ('a, string) => unit = "value"
 
+/* The same project can reach finalize more than once for one load. Each call
+   used to reset the viewer system, and a reset that lands after the scene load
+   has built its viewer destroys it, leaving a blank tour. The reset is fenced
+   on project identity so it happens once per project. */
+let lastResetSession: ref<string> = ref("")
+
 let finalizeLoadedProject = async (
   ~sessionId: string,
   ~projectData: JSON.t,
@@ -14,7 +20,24 @@ let finalizeLoadedProject = async (
   ~finalizeStageStarted: ref<bool>,
 ) => {
   if !loadSettled.contents {
-    ViewerSystem.resetState()
+    /* Re-keying the scene-load effect and tearing down the previous viewer are
+       separate decisions: the first must always happen when the project
+       changes, the second only when there is something stale to clear. */
+    ViewerSystem.bumpGeneration()
+    if lastResetSession.contents != sessionId {
+      lastResetSession := sessionId
+      ViewerSystem.resetState()
+      /* The source-url cache is keyed by scene id, and two projects can share
+         scene ids. Without clearing it the new project's scene-1 resolves to
+         the previous project's image, which is a wrong image at best and a
+         revoked blob URL at worst. */
+      SceneCache.clearAll()
+      /* The project being replaced may still own a navigation task: a load that
+         starts while that task is in flight gets its own scene load aborted as
+         stale, which left the tour with no viewer at all. A project load
+         replaces the navigation context, so the old task goes with it. */
+      NavigationSupervisor.reset()
+    }
     if OperationLifecycle.isActive(opId) {
       OperationLifecycle.progress(
         opId,
@@ -64,6 +87,9 @@ let handleSavedProjectLoad = async (
   ~dispatch: Actions.action => unit,
 ) => {
   SessionStore.clearState()
+  /* Stamp the project identity before anything is dispatched, so no viewer is
+     ever built for a project the state has not recorded yet. */
+  dispatch(Actions.SetSessionId(sessionId))
   let loadSettled = ref(false)
   let finalizeStageStarted = ref(false)
 
