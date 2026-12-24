@@ -71,7 +71,7 @@ let appendTemplates = (
 let appendLibraries = async (
   ~formData: FormData.t,
   ~signal: option<BrowserBindings.AbortSignal.t>,
-): unit => await ExporterPackagingSceneAssets.appendLibraries(~formData, ~signal)
+): result<unit, string> => await ExporterPackagingSceneAssets.appendLibraries(~formData, ~signal)
 
 let appendScenes = async (
   ~formData: FormData.t,

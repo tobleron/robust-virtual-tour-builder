@@ -86,6 +86,8 @@ let toUserMessage = (error: string): string => {
       "The server is busy right now. Try again in a moment."
     } else if String.startsWith(trimmed, "RateLimited: ") {
       statusSentence(429)
+    } else if String.startsWith(trimmed, "ViewerFilesUnavailable") {
+      "The tour viewer files could not be downloaded. Check your connection and run the export again."
     } else if String.startsWith(trimmed, "TimeoutError") {
       "The request timed out before the server answered. Try again."
     } else {
