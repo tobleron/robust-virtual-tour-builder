@@ -37,6 +37,7 @@ Deployment guides and operational procedures.
 
 **Key Documents:**
 - **[Deployment Guide](./operations/deployment.md)** - Cloudflare Tunnel setup for `robust-vtb.com`
+- **[Snapshots and Restore](./operations/snapshots-and-restore.md)** - Project snapshot history, and how to restore a project that came back shorter
 
 ### [Security](./security/)
 Authentication, authorization, rate limiting, and legal policies.
