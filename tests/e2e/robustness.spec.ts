@@ -278,9 +278,27 @@ test.describe('Application Robustness', () => {
       expect(saveCallCount).toBeLessThanOrEqual(2);
     });
 
-    test('Rate Limiter Notification', async ({ page }) => {
-      // UI disables save button during operation, preventing rapid firing required for this test in single-threaded mock
-      test.skip(true, 'UI disables save button during operation, preventing rapid firing required for this test');
+    test('the rate limiter reports the budget it charged', async ({ page }) => {
+      // The limiter lives in the backend now (middleware/rate_limiter_response.rs),
+      // so this checks the API instead of a toast: a live request must come back
+      // with the scope it was charged against and a remaining count that is inside
+      // the limit. It does not trip the bucket on purpose - every spec in a shard
+      // shares one backend and one client bucket, so exhausting it here would
+      // throttle the tests that follow. The 429 path is asserted in the backend's
+      // own tests, which can call the limiter directly.
+      const response = await page.request.get('http://localhost:8080/health');
+      expect(response.ok()).toBeTruthy();
+
+      const headers = response.headers();
+      expect(headers['x-ratelimit-scope']).toBeTruthy();
+
+      const limit = Number(headers['x-ratelimit-limit']);
+      const remaining = Number(headers['x-ratelimit-remaining']);
+      expect(Number.isFinite(limit)).toBe(true);
+      expect(limit).toBeGreaterThan(0);
+      expect(Number.isFinite(remaining)).toBe(true);
+      expect(remaining).toBeGreaterThanOrEqual(0);
+      expect(remaining).toBeLessThanOrEqual(limit);
     });
 
     test.fixme('Operation Cancellation', async ({ page }) => {
