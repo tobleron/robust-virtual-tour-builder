@@ -142,8 +142,11 @@ pub(crate) async fn import_project_from_zip_path(
 
             let persisted = serde_json::to_string_pretty(&cleaned_project)
                 .map_err(|e| AppError::InternalError(e.to_string()))?;
-            std::fs::write(project_dir.join("project.json"), persisted)
-                .map_err(AppError::IoError)?;
+            crate::services::media::write_atomically(
+                &project_dir.join("project.json"),
+                persisted.as_bytes(),
+            )
+            .map_err(AppError::IoError)?;
 
             Ok(cleaned_project)
         }
