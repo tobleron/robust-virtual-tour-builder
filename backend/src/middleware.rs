@@ -5,14 +5,17 @@ use crate::metrics::ACTIVE_SESSIONS;
 use crate::services::shutdown::ShutdownManager;
 use crate::services::upload_quota::UploadQuotaManager;
 use actix_web::{
-    Error,
+    Error, HttpMessage,
     body::{BoxBody, EitherBody},
     dev::{Service, ServiceRequest, ServiceResponse, Transform, forward_ready},
     web,
 };
+use futures_util::StreamExt;
 use futures_util::future::LocalBoxFuture;
 use std::future::{Ready, ready};
 use std::rc::Rc;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use tracing::Instrument;
 
 pub mod rate_limiter;
@@ -105,8 +108,44 @@ where
                             .map_body(|_, b| EitherBody::Right { body: b }))
                     }
                     Ok(_upload_id) => {
+                        /* A body sent with chunked transfer encoding carries no
+                        Content-Length, so the registration above recorded zero
+                        bytes for it and the body then streamed past every size
+                        limit. Count what actually arrives and stop the body at
+                        the payload cap. */
+                        let counted = Arc::new(AtomicUsize::new(0));
+                        let limit = manager.max_payload_size();
+                        let counter = Arc::clone(&counted);
+                        let mut req = req;
+                        let limited = req.take_payload().map(move |chunk| match chunk {
+                            Ok(bytes) => {
+                                let total = counter
+                                    .fetch_add(bytes.len(), Ordering::Relaxed)
+                                    .saturating_add(bytes.len());
+                                if total > limit {
+                                    Err(actix_web::error::PayloadError::Overflow)
+                                } else {
+                                    Ok(bytes)
+                                }
+                            }
+                            Err(error) => Err(error),
+                        });
+                        req.set_payload(actix_web::dev::Payload::Stream {
+                            payload: Box::pin(limited),
+                        });
+
                         // Process request via service
                         let res_call = service.call(req).await;
+
+                        let streamed = counted.load(Ordering::Relaxed);
+                        if streamed != content_length {
+                            tracing::warn!(
+                                ip = %ip,
+                                declared = content_length,
+                                streamed,
+                                "Upload body did not match its Content-Length"
+                            );
+                        }
 
                         // Unregister upload
                         manager.unregister_upload(&ip, content_length).await;
@@ -135,11 +174,53 @@ fn should_check_quota(req: &ServiceRequest) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use actix_web::test;
+    use crate::services::upload_quota::QuotaConfig;
+    use actix_web::{HttpResponse, test};
 
     #[actix_web::test]
     async fn test_quota_check_middleware_exists() {
         let _ = QuotaCheck;
+    }
+
+    /* A body sent with chunked transfer encoding has no Content-Length, so the
+    quota used to register zero bytes and the body then streamed past every
+    size limit. It is now counted as it arrives and cut off at the payload cap. */
+    #[actix_web::test]
+    async fn body_without_content_length_is_counted_and_capped() {
+        let config = QuotaConfig {
+            max_payload_size: 1024,
+            ..QuotaConfig::from_env()
+        };
+        let manager = web::Data::new(UploadQuotaManager::new(config));
+        let app = test::init_service(
+            App::new()
+                .app_data(manager)
+                .wrap(QuotaCheck)
+                .route(
+                    "/api/project/save",
+                    web::post().to(|body: web::Bytes| async move {
+                        HttpResponse::Ok().body(body.len().to_string())
+                    }),
+                ),
+        )
+        .await;
+
+        let small = test::TestRequest::post()
+            .uri("/api/project/save")
+            .set_payload(vec![0u8; 512])
+            .to_request();
+        let res = test::call_service(&app, small).await;
+        assert!(res.status().is_success(), "a body inside the cap must pass");
+
+        let oversized = test::TestRequest::post()
+            .uri("/api/project/save")
+            .set_payload(vec![0u8; 4096])
+            .to_request();
+        let res = test::call_service(&app, oversized).await;
+        assert!(
+            !res.status().is_success(),
+            "a body without Content-Length must still be capped"
+        );
     }
 
     #[actix_web::test]

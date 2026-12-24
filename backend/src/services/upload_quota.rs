@@ -126,6 +126,11 @@ impl UploadQuotaManager {
         upload_quota_runtime::check_disk_space(self).await
     }
 
+    /// Largest body a single request may send.
+    pub fn max_payload_size(&self) -> usize {
+        self.config.max_payload_size
+    }
+
     /// Get current quota statistics
     pub async fn get_stats(&self) -> QuotaStats {
         upload_quota_runtime::get_stats(self).await
