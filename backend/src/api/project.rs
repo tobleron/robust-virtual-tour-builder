@@ -41,6 +41,9 @@ pub use project_validation::ValidatePayload;
 const SNAPSHOT_FILENAME: &str = "project_snapshot.json";
 const SNAPSHOT_HISTORY_DIR: &str = "snapshots";
 const MAX_PROJECT_SNAPSHOTS: usize = 9;
+/// Manual checkpoints are made on purpose, so autosaves cannot prune them.
+/// They get their own, larger cap instead of sharing the automatic one.
+const MAX_MANUAL_SNAPSHOTS: usize = 20;
 
 fn default_snapshot_origin() -> String {
     project_snapshot::default_snapshot_origin()
