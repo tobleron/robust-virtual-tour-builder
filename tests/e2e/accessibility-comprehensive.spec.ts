@@ -84,16 +84,6 @@ test.describe('Accessibility Comprehensive', () => {
       .toBeGreaterThan(0);
   });
 
-  test.fixme('should support keyboard shortcuts in exported tours', async ({ page }) => {
-    test.setTimeout(180000);
-
-    // Parked, not deleted. The flow this test wanted (click "Export Tour", wait
-    // for a download) cannot run: the publish control is aria-label "Publish
-    // Tour" plus a modal "Publish" button, and publishing is refused until every
-    // room is named. The shortcut it means to check (L toggles looking mode) lives
-    // in the exported HTML, which upload-link-export-workflow.spec.ts now has in
-    // hand as a real package; the assertion belongs there.
-  });
 
   test('should navigate the builder using the keyboard alone', async ({ page }) => {
     test.setTimeout(120000);

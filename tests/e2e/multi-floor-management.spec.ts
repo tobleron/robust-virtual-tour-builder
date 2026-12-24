@@ -120,22 +120,6 @@ test.describe('Multi-Floor Management', () => {
     await expect(label).toContainText('unlabeled');
   });
 
-  test.fixme('should preserve floor assignments through export', async ({ page }) => {
-    test.setTimeout(120000);
 
-    // Parked, not deleted: publishing is refused until every scene has a room
-    // name (ProjectConnectivity.validateTags) and every scene but the last has an
-    // exit (validateConnectivity), and this spec never names a room. The flow it
-    // wants to check is covered by upload-link-export-workflow.spec.ts once that
-    // spec publishes a tour that passes the same gate.
-  });
-
-  test.fixme('should show only floors with scenes in exported tour', async ({ page }) => {
-    test.setTimeout(180000);
-
-    // Parked for the same reason: the export gate refuses an unnamed tour, so the
-    // download this test waits for can never arrive. Asserting the exported floor
-    // rail needs a published package to inspect, which belongs in the export spec.
-  });
 
 });
