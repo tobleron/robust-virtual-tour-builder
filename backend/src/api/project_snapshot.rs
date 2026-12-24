@@ -122,7 +122,10 @@ pub(super) fn write_current_snapshot(
     let serialized = serde_json::to_string_pretty(project_data).map_err(|error| {
         AppError::InternalError(format!("Serialize snapshot failed: {}", error))
     })?;
-    std::fs::write(snapshot_path, serialized).map_err(AppError::IoError)
+    /* Atomic: a crash or a full disk during a save used to leave a truncated
+    project_snapshot.json, which is the tour itself. */
+    crate::services::media::write_atomically(&snapshot_path, serialized.as_bytes())
+        .map_err(AppError::IoError)
 }
 
 pub(super) fn load_snapshot_history(
@@ -150,10 +153,32 @@ fn load_snapshot_history_files(
             continue;
         }
         let path = entry.path();
-        let raw = std::fs::read_to_string(&path).map_err(AppError::IoError)?;
-        let envelope = serde_json::from_str::<SnapshotHistoryEnvelope>(&raw).map_err(|error| {
-            AppError::ValidationError(format!("Invalid snapshot history JSON: {}", error))
-        })?;
+        /* One unreadable file must not fail the whole history. Before this, a
+        single truncated snapshot (the shape a crash mid-write leaves behind)
+        made every later save, list and restore for that project fail. The file
+        is kept on disk and skipped, so nothing is thrown away silently. */
+        let raw = match std::fs::read_to_string(&path) {
+            Ok(raw) => raw,
+            Err(error) => {
+                tracing::warn!(
+                    path = %path.display(),
+                    error = %error,
+                    "SNAPSHOT_HISTORY_UNREADABLE"
+                );
+                continue;
+            }
+        };
+        let envelope = match serde_json::from_str::<SnapshotHistoryEnvelope>(&raw) {
+            Ok(envelope) => envelope,
+            Err(error) => {
+                tracing::warn!(
+                    path = %path.display(),
+                    error = %error,
+                    "SNAPSHOT_HISTORY_CORRUPT"
+                );
+                continue;
+            }
+        };
         entries.push((path, envelope));
     }
 
@@ -189,7 +214,8 @@ pub(super) fn persist_snapshot_history(
             let serialized = serde_json::to_string_pretty(&upgraded).map_err(|error| {
                 AppError::InternalError(format!("Serialize snapshot history failed: {}", error))
             })?;
-            std::fs::write(latest_path, serialized).map_err(AppError::IoError)?;
+            crate::services::media::write_atomically(&latest_path, serialized.as_bytes())
+                .map_err(AppError::IoError)?;
             return Ok(upgraded);
         }
         return Ok(existing_latest.clone());
@@ -216,7 +242,8 @@ pub(super) fn persist_snapshot_history(
     let serialized = serde_json::to_string_pretty(&envelope).map_err(|error| {
         AppError::InternalError(format!("Serialize snapshot history failed: {}", error))
     })?;
-    std::fs::write(history_dir.join(filename), serialized).map_err(AppError::IoError)?;
+    crate::services::media::write_atomically(&history_dir.join(filename), serialized.as_bytes())
+        .map_err(AppError::IoError)?;
     prune_snapshot_history(project_dir)?;
     Ok(envelope)
 }
@@ -224,6 +251,46 @@ pub(super) fn persist_snapshot_history(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_corrupt_history_file_does_not_stop_saving() -> Result<(), Box<dyn std::error::Error>> {
+        let temp = tempfile::tempdir()?;
+        let project_dir = temp.path();
+        let project_data = serde_json::json!({
+            "tourName": "Corrupt Neighbour",
+            "inventory": {},
+            "sceneOrder": [],
+            "scenes": [],
+        });
+        persist_snapshot_history(project_dir, &project_data, "auto")?;
+
+        // The shape a crash mid-write leaves behind.
+        std::fs::write(
+            snapshot_history_dir(project_dir).join("snapshot_broken.json"),
+            b"{ truncated",
+        )?;
+
+        let history = load_snapshot_history(project_dir)?;
+        assert_eq!(
+            history.len(),
+            1,
+            "the readable snapshot must still be listed"
+        );
+
+        let second = serde_json::json!({
+            "tourName": "Still Saving",
+            "inventory": {},
+            "sceneOrder": [],
+            "scenes": [],
+        });
+        persist_snapshot_history(project_dir, &second, "manual")?;
+        assert_eq!(
+            load_snapshot_history(project_dir)?.len(),
+            2,
+            "saving must keep working next to a corrupt history file"
+        );
+        Ok(())
+    }
 
     #[test]
     fn persist_snapshot_history_upgrades_auto_origin_for_identical_manual_save()
