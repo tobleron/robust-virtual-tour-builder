@@ -127,11 +127,5 @@ test.describe('Teaser Advanced Features', () => {
     expect(text).toContain('%');
   });
 
-  test.skip('should configure teaser duration', async ({ page }) => {
-    test.skip(true, 'Teaser duration not user-configurable');
-  });
 
-  test.skip('should show server-side teaser rendering option', async ({ page }) => {
-    test.skip(true, 'Server-side rendering not implemented');
-  });
 });

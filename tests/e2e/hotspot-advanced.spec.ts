@@ -135,11 +135,5 @@ test.describe('Hotspot Advanced Features', () => {
     expect(style).toContain('--node-color');
   });
 
-  test.skip('should toggle return link on hotspot (DEPRECATED - legacy feature)', async ({ page }) => {
-    test.skip(true, 'Return links deprecated - no UI toggle');
-  });
 
-  test.skip('should configure Director View target yaw/pitch/hfov', async ({ page }) => {
-    test.skip(true, 'Director View not user-configurable');
-  });
 });
