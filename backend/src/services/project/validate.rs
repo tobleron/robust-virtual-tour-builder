@@ -204,22 +204,22 @@ pub fn validate_and_clean_project(
         }
     }
 
-    // 4. Check for orphaned scenes (scenes with no incoming links)
-    let mut scenes_to_keep = Vec::new();
-    for (scene_index, scene) in scenes.drain(..).enumerate() {
-        let scene_id = scene_id_or_fallback(&scene, scene_index);
+    /* 4. Note scenes that no hotspot points at. They stay in the project: an
+    unlinked scene is still the user's work, and removing it here lost it on
+    import and again on every reload, with nothing shown - a 50-scene package
+    came back as a shorter tour that looked complete. The report says which
+    scenes are unlinked so the builder can show it instead. */
+    for (scene_index, scene) in scenes.iter().enumerate() {
+        let scene_id = scene_id_or_fallback(scene, scene_index);
         let scene_name = scene["name"].as_str().unwrap_or("unknown").to_string();
-        if incoming_links.contains(&scene_id) {
-            scenes_to_keep.push(scene);
-        } else {
+        if !incoming_links.contains(&scene_id) {
             report.orphaned_scenes.push(scene_name.clone());
             report.warnings.push(format!(
-                "Orphaned scene detected (no incoming links): '{}'",
+                "Scene '{}' is not linked from another scene",
                 scene_name
             ));
         }
     }
-    *scenes = scenes_to_keep;
 
     let mut used_filenames: HashSet<String> = scenes
         .iter()
@@ -271,4 +271,68 @@ pub fn validate_and_clean_project(
     }
 
     Ok((project, report))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::validate_and_clean_project;
+    use serde_json::json;
+    use std::collections::HashSet;
+
+    fn scene(id: &str, name: &str, hotspots: serde_json::Value) -> serde_json::Value {
+        json!({
+            "id": id,
+            "name": name,
+            "label": name,
+            "file": format!("images/{}.jpg", id),
+            "hotspots": hotspots,
+            "quality": {"score": 8},
+            "category": "room",
+            "floor": "0",
+        })
+    }
+
+    fn project(scenes: Vec<serde_json::Value>) -> serde_json::Value {
+        json!({"id": "p", "tourName": "T", "scenes": scenes})
+    }
+
+    fn files(scenes: &[&str]) -> HashSet<String> {
+        scenes.iter().map(|s| format!("images/{}.jpg", s)).collect()
+    }
+
+    #[test]
+    fn keeps_scenes_that_no_hotspot_points_at() {
+        // Three rooms uploaded but not linked yet. Nothing may be dropped: the
+        // user's scenes exist whether or not a hotspot reaches them.
+        let data = project(vec![
+            scene("scene-1", "Scene 1", json!([])),
+            scene("scene-2", "Scene 2", json!([])),
+            scene("scene-3", "Scene 3", json!([])),
+        ]);
+
+        let (cleaned, report) =
+            validate_and_clean_project(data, &files(&["scene-1", "scene-2", "scene-3"]))
+                .expect("validation should succeed");
+
+        assert_eq!(cleaned["scenes"].as_array().unwrap().len(), 3);
+        assert_eq!(report.orphaned_scenes.len(), 2);
+        assert!(report.orphaned_scenes.contains(&"Scene 2".to_string()));
+        assert!(report.orphaned_scenes.contains(&"Scene 3".to_string()));
+    }
+
+    #[test]
+    fn a_linked_chain_is_kept_and_reports_no_orphans() {
+        let data = project(vec![
+            scene("scene-1", "Scene 1", json!([{"targetSceneId": "scene-2"}])),
+            scene("scene-2", "Scene 2", json!([{"targetSceneId": "scene-3"}])),
+            scene("scene-3", "Scene 3", json!([{"targetSceneId": "scene-1"}])),
+        ]);
+
+        let (cleaned, report) =
+            validate_and_clean_project(data, &files(&["scene-1", "scene-2", "scene-3"]))
+                .expect("validation should succeed");
+
+        assert_eq!(cleaned["scenes"].as_array().unwrap().len(), 3);
+        assert!(report.orphaned_scenes.is_empty());
+    }
 }
