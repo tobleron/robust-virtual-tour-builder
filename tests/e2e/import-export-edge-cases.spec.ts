@@ -202,6 +202,26 @@ test.describe('Import/Export Edge Cases', () => {
     await expect(page.locator('.scene-item')).toHaveCount(2, { timeout: 30000 });
   });
 
+  test('should keep a scene whose photo is missing and tell the person', async ({ page }) => {
+    test.setTimeout(180000);
+
+    // Two rooms, one photo: the shape of a package assembled by hand or by
+    // another tool.
+    const zipPath = await writePackage('missing-photo-tour', 2, { includePhotos: [1] });
+    await loadProjectZipAndWait(page, zipPath, 90000);
+
+    // Nobody loses a room. The scene stays in the tour even though its photo did
+    // not arrive; import used to drop what it could not load.
+    await expect(page.locator('.scene-item')).toHaveCount(2, { timeout: 60000 });
+
+    // And the person is told rather than left to find a blank room: validate.rs
+    // records "Scene '<name>': Image file not found in ZIP" as a warning, and the
+    // upload report puts the counts in front of them.
+    await expect(
+      page.getByText(/Image file not found|Warnings: [1-9]/i).first(),
+    ).toBeVisible({ timeout: 30000 });
+  });
+
   test.skip('should reject corrupted ZIP files gracefully', async ({ page }) => {
     test.setTimeout(180000);
 
