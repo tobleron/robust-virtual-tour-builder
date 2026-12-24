@@ -192,17 +192,12 @@ mod tests {
             ..QuotaConfig::from_env()
         };
         let manager = web::Data::new(UploadQuotaManager::new(config));
-        let app = test::init_service(
-            App::new()
-                .app_data(manager)
-                .wrap(QuotaCheck)
-                .route(
-                    "/api/project/save",
-                    web::post().to(|body: web::Bytes| async move {
-                        HttpResponse::Ok().body(body.len().to_string())
-                    }),
-                ),
-        )
+        let app = test::init_service(App::new().app_data(manager).wrap(QuotaCheck).route(
+            "/api/project/save",
+            web::post().to(|body: web::Bytes| async move {
+                HttpResponse::Ok().body(body.len().to_string())
+            }),
+        ))
         .await;
 
         let small = test::TestRequest::post()

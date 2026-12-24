@@ -105,7 +105,10 @@ pub(crate) async fn import_project_from_zip_path(
         );
         let mut data = project_data;
         if let Some(object) = data.as_object_mut() {
-            object.insert("id".to_string(), serde_json::Value::String(fresh_id.clone()));
+            object.insert(
+                "id".to_string(),
+                serde_json::Value::String(fresh_id.clone()),
+            );
         }
         (fresh_id, data)
     } else {
