@@ -55,6 +55,9 @@ let useIsModalOpen = () => {
 @react.component
 let make = () => {
   let (activeConfig, setActiveConfig) = React.useState(_ => None)
+  /* Focus returns to whatever opened the dialog. Without this the user is left
+     on the page body and has to find their place again with the keyboard. */
+  let previousFocusRef = React.useRef(None)
 
   React.useEffect0(() => {
     let unsubscribe = EventBus.subscribe(event => {
@@ -76,6 +79,19 @@ let make = () => {
     })
     Some(unsubscribe)
   })
+
+  React.useEffect1(() => {
+    switch activeConfig {
+    | Some(_) =>
+      if previousFocusRef.current == None {
+        previousFocusRef.current = Dom.document["activeElement"]->Nullable.toOption
+      }
+    | None =>
+      previousFocusRef.current->Option.forEach(el => Dom.focus(el))
+      previousFocusRef.current = None
+    }
+    None
+  }, [activeConfig])
 
   // Escape key handler & Focus Trap
   React.useEffect1(() => {
