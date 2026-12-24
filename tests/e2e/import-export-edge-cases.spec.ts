@@ -146,10 +146,4 @@ test.describe('Import/Export Edge Cases', () => {
     test.skip(true, 'Missing image handling uncertain');
   });
 
-  test.skip('should block export when no floors assigned', async ({ page }) => {
-    test.setTimeout(180000);
-
-
-    test.skip(true, 'Floor G is default, export never blocked');
-  });
 });

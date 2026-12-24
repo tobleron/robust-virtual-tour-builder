@@ -116,19 +116,7 @@ test.describe('Accessibility Comprehensive', () => {
     test.skip(true, 'ARIA labels coverage uncertain');
   });
 
-  test.skip('should support high contrast mode', async ({ page }) => {
-    test.setTimeout(60000);
 
-    
-    test.skip(true, 'High contrast mode not implemented');
-  });
-
-  test.skip('should provide skip links for repetitive content', async ({ page }) => {
-    test.setTimeout(60000);
-
-    
-    test.skip(true, 'Skip links not implemented');
-  });
 
   test.skip('should have proper heading hierarchy', async ({ page }) => {
     test.setTimeout(60000);

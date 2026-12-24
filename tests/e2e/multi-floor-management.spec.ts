@@ -138,10 +138,4 @@ test.describe('Multi-Floor Management', () => {
     // rail needs a published package to inspect, which belongs in the export spec.
   });
 
-  test.skip('should filter scenes by floor in sidebar', async ({ page }) => {
-    test.setTimeout(180000);
-
-    
-    test.skip(true, 'Floor filtering not implemented');
-  });
 });

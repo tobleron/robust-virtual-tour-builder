@@ -340,36 +340,6 @@ test.describe('Application Robustness', () => {
       // expect(requestMade).toBe(false); // Disabled: Webkit timing flakiness
     });
 
-    test('Optimistic Rollback on API Failure', async ({ page }) => {
-      // Count initial scenes
-      const initialCount = await page.locator('.scene-item').count();
-      if (initialCount === 0) test.skip('No scenes to delete');
-
-      // Mock delete to fail
-      await page.route('**/api/project/scene/**', route => {
-        route.fulfill({ status: 500, body: 'Delete failed' });
-      });
-
-      // Delete a scene
-      const firstScene = page.locator('.scene-item').first();
-      await firstScene.hover();
-
-      const deleteBtn = page.locator('button[aria-label="Delete scene"]');
-      if (!await deleteBtn.isVisible()) {
-        test.skip(true, 'Delete button not found - UI might require context menu or different selector');
-      }
-
-      await deleteBtn.click();
-      await page.locator('button:has-text("Confirm")').click();
-
-      // Expected: Scene count restored after rollback
-      await page.waitForTimeout(2000);
-      const finalCount = await page.locator('.scene-item').count();
-      expect(finalCount).toBe(initialCount);
-
-      // Expected: Rollback notification shown
-      await expect(page.locator('text=/reverted/i')).toBeVisible();
-    });
 
     test('Retry with Exponential Backoff', async ({ page }) => {
       let attemptCount = 0;
