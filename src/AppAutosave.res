@@ -99,18 +99,19 @@ let useScheduledServerAutosave = (
                     assetResult => {
                       switch assetResult {
                       | Ok(_) => refs.lastAssetSyncSignatureRef.current = assetSignature
-                      | Error(_) => ()
+                      | Error(msg) => Api.ProjectApi.reportBackgroundSaveFailure(msg)
                       }
                       Promise.resolve()
                     },
                   )
                   ->ignore
                 }
+                Api.ProjectApi.clearBackgroundSaveFailure()
                 switch syncState.sessionId {
                 | Some(_) => ()
                 | None => dispatch(SetSessionId(syncResult.sessionId))
                 }
-              | Error(_) => ()
+              | Error(msg) => Api.ProjectApi.reportBackgroundSaveFailure(msg)
               }
               refs.syncInFlightRef.current = false
               Promise.resolve()
@@ -215,18 +216,19 @@ let useFlushServerAutosave = (
                 assetResult => {
                   switch assetResult {
                   | Ok(_) => refs.lastAssetSyncSignatureRef.current = assetSignature
-                  | Error(_) => ()
+                  | Error(msg) => Api.ProjectApi.reportBackgroundSaveFailure(msg)
                   }
                   Promise.resolve()
                 },
               )
               ->ignore
             }
+            Api.ProjectApi.clearBackgroundSaveFailure()
             switch flushState.sessionId {
             | Some(_) => ()
             | None => dispatch(SetSessionId(syncResult.sessionId))
             }
-          | Error(_) => ()
+          | Error(msg) => Api.ProjectApi.reportBackgroundSaveFailure(msg)
           }
           refs.syncInFlightRef.current = false
           Promise.resolve()
