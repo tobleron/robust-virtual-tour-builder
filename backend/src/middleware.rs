@@ -175,7 +175,7 @@ fn should_check_quota(req: &ServiceRequest) -> bool {
 mod tests {
     use super::*;
     use crate::services::upload_quota::QuotaConfig;
-    use actix_web::{HttpResponse, test};
+    use actix_web::{App, HttpResponse, test};
 
     #[actix_web::test]
     async fn test_quota_check_middleware_exists() {
