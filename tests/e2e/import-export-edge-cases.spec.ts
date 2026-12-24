@@ -179,6 +179,29 @@ test.describe('Import/Export Edge Cases', () => {
     await expect(page.locator('.scene-item')).toHaveCount(0, { timeout: 30000 });
   });
 
+  test('should open a package with no format version and refuse one from a newer app', async ({ page }) => {
+    test.setTimeout(180000);
+
+    // Half one, and the important half: a package with no schemaVersion still
+    // opens. Refusing a future format is a nice error; refusing an old file is a
+    // tour that can never be opened again, and that is the failure a broker would
+    // never forgive.
+    const unversioned = await writePackage('unversioned-tour', 2);
+    await loadProjectZipAndWait(page, unversioned, 90000);
+    await expect(page.locator('.scene-item')).toHaveCount(2, { timeout: 60000 });
+
+    // Half two: a package written by a newer app is refused, in its own words.
+    // load.rs compares project.schemaVersion against SUPPORTED_PROJECT_SCHEMA_VERSION.
+    const future = await writePackage('future-tour', 2, { extra: { schemaVersion: 99 } });
+    const fileInput = page.locator('#sidebar-project-upload');
+    await fileInput.setInputFiles(future);
+    await fileInput.dispatchEvent('change');
+    await expect(page.getByText(/newer version of the app/i).first()).toBeVisible({ timeout: 60000 });
+
+    // The tour that was already open is untouched: a refused load changes nothing.
+    await expect(page.locator('.scene-item')).toHaveCount(2, { timeout: 30000 });
+  });
+
   test.skip('should reject corrupted ZIP files gracefully', async ({ page }) => {
     test.setTimeout(180000);
 
