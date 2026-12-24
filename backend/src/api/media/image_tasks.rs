@@ -8,6 +8,9 @@ use crate::services::media;
 pub const TINY_IMAGE_MAX: u32 = 512;
 pub const DEFAULT_MAX_DECODE_DIMENSION: u32 = 16_384;
 pub const DEFAULT_MAX_DECODE_ALLOC_BYTES: u64 = 1_073_741_824; // 1 GiB
+/// Largest canvas we will decode, in pixels. An Insta360 X4 export is about
+/// 72 MP, so 150 MP admits it with room and refuses the pathological files.
+pub const DEFAULT_MAX_DECODE_PIXELS: u64 = 150_000_000;
 
 fn max_decode_dimension() -> u32 {
     std::env::var("IMAGE_MAX_DECODE_DIMENSION")
@@ -23,6 +26,32 @@ fn max_decode_alloc_bytes() -> u64 {
         .and_then(|v| v.parse::<u64>().ok())
         .filter(|v| *v >= 128 * 1024 * 1024)
         .unwrap_or(DEFAULT_MAX_DECODE_ALLOC_BYTES)
+}
+
+fn max_decode_pixels() -> u64 {
+    std::env::var("IMAGE_MAX_DECODE_PIXELS")
+        .ok()
+        .and_then(|v| v.parse::<u64>().ok())
+        .filter(|v| *v >= 1_000_000)
+        .unwrap_or(DEFAULT_MAX_DECODE_PIXELS)
+}
+
+/// Refuses an image whose canvas is larger than the pixel limit, naming the
+/// limit and the file's own size so the message is actionable.
+fn check_decode_pixels(width: u32, height: u32, file_bytes: usize) -> Result<(), String> {
+    let pixels = width as u64 * height as u64;
+    let max_pixels = max_decode_pixels();
+    if pixels > max_pixels {
+        return Err(format!(
+            "This image is {}x{} ({} megapixels) and the file is {} MB; the limit is {} megapixels. Export the panorama at a smaller size.",
+            width,
+            height,
+            pixels / 1_000_000,
+            file_bytes / (1024 * 1024),
+            max_pixels / 1_000_000
+        ));
+    }
+    Ok(())
 }
 
 fn decode_guardrail(width: u32, height: u32) -> Result<(), String> {
@@ -51,11 +80,32 @@ pub fn decode_image(data: &[u8]) -> Result<(image::DynamicImage, image::ImageFor
         "Unsupported or invalid image format. Please upload JPEG, PNG, or WebP.".to_string()
     })?;
 
+    /* The canvas is read from the header before any pixels are allocated: a
+    crafted file declaring a gigapixel canvas was otherwise decoded first and
+    refused afterwards, which is exactly the allocation we wanted to avoid. */
+    let (header_width, header_height) = image::ImageReader::new(Cursor::new(data))
+        .with_guessed_format()
+        .map_err(|e| {
+            format!(
+                "Failed to read image header (size: {} bytes): {}",
+                data_size, e
+            )
+        })?
+        .into_dimensions()
+        .map_err(|e| {
+            format!(
+                "Failed to read image dimensions (size: {} bytes): {}",
+                data_size, e
+            )
+        })?;
+    check_decode_pixels(header_width, header_height, data_size)?;
+
     let img = reader
         .decode()
         .map_err(|e| format!("Failed to decode image (size: {} bytes): {}", data_size, e))?;
 
     decode_guardrail(img.width(), img.height())?;
+    check_decode_pixels(img.width(), img.height(), data_size)?;
     let estimated_rgba_bytes = img.width() as u64 * img.height() as u64 * 4;
     let alloc_budget = max_decode_alloc_bytes();
     if estimated_rgba_bytes > alloc_budget {
@@ -215,5 +265,27 @@ pub fn finalize_webp_buffer(
     } else {
         // Standard path: re-encode resized buffer
         media::inject_remx_chunk(large_bytes, metadata)
+    }
+}
+
+#[cfg(test)]
+mod decode_pixel_limit_tests {
+    use super::*;
+
+    #[test]
+    fn an_x4_export_fits_and_a_gigapixel_canvas_does_not() {
+        // 12000x6000 is an Insta360 X4 panorama: about 72 MP.
+        check_decode_pixels(12_000, 6_000, 6 * 1024 * 1024).expect("an X4 export must decode");
+
+        let error = check_decode_pixels(40_000, 40_000, 3 * 1024 * 1024)
+            .expect_err("a 1600 megapixel canvas must be refused");
+        assert!(
+            error.contains("150 megapixels"),
+            "the refusal must name the limit: {error}"
+        );
+        assert!(
+            error.contains("3 MB"),
+            "the refusal must name the file's size: {error}"
+        );
     }
 }
