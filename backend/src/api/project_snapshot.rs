@@ -9,7 +9,10 @@ use uuid::Uuid;
 use crate::models::{AppError, User};
 use crate::services::media::StorageManager;
 
-use super::{MAX_PROJECT_SNAPSHOTS, SNAPSHOT_FILENAME, SNAPSHOT_HISTORY_DIR, project_assets};
+use super::{
+    MAX_MANUAL_SNAPSHOTS, MAX_PROJECT_SNAPSHOTS, SNAPSHOT_FILENAME, SNAPSHOT_HISTORY_DIR,
+    project_assets,
+};
 
 const LEGACY_PROJECT_FILENAME: &str = "project.json";
 
@@ -58,6 +61,26 @@ pub(super) struct SnapshotHistoryEnvelope {
     #[serde(default = "default_snapshot_origin")]
     pub(super) origin: String,
     pub(super) project_data: serde_json::Value,
+}
+
+/// The part of a history entry the list needs. Deserialising into this skips
+/// `projectData` without building it: listing nine snapshots used to parse nine
+/// whole tours, allocations and all, on every request.
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub(super) struct SnapshotHistoryMeta {
+    pub(super) snapshot_id: String,
+    pub(super) created_at: String,
+    #[serde(default)]
+    pub(super) tour_name: String,
+    #[serde(default)]
+    pub(super) scene_count: usize,
+    #[serde(default)]
+    pub(super) hotspot_count: usize,
+    #[serde(default)]
+    pub(super) content_hash: String,
+    #[serde(default = "default_snapshot_origin")]
+    pub(super) origin: String,
 }
 
 #[derive(Serialize)]
@@ -178,6 +201,20 @@ pub(super) fn load_snapshot_history(
 fn load_snapshot_history_files(
     project_dir: &Path,
 ) -> Result<Vec<(PathBuf, SnapshotHistoryEnvelope)>, AppError> {
+    load_history_files::<SnapshotHistoryEnvelope>(project_dir)
+}
+
+/// History entries with only their metadata parsed, newest first.
+pub(super) fn load_snapshot_history_meta(
+    project_dir: &Path,
+) -> Result<Vec<(PathBuf, SnapshotHistoryMeta)>, AppError> {
+    load_history_files::<SnapshotHistoryMeta>(project_dir)
+}
+
+fn load_history_files<T>(project_dir: &Path) -> Result<Vec<(PathBuf, T)>, AppError>
+where
+    T: serde::de::DeserializeOwned,
+{
     let history_dir = snapshot_history_dir(project_dir);
     if !history_dir.exists() {
         return Ok(Vec::new());
@@ -205,7 +242,7 @@ fn load_snapshot_history_files(
                 continue;
             }
         };
-        let envelope = match serde_json::from_str::<SnapshotHistoryEnvelope>(&raw) {
+        let envelope = match serde_json::from_str::<T>(&raw) {
             Ok(envelope) => envelope,
             Err(error) => {
                 tracing::warn!(
@@ -224,9 +261,24 @@ fn load_snapshot_history_files(
 }
 
 pub(super) fn prune_snapshot_history(project_dir: &Path) -> Result<(), AppError> {
+    /* Automatic snapshots and manual checkpoints have separate budgets. A
+    person who takes a checkpoint and then autosaves a few times must not lose
+    it: before this, every save pruned purely by age, so an autosave could
+    delete the checkpoint it was made against. */
     let file_entries = load_snapshot_history_files(project_dir)?;
-    for (path, _) in file_entries.into_iter().skip(MAX_PROJECT_SNAPSHOTS) {
-        std::fs::remove_file(path).map_err(AppError::IoError)?;
+    let mut automatic_kept = 0usize;
+    let mut manual_kept = 0usize;
+    for (path, envelope) in file_entries.into_iter() {
+        let keep = if envelope.origin == "manual" {
+            manual_kept += 1;
+            manual_kept <= MAX_MANUAL_SNAPSHOTS
+        } else {
+            automatic_kept += 1;
+            automatic_kept <= MAX_PROJECT_SNAPSHOTS
+        };
+        if !keep {
+            std::fs::remove_file(path).map_err(AppError::IoError)?;
+        }
     }
 
     Ok(())
@@ -364,6 +416,59 @@ mod tests {
         );
     }
 
+    /* A manual checkpoint is a thing the person deliberately made. Autosaves
+    used to prune purely by age, so ten autos after a checkpoint deleted it. */
+    #[test]
+    fn pruning_keeps_a_manual_checkpoint_among_autosaves() -> Result<(), Box<dyn std::error::Error>>
+    {
+        let temp = tempfile::tempdir()?;
+        let project_dir = temp.path();
+
+        let manual = serde_json::json!({
+            "tourName": "Checkpoint",
+            "inventory": {},
+            "sceneOrder": [],
+            "scenes": [],
+        });
+        let checkpoint = persist_snapshot_history(project_dir, &manual, "manual")?;
+
+        for save in 0..12 {
+            let data = serde_json::json!({
+                "tourName": format!("Autosave {save}"),
+                "inventory": {},
+                "sceneOrder": [],
+                "scenes": [],
+            });
+            persist_snapshot_history(project_dir, &data, "auto")?;
+        }
+
+        let history = load_snapshot_history(project_dir)?;
+        let manual_entries = history
+            .iter()
+            .filter(|entry| entry.origin == "manual")
+            .count();
+        let auto_entries = history
+            .iter()
+            .filter(|entry| entry.origin == "auto")
+            .count();
+
+        assert_eq!(
+            manual_entries, 1,
+            "the manual checkpoint must survive the autosaves that followed it"
+        );
+        assert_eq!(
+            auto_entries, MAX_PROJECT_SNAPSHOTS,
+            "automatic snapshots keep their own budget"
+        );
+        assert!(
+            history
+                .iter()
+                .any(|entry| entry.snapshot_id == checkpoint.snapshot_id),
+            "the checkpoint must still be the same snapshot"
+        );
+        Ok(())
+    }
+
     #[test]
     fn a_corrupt_history_file_does_not_stop_saving() -> Result<(), Box<dyn std::error::Error>> {
         let temp = tempfile::tempdir()?;
@@ -427,6 +532,18 @@ mod tests {
         assert_eq!(history[0].origin, "manual");
 
         Ok(())
+    }
+}
+
+pub(super) fn snapshot_item_from_meta(meta: &SnapshotHistoryMeta) -> SnapshotHistoryItem {
+    SnapshotHistoryItem {
+        snapshot_id: meta.snapshot_id.clone(),
+        created_at: meta.created_at.clone(),
+        tour_name: meta.tour_name.clone(),
+        scene_count: meta.scene_count,
+        hotspot_count: meta.hotspot_count,
+        content_hash: meta.content_hash.clone(),
+        origin: meta.origin.clone(),
     }
 }
 
