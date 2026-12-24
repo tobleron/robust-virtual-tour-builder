@@ -106,8 +106,10 @@ let make = React.memo(() => {
 
   let isFadingOut = id => Belt.Array.some(state.fadingOut, fadingId => fadingId === id)
 
-  /* Keep a live region mounted even when no toast is currently visible. */
-  <div id="viewer-notifications-container" ariaLive=#polite ariaAtomic=true>
+  /* Each toast carries its own live region (role=alert for errors and warnings,
+     role=status for the rest). A live region on the container as well makes a
+     screen reader announce the same message twice, so the container is plain. */
+  <div id="viewer-notifications-container">
     {state.active
     ->Belt.Array.map(notif => {
       <Toast key=notif.id notification=notif isFadingOut={isFadingOut(notif.id)} />
