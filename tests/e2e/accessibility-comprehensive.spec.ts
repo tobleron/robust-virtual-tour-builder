@@ -95,11 +95,47 @@ test.describe('Accessibility Comprehensive', () => {
     // hand as a real package; the assertion belongs there.
   });
 
-  test.skip('should navigate entire app using keyboard only', async ({ page }) => {
+  test('should navigate the builder using the keyboard alone', async ({ page }) => {
     test.setTimeout(120000);
 
-    
-    test.skip(true, 'Keyboard navigation support uncertain');
+    // Walks the tab order from the top of the builder and records what receives
+    // focus. Two things are asserted, and both can fail: focus actually reaches
+    // the sidebar's controls, and every button it lands on has an accessible name.
+    // A control that is reachable but nameless is invisible to a screen reader,
+    // which is the failure this test exists to catch.
+    const focused: { tag: string; name: string }[] = [];
+    for (let i = 0; i < 25; i++) {
+      await page.keyboard.press('Tab');
+      focused.push(
+        await page.evaluate(() => {
+          const el = document.activeElement as HTMLElement | null;
+          const name = (
+            el?.getAttribute('aria-label') ??
+            el?.getAttribute('title') ??
+            el?.textContent ??
+            ''
+          ).trim();
+          return { tag: el?.tagName ?? '', name };
+        }),
+      );
+    }
+
+    const controls = focused.filter(entry => entry.tag === 'BUTTON' || entry.tag === 'A');
+    // The sidebar alone carries New, Save, Load, Settings and Publish, so a
+    // keyboard user must reach several controls, not one.
+    expect(controls.length).toBeGreaterThan(4);
+    expect(controls.filter(entry => entry.name.length === 0)).toEqual([]);
+  });
+
+  test.fixme('should not skip heading levels', async ({ page }) => {
+    test.setTimeout(120000);
+
+    // Parked with the reason, because this one fails today and the cause is app
+    // code, not the test. The builder page has one h1 (SidebarBranding.res:12, the
+    // brand), and the modal title is an h3 (ModalContext.res:202) with no h2 above
+    // it, as is the loading heading in App.res:243. A screen reader user hears a
+    // level skipped. When those become h2s, this is the assertion: every heading
+    // after the h1 steps down by at most one level.
   });
 
   test.skip('should announce state changes to screen readers', async ({ page }) => {
