@@ -90,6 +90,10 @@ pub struct RateLimiters {
     pub write: RateLimitConfig,
     pub media_heavy: RateLimitConfig,
     pub admin: RateLimitConfig,
+    /// Chunked project transfer (import and export). These are long, bursty
+    /// sequences of small requests, so they get their own bucket: sharing the
+    /// write bucket meant a 20-chunk export spent the burst a publish needs.
+    pub upload: RateLimitConfig,
     /// Frontend log batches. They are background traffic the user never asked
     /// for, so they get their own bucket: sharing the "write" bucket let a
     /// telemetry retry loop spend the budget of the user's next publish.
@@ -104,6 +108,7 @@ impl RateLimiters {
             write: Self::create_config("write"),
             media_heavy: Self::create_config("media_heavy"),
             admin: Self::create_config("admin"),
+            upload: Self::create_config("upload"),
             telemetry: Self::create_config("telemetry"),
         }
     }
@@ -203,6 +208,13 @@ mod tests {
                     web::post()
                         .to(|| async { HttpResponse::Ok().finish() })
                         .wrap(Governor::new(&limiters.write)),
+                )
+                .route(
+                    "/api/project/load",
+                    web::post()
+                        .to(|| async { HttpResponse::Ok().finish() })
+                        .wrap(RateLimitResponseTransformer::new("read"))
+                        .wrap(Governor::new(&limiters.read)),
                 ),
         )
         .await;
@@ -231,6 +243,23 @@ mod tests {
             res.status(),
             StatusCode::OK,
             "telemetry traffic must not spend the user's write budget"
+        );
+
+        /* The advertised limit must be the burst the governor really admits. */
+        let req = test::TestRequest::post()
+            .uri("/api/project/load")
+            .to_request();
+        let res = test::call_service(&app, req).await;
+        assert_eq!(res.status(), StatusCode::OK);
+        let advertised = res
+            .headers()
+            .get("x-ratelimit-limit")
+            .and_then(|value| value.to_str().ok())
+            .expect("a rate-limited route must say its limit");
+        assert_eq!(
+            advertised,
+            rate_limiter_config::effective_burst("read").to_string(),
+            "x-ratelimit-limit must match the burst the limiter admits"
         );
     }
 }

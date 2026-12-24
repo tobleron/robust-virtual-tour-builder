@@ -116,22 +116,22 @@ pub(super) fn configure_project_api(cfg: &mut web::ServiceConfig, limiters: &Rat
         "/import",
         web::post()
             .to(project_import::import_project)
-            .wrap(RateLimitResponseTransformer::new("write"))
-            .wrap(Governor::new(&limiters.write)),
+            .wrap(RateLimitResponseTransformer::new("upload"))
+            .wrap(Governor::new(&limiters.upload)),
     )
     .route(
         "/import/init",
         web::post()
             .to(project_import::import_project_init)
-            .wrap(RateLimitResponseTransformer::new("write"))
-            .wrap(Governor::new(&limiters.write)),
+            .wrap(RateLimitResponseTransformer::new("upload"))
+            .wrap(Governor::new(&limiters.upload)),
     )
     .route(
         "/import/chunk",
         web::post()
             .to(project_import::import_project_chunk)
-            .wrap(RateLimitResponseTransformer::new("write"))
-            .wrap(Governor::new(&limiters.write)),
+            .wrap(RateLimitResponseTransformer::new("upload"))
+            .wrap(Governor::new(&limiters.upload)),
     )
     .route(
         "/import/status/{upload_id}",
@@ -144,29 +144,29 @@ pub(super) fn configure_project_api(cfg: &mut web::ServiceConfig, limiters: &Rat
         "/import/complete",
         web::post()
             .to(project_import::import_project_complete)
-            .wrap(RateLimitResponseTransformer::new("write"))
-            .wrap(Governor::new(&limiters.write)),
+            .wrap(RateLimitResponseTransformer::new("upload"))
+            .wrap(Governor::new(&limiters.upload)),
     )
     .route(
         "/import/abort",
         web::post()
             .to(project_import::import_project_abort)
-            .wrap(RateLimitResponseTransformer::new("write"))
-            .wrap(Governor::new(&limiters.write)),
+            .wrap(RateLimitResponseTransformer::new("upload"))
+            .wrap(Governor::new(&limiters.upload)),
     )
     .route(
         "/export/init",
         web::post()
             .to(project_export::export_init)
-            .wrap(RateLimitResponseTransformer::new("write"))
-            .wrap(Governor::new(&limiters.write)),
+            .wrap(RateLimitResponseTransformer::new("upload"))
+            .wrap(Governor::new(&limiters.upload)),
     )
     .route(
         "/export/chunk",
         web::post()
             .to(project_export::export_chunk)
-            .wrap(RateLimitResponseTransformer::new("write"))
-            .wrap(Governor::new(&limiters.write)),
+            .wrap(RateLimitResponseTransformer::new("upload"))
+            .wrap(Governor::new(&limiters.upload)),
     )
     .route(
         "/export/status/{upload_id}",
@@ -179,15 +179,15 @@ pub(super) fn configure_project_api(cfg: &mut web::ServiceConfig, limiters: &Rat
         "/export/complete",
         web::post()
             .to(project_export::export_complete)
-            .wrap(RateLimitResponseTransformer::new("write"))
-            .wrap(Governor::new(&limiters.write)),
+            .wrap(RateLimitResponseTransformer::new("upload"))
+            .wrap(Governor::new(&limiters.upload)),
     )
     .route(
         "/export/abort",
         web::post()
             .to(project_export::export_abort)
-            .wrap(RateLimitResponseTransformer::new("write"))
-            .wrap(Governor::new(&limiters.write)),
+            .wrap(RateLimitResponseTransformer::new("upload"))
+            .wrap(Governor::new(&limiters.upload)),
     )
     .route(
         "/calculate-path",

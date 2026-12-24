@@ -13,8 +13,6 @@ use actix_web::{
 use futures_util::future::LocalBoxFuture;
 use serde_json::json;
 
-use crate::startup;
-
 pub(super) fn call<S, B>(
     service: Rc<S>,
     scope: Rc<String>,
@@ -33,7 +31,7 @@ where
 
     Box::pin(async move {
         let res = service.call(req).await?;
-        let (_, scope_burst) = startup::rate_limit_settings_for_class(scope.as_str());
+        let scope_burst = super::rate_limiter_config::effective_burst(scope.as_str());
 
         if res.status() == StatusCode::TOO_MANY_REQUESTS {
             return Ok(rate_limited_response(
