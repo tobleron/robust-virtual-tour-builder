@@ -276,15 +276,17 @@ describe("Exporter", () => {
 
     switch result {
     | Error(msg) =>
-      // Accept Unknown JS Error due to test env limitations
+      /* The server's reason phrase is not a sentence a person can act on, so the
+         exporter now reports the failure in plain words. Unknown JS Error stays
+         accepted for test-env limitations. */
       if (
-        String.includes(msg, "Internal Server Error") ||
+        String.includes(msg, "The server hit an error") ||
         String.includes(msg, "Backend returned status") ||
         msg == "Unknown JS Error"
       ) {
         t->expect(true)->Expect.toBe(true)
       } else {
-        t->expect(msg)->Expect.String.toContain("Internal Server Error")
+        t->expect(msg)->Expect.String.toContain("The server hit an error")
       }
     | Ok(_) => t->expect(false)->Expect.toBe(true)
     }

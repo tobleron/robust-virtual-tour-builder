@@ -215,15 +215,10 @@ let exportTour = async (
         progress(0.0, 0.0, "Cancelled")
         Error("CANCELLED")
       } else {
-        let payload = ExporterUtils.extractHttpErrorBody(msg)
-        let finalMsg = switch JsonCombinators.Json.parse(payload) {
-        | Ok(json) =>
-          switch JsonCombinators.Json.decode(json, ExporterUtils.apiErrorDecoder) {
-          | Ok(err) => err.details->Option.getOr(err.error)
-          | Error(_) => payload
-          }
-        | Error(_) => payload
-        }
+        /* A failed publish used to show whatever came back: a JSON envelope, an
+           HTML error page or the bytes of a dead upload. The reason stays in the
+           log; the user gets one sentence they can act on. */
+        let finalMsg = ApiErrorMessage.toUserMessage(msg)
 
         Logger.error(
           ~module_="Exporter",
