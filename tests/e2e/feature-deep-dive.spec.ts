@@ -49,29 +49,34 @@ test.describe('Feature Deep Dive & Comprehensive Tests', () => {
         await page.reload();
     });
 
-    test.skip('6.1: Visual Pipeline - Reordering via Drag and Drop', async ({ page }) => {
-        // Deprecated behavior: manual visual-pipeline reordering is no longer part of product contract.
-        test.setTimeout(120000);
+    test('6.1: Reordering - a scene moves to another position in the tour', async ({ page }) => {
+        test.setTimeout(180000);
         await setupThreeScenes(page);
 
-        const nodes = page.locator('.pipeline-node');
-        const initialCount = await nodes.count();
-        expect(initialCount).toBe(2);
+        // The visual pipeline has no drag handlers (VisualPipelineNode/Graph/Tracks
+        // contain none) and no .drop-zone, which is what the old version of this
+        // test dragged onto. Reordering lives in the sidebar: the row is draggable
+        // and its dragger opens the reorder dialog (SceneItem.res, SceneListSupport).
+        const order = () =>
+            page.evaluate(() => ((window as any).__RE_STATE__?.sceneOrder ?? []) as string[]);
 
-        // Get initial order (text content or ids)
-        const initialNodes = await nodes.allTextContents();
+        const rows = page.locator('.scene-item');
+        await expect(rows).toHaveCount(3);
+        const before = await order();
+        expect(before).toHaveLength(3);
 
-        // Drag node 0 to drop zone after node 1
-        // Drop zones are index 0, 1, 2
-        const firstNode = nodes.nth(0);
-        const lastDropZone = page.locator('.drop-zone').last();
+        await rows.nth(0).locator('.scene-item-dragger').dblclick();
 
-        await firstNode.dragTo(lastDropZone);
+        const dialog = page.locator('[role="dialog"]').filter({ hasText: 'Reorder Scene' });
+        await expect(dialog).toBeVisible({ timeout: 15000 });
+        await dialog.locator('#scene-reorder-target-select').selectOption('2'); // Position 3
+        await dialog.getByRole('button', { name: 'Confirm', exact: true }).click();
 
-        // Verify order changed
-        await page.waitForTimeout(1000);
-        const finalNodes = await nodes.allTextContents();
-        expect(finalNodes[0]).not.toBe(initialNodes[0]);
+        // Actions.ReorderScenes(from, to) removes the scene and reinserts it at the
+        // target position, so moving the first of three to position 3 gives 2, 3, 1.
+        await expect
+            .poll(order, { timeout: 15000 })
+            .toEqual([before[1], before[2], before[0]]);
     });
 
     test('6.2: Visual Pipeline - Removal via Context Menu', async ({ page }) => {
