@@ -99,7 +99,7 @@ let processErrorResponse = (response: Fetch.response): Promise.t<apiResult<Fetch
       ]),
       (),
     )
-    Promise.resolve(Error(SharedTypes.appErrorMessage(appError)))
+    Promise.resolve(Error(ApiErrorMessage.toUserMessage(SharedTypes.appErrorMessage(appError))))
   })
   ->Promise.catch(e => {
     let (msg, _) = Logger.getErrorDetails(e)
@@ -120,7 +120,7 @@ let processErrorResponse = (response: Fetch.response): Promise.t<apiResult<Fetch
       ~operationContext="api_response",
       (),
     )
-    Promise.resolve(Error(SharedTypes.appErrorMessage(appError)))
+    Promise.resolve(Error(ApiErrorMessage.toUserMessage(SharedTypes.appErrorMessage(appError))))
   })
 }
 
@@ -169,7 +169,7 @@ let handleError = (~module_, e, message, logKey) => {
     ]),
     (),
   )
-  Promise.resolve(Error(message ++ ": " ++ SharedTypes.appErrorMessage(appError)))
+  Promise.resolve(Error(message ++ ": " ++ ApiErrorMessage.toUserMessage(SharedTypes.appErrorMessage(appError))))
 }
 
 let handleJsonDecode = (~module_, json, decoder, logKey, errorMessage) => {
