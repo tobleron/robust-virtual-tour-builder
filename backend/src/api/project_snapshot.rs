@@ -1,7 +1,9 @@
 use actix_web::{HttpMessage, HttpRequest, HttpResponse, web};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 use uuid::Uuid;
 
 use crate::models::{AppError, User};
@@ -10,6 +12,18 @@ use crate::services::media::StorageManager;
 use super::{MAX_PROJECT_SNAPSHOTS, SNAPSHOT_FILENAME, SNAPSHOT_HISTORY_DIR, project_assets};
 
 const LEGACY_PROJECT_FILENAME: &str = "project.json";
+
+/// One lock per project, so saves for the same project serialise and saves for
+/// different projects do not wait on each other.
+///
+/// Process-local on purpose: actix runs its workers as threads inside one
+/// process, so this covers every request this server handles. Two server
+/// processes sharing the same storage would need a file lock instead. Entries
+/// are kept for the life of the process; one small entry per project is the
+/// price of not racing to remove them.
+static PROJECT_SNAPSHOT_LOCKS: once_cell::sync::Lazy<
+    tokio::sync::Mutex<HashMap<String, Arc<tokio::sync::Mutex<()>>>>,
+> = once_cell::sync::Lazy::new(|| tokio::sync::Mutex::new(HashMap::new()));
 
 pub(super) fn default_snapshot_origin() -> String {
     "auto".to_string()
@@ -111,7 +125,16 @@ pub(super) async fn with_project_lock<F, T>(user_id: &str, project_id: &str, wor
 where
     F: std::future::Future<Output = T>,
 {
-    let _ = (user_id, project_id);
+    let key = format!("{user_id}/{project_id}");
+    let lock = {
+        let mut locks = PROJECT_SNAPSHOT_LOCKS.lock().await;
+        Arc::clone(
+            locks
+                .entry(key)
+                .or_insert_with(|| Arc::new(tokio::sync::Mutex::new(()))),
+        )
+    };
+    let _guard = lock.lock_owned().await;
     work.await
 }
 
@@ -273,7 +296,6 @@ mod tests {
     overlaps at all. */
     #[tokio::test]
     async fn two_saves_for_one_project_do_not_overlap() {
-        use std::sync::Arc;
         use std::sync::atomic::{AtomicUsize, Ordering};
 
         let active = Arc::new(AtomicUsize::new(0));
@@ -310,7 +332,6 @@ mod tests {
     project's save, or a busy project would slow every other one down. */
     #[tokio::test]
     async fn saves_for_different_projects_run_concurrently() {
-        use std::sync::Arc;
         use std::sync::atomic::{AtomicUsize, Ordering};
 
         let active = Arc::new(AtomicUsize::new(0));
