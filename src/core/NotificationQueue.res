@@ -96,8 +96,12 @@ let findByContextKey = (key: string, state: queueState): option<notification> =>
 
 // Dismiss a notification by ID
 // Remove from active, add to archived (keep max 10)
+// Also drop it from pending: an auto-dismiss timer runs for queued notifications
+// too, and one that fires while its notification is still waiting must not leave
+// a stale message in the queue to be shown minutes later.
 let dismiss = (notifId: string, state: queueState): queueState => {
   let newActive = Belt.Array.keep(state.active, notif => notif.id !== notifId)
+  let newPending = Belt.Array.keep(state.pending, notif => notif.id !== notifId)
   let dismissedOpt = findFirst(notif => notif.id === notifId, state.active)
   let newFadingOut = Belt.Array.keep(state.fadingOut, id => id !== notifId)
 
@@ -111,14 +115,14 @@ let dismiss = (notifId: string, state: queueState): queueState => {
         newArchived
       }
       {
-        pending: state.pending,
+        pending: newPending,
         active: newActive,
         archived: trimmedArchived,
         fadingOut: newFadingOut,
       }
     }
   | None => {
-      pending: state.pending,
+      pending: newPending,
       active: newActive,
       archived: state.archived,
       fadingOut: newFadingOut,
