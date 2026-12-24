@@ -107,7 +107,7 @@ let handleDeleteSceneWithUndo = (
       switch currentState.sessionId {
       | Some(sid) =>
         let projectData = getProjectData(currentState)
-        Api.ProjectApi.saveProject(sid, projectData)->ignore
+        Api.ProjectApi.saveProjectInBackground(sid, projectData)
       | None => ()
       }
     }
@@ -172,7 +172,7 @@ let handleClearLinksWithUndo = (
       switch currentState.sessionId {
       | Some(sid) =>
         let projectData = getProjectData(currentState)
-        Api.ProjectApi.saveProject(sid, projectData)->ignore
+        Api.ProjectApi.saveProjectInBackground(sid, projectData)
       | None => ()
       }
     }

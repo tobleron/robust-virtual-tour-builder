@@ -125,6 +125,40 @@ let saveProject = (sessionId: string, projectData: JSON.t): Promise.t<apiResult<
   })
 }
 
+/* One notification for every background save that fails, refreshed in place
+   instead of stacking: the fact is the same each time (the server does not have
+   the latest change), and it is cleared as soon as a save goes through. */
+let backgroundSaveFailureId = "server-save-failure"
+
+let reportBackgroundSaveFailure = (error: string): unit =>
+  NotificationManager.dispatch({
+    id: backgroundSaveFailureId,
+    importance: Warning,
+    context: Operation("project_save"),
+    message: "Your latest change is not saved to the server",
+    details: Some(ApiErrorMessage.toUserMessage(error)),
+    action: None,
+    duration: NotificationTypes.defaultTimeoutMs(Warning),
+    dismissible: true,
+    createdAt: Date.now(),
+  })
+
+let clearBackgroundSaveFailure = (): unit => NotificationManager.dismiss(backgroundSaveFailureId)
+
+/* A save the user did not wait for. Its failure used to be dropped, so a change
+   could stay in this browser only while the app looked saved. */
+let saveProjectInBackground = (sessionId: string, projectData: JSON.t): unit => {
+  let _ =
+    saveProject(sessionId, projectData)->Promise.then(result => {
+      switch result {
+      | Ok() => clearBackgroundSaveFailure()
+      | Error(msg) => reportBackgroundSaveFailure(msg)
+      }
+      Promise.resolve()
+    })
+  ()
+}
+
 let calculatePath = (~signal: option<ReBindings.AbortSignal.t>=?, payload: pathRequest): Promise.t<
   apiResult<array<step>>,
 > => {
