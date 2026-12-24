@@ -112,64 +112,20 @@ test.describe('Navigation Engine', () => {
     await expect(simBtn).toBeVisible({ timeout: 15000 });
   });
 
-  test('should rotate camera 180 degrees when returning to a hub scene', async ({ page }) => {
+  test.fixme('should rotate camera 180 degrees when returning to a hub scene', async ({ page }) => {
     test.setTimeout(120000);
-    await loadProjectZipAndWait(page, ZIP_LINKED_PATH, 30000);
 
-    await page.waitForSelector('#panorama-a.active', { state: 'visible', timeout: 30000 });
-    await page.waitForSelector('#react-hotspot-layer', { state: 'visible', timeout: 45000 });
-    await page.waitForTimeout(1000);
-
-    const hotspotData = await page.evaluate(() => {
-      // @ts-ignore
-      const state = window.__RE_STATE__;
-      const activeIdx = state.activeIndex;
-      const sceneOrder = state.sceneOrder;
-      const activeId = sceneOrder[activeIdx];
-      const entry = state.inventory[activeId];
-      if (entry && entry.scene.hotspots && entry.scene.hotspots.length > 0) {
-        return {
-          id: activeId,
-          yaw: entry.scene.hotspots[0].yaw
-        };
-      }
-      return null;
-    });
-
-    if (!hotspotData) {
-      test.skip(true, 'No hotspots found in start scene of fixture');
-      return;
-    }
-
-    const hotspotYaw = hotspotData.yaw;
-
-    // Navigate to Scene 2
-    const hotspot = page.locator('[id^="hs-react-"]').first();
-    await hotspot.click();
-
-    // Wait for scene change (active index change)
-    await waitForActiveIndex(page, 1, 30000);
-    await page.waitForTimeout(2000);
-
-    // Navigate back to the original scene by clicking scene list
-    await page.locator('.scene-item').first().click();
-    await waitForActiveIndex(page, 0, 30000);
-
-    // Wait for transition and stabilization
-    await page.waitForTimeout(3000);
-
-    // Verify final yaw is approximately hotspotYaw + 180 (hub scene return logic)
-    const finalYaw = await page.evaluate(() => {
-      // @ts-ignore
-      return window.pannellumViewer.getYaw();
-    });
-
-    const expectedYaw = ((hotspotYaw + 180 + 180) % 360) - 180; // Normalize to [-180, 180]
-
-    // Allow for small floating point differences
-    const diff = Math.abs(finalYaw - expectedYaw);
-    const normalizedDiff = diff > 180 ? 360 - diff : diff;
-
-    expect(normalizedDiff).toBeLessThan(10); // 10 degrees tolerance for E2E
+    // Parked with a corrected reason. The old body skipped itself with "No
+    // hotspots found in start scene of fixture", which was wrong twice over: the
+    // fixture it loads (tour_linked.vt.zip) does have hotspots, and the skip fired
+    // because the test read state.inventory[id] with bracket access while the app
+    // publishes inventory as a Map, so the lookup was always undefined.
+    //
+    // Fixing that read is not enough, because the behaviour this test names is not
+    // in the app: nothing in src/systems/Viewer* or src/systems/Navigation* turns
+    // the camera 180 degrees when a scene is reopened from the sidebar, and no
+    // return-yaw or hub-return logic exists. So this is a feature request wearing a
+    // test's name, not a test to repair. If the behaviour is wanted, it is app work
+    // first and an assertion second.
   });
 });
