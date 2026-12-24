@@ -4,6 +4,36 @@ open ApiHelpers
 open ReBindings
 include ProjectImportApi
 
+/* A chunk request that never settles leaves the import hanging with no message,
+   which is the worst way for this to fail: the user waits and nothing says why.
+   The timer turns a stalled request into an ordinary error the caller can show. */
+let withTimeout = (
+  promise: Promise.t<result<'a, string>>,
+  ~ms: int,
+  ~onTimeout: string,
+): Promise.t<result<'a, string>> =>
+  Promise.race([
+    promise,
+    Promise.make((resolve, _reject) => {
+      let _ = ReBindings.Window.setTimeout(() => resolve(Error(onTimeout)), ms)
+    }),
+  ])
+
+let chunkTimeoutMs = 60000
+
+let notifyImportStopped = (reason: string) =>
+  NotificationManager.dispatch({
+    id: "",
+    importance: Error,
+    context: Operation("project_import"),
+    message: "Import stopped: " ++ reason ++ " The tour was not imported.",
+    details: None,
+    action: None,
+    duration: NotificationTypes.defaultTimeoutMs(Error),
+    dismissible: true,
+    createdAt: Date.now(),
+  })
+
 let rec uploadMissingChunks = async (
   file: File.t,
   ~uploadId: string,
@@ -28,13 +58,17 @@ let rec uploadMissingChunks = async (
       ~operationId?,
     )
   } else {
-    let chunkResult = await requestImportChunk(
-      file,
-      ~uploadId,
-      ~chunkIndex=currentIndex,
-      ~chunkSizeBytes,
-      ~signal?,
-      ~operationId?,
+    let chunkResult = await withTimeout(
+      requestImportChunk(
+        file,
+        ~uploadId,
+        ~chunkIndex=currentIndex,
+        ~chunkSizeBytes,
+        ~signal?,
+        ~operationId?,
+      ),
+      ~ms=chunkTimeoutMs,
+      ~onTimeout="the server stopped answering while the package was uploading. Try the import again.",
     )
     switch chunkResult {
     | Ok(_) =>
@@ -90,6 +124,7 @@ let importProject = (
 
         switch uploadResult {
         | Error(msg) =>
+          notifyImportStopped(msg)
           Logger.error(
             ~module_="ProjectImportOrchestrator",
             ~message="IMPORT_ABORT_START",
