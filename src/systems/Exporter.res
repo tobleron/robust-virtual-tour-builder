@@ -143,7 +143,10 @@ let exportTour = async (
     currentPhase := "LIBRARIES"
     progress(12.0, 100.0, "Bundling viewer engine...")
     Logger.debug(~module_="Exporter", ~message="PHASE_LIBRARIES", ())
-    await ExporterPackaging.appendLibraries(~formData, ~signal=Some(signal))
+    switch await ExporterPackaging.appendLibraries(~formData, ~signal=Some(signal)) {
+    | Ok() => ()
+    | Error(msg) => JsError.throwWithMessage(msg)
+    }
 
     /* 4. Append Scene Images */
     currentPhase := "SCENES"
