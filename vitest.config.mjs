@@ -31,15 +31,19 @@ export default defineConfig({
             // the denominator and cannot lower the floor: the number measures
             // how well the tested code is tested, not how much of the app is.
             include: ['src/**/*.bs.js'],
-            // Floors, not targets. These two were measured on 2026-12-06 over
-            // imported files only, so they are stale for this denominator: the
-            // first run with `include` will miss them and print the real totals,
-            // and the next commit sets both from those numbers. They are left as
-            // they were rather than guessed, so the number that replaces them is
-            // a measurement and not a round figure.
+            // Floors, not targets, and both measured rather than chosen.
+            //
+            // Measured on 2026-12-24 at e60e63bc, the first run with the
+            // `include` above, over the whole built frontend: lines 56.09%
+            // (10985/19584), branches 43.56% (3975/9125), statements 55.41%,
+            // functions 53.56%. The floors sit one to two points under lines and
+            // branches, about the run-to-run jitter, so ordinary work does not
+            // trip them while a real drop, including one untested module of any
+            // size, fails the run. Raise them when the numbers rise; never lower
+            // them to make a change pass.
             thresholds: {
-                lines: 54,
-                branches: 41
+                lines: 55,
+                branches: 42
             }
         }
     },
