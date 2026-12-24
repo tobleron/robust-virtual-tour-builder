@@ -25,9 +25,18 @@ export default defineConfig({
         coverage: {
             provider: 'v8',
             reporter: ['text-summary', 'lcov'],
-            // Floors, not targets. Both sit a little under what the suite
-            // measured on 2026-12-06 (54.72% lines, 41.18% branches) so ordinary
-            // work does not trip them, while a real drop fails the run.
+            // Count the whole built frontend, not just the modules a test
+            // happens to import. Without this the totals are taken over the
+            // files the suite touches, so a new module with no tests is not in
+            // the denominator and cannot lower the floor: the number measures
+            // how well the tested code is tested, not how much of the app is.
+            include: ['src/**/*.bs.js'],
+            // Floors, not targets. These two were measured on 2026-12-06 over
+            // imported files only, so they are stale for this denominator: the
+            // first run with `include` will miss them and print the real totals,
+            // and the next commit sets both from those numbers. They are left as
+            // they were rather than guessed, so the number that replaces them is
+            // a measurement and not a round figure.
             thresholds: {
                 lines: 54,
                 branches: 41
