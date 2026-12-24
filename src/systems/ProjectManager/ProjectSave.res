@@ -13,6 +13,19 @@ let saveProject = (
   let activeScenes = SceneInventory.getActiveScenes(state.inventory, state.sceneOrder)
   if Array.length(activeScenes) == 0 {
     Logger.warn(~module_="ProjectManager", ~message="SAVE_SKIPPED_NO_SCENES", ())
+    /* Resolving false with only a log line left the Save button doing nothing
+       visible. Say why the save did not happen. */
+    NotificationManager.dispatch({
+      id: "",
+      importance: Warning,
+      context: Operation("project_save"),
+      message: "Nothing to save yet",
+      details: Some("Add at least one scene to the tour before saving it."),
+      action: None,
+      duration: NotificationTypes.defaultTimeoutMs(Warning),
+      dismissible: true,
+      createdAt: Date.now(),
+    })
     Promise.resolve(false)
   } else {
     let saveStartTime = Date.now()
