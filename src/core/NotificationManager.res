@@ -66,6 +66,20 @@ let cancelFadeTimer = (notifId: string): unit => {
   }
 }
 
+/* Drop a notification's fade-out state and its pending fade timer.
+   A notification that is refreshed while it fades must not keep the fade it
+   was already in: the fade timer would dismiss it 360 ms later, so the user
+   sees the message appear and vanish again. */
+let clearFadeOut = (notifId: string): unit => {
+  cancelFadeTimer(notifId)
+  if Belt.Array.some(state.contents.fadingOut, id => id === notifId) {
+    state := {
+      ...state.contents,
+      fadingOut: Belt.Array.keep(state.contents.fadingOut, id => id !== notifId),
+    }
+  }
+}
+
 let markForFadeOut = (notifId: string): unit => {
   let alreadyFading = Belt.Array.some(state.contents.fadingOut, id => id === notifId)
 
@@ -153,6 +167,7 @@ let dispatch = (notif: notification): unit => {
       id: existing.id,
       createdAt: Date.now(),
     }
+    clearFadeOut(existing.id)
     state := upsertById(refreshed, state.contents)
     cancelTimer(existing.id)
     scheduleAutoDismiss(existing.id, refreshed.duration)
