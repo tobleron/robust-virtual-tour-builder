@@ -169,19 +169,7 @@ test.describe('Accessibility Comprehensive', () => {
     test.skip(true, 'Screen reader announcements uncertain');
   });
 
-  test.skip('should have proper ARIA labels on interactive elements', async ({ page }) => {
-    test.setTimeout(60000);
-
-    
-    test.skip(true, 'ARIA labels coverage uncertain');
-  });
 
 
 
-  test.skip('should have proper heading hierarchy', async ({ page }) => {
-    test.setTimeout(60000);
-
-    
-    test.skip(true, 'Heading hierarchy uncertain');
-  });
 });

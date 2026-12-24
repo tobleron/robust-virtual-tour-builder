@@ -253,32 +253,8 @@ test.describe('Import/Export Edge Cases', () => {
     await expect(page.locator('.scene-item')).toHaveCount(1, { timeout: 30000 });
   });
 
-  test.skip('should reject corrupted ZIP files gracefully', async ({ page }) => {
-    test.setTimeout(180000);
 
 
-    test.skip(true, 'Corrupted ZIP handling not implemented');
-  });
 
-  test.skip('should migrate old project versions during import', async ({ page }) => {
-    test.setTimeout(120000);
-
-
-    test.skip(true, 'Version migration uncertain');
-  });
-
-  test.skip('should handle export timeout gracefully', async ({ page }) => {
-    test.setTimeout(180000);
-
-
-    test.skip(true, 'Export timeout handling uncertain');
-  });
-
-  test.skip('should handle missing images in imported project', async ({ page }) => {
-    test.setTimeout(120000);
-
-
-    test.skip(true, 'Missing image handling uncertain');
-  });
 
 });
