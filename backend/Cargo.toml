@@ -31,7 +31,7 @@ zip = { version = "9.9", default-features = false, features = ["deflate"] }
 rayon = "1.11.0"
 dotenvy = "0.15"
 img-parts = "0.3"
-little_exif = "0.4"
+little_exif = "0.6"
 bytes = "1.0"
 actix-governor = "0.5"
 headless_chrome = { version = "1.0", optional = true }
