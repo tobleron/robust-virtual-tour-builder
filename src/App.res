@@ -240,7 +240,7 @@ module InnerApp = {
 
           {if Array.length(SceneInventory.getActiveScenes(state.inventory, state.sceneOrder)) == 0 {
             <div id="placeholder-text" className="viewer-placeholder" ariaLive=#polite>
-              <h3> {React.string("Ready to build.")} </h3>
+              <h2> {React.string("Ready to build.")} </h2>
             </div>
           } else {
             React.null

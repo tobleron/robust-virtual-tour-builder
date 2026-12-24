@@ -199,7 +199,7 @@ let make = () => {
         | None => React.null
         }}
         // Title
-        <h3 id="modal-title" className="modal-title-custom"> {React.string(config.title)} </h3>
+        <h2 id="modal-title" className="modal-title-custom"> {React.string(config.title)} </h2>
         // Description
         {switch config.description {
         | Some(desc) => <p className="modal-description-custom"> {React.string(desc)} </p>

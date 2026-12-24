@@ -6,7 +6,7 @@ let make = (~featureName: string) => {
     <div
       className="max-w-md w-full rounded-xl border border-orange-400/40 bg-slate-900/85 text-white p-4"
     >
-      <h3 className="text-base font-semibold mb-2"> {React.string(featureName ++ " crashed")} </h3>
+      <h2 className="text-base font-semibold mb-2"> {React.string(featureName ++ " crashed")} </h2>
       <p className="text-sm text-slate-200 leading-relaxed">
         {React.string(
           "This area failed to render. Other parts of the app remain available. Reload to fully recover.",
