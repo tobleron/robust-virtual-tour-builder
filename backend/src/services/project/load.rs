@@ -25,7 +25,7 @@ fn check_schema_version(project: &serde_json::Value) -> Result<(), String> {
 }
 
 /// Checks the declared entry count and total uncompressed size of an archive.
-fn check_archive_budget(
+pub(crate) fn check_archive_budget(
     entry_sizes: impl Iterator<Item = u64>,
     max_entries: usize,
     max_total: u64,

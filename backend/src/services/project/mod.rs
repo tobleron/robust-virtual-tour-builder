@@ -3,7 +3,7 @@ mod export_upload;
 mod import_session;
 mod import_upload;
 mod import_upload_logic;
-mod load;
+pub(crate) mod load;
 mod package;
 mod package_utils;
 mod validate;
