@@ -1,6 +1,9 @@
 import { test, expect } from '@playwright/test';
+import fs from 'fs';
+import os from 'os';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import JSZip from 'jszip';
 import { setupAIObservability } from './ai-helper';
 import {
   resetClientState,
@@ -18,6 +21,39 @@ const FIXTURES_DIR = path.join(__dirname, 'fixtures');
 const IMAGE_PATH_1 = path.join(FIXTURES_DIR, 'image.jpg');
 const IMAGE_PATH_2 = path.join(FIXTURES_DIR, 'image2.jpg');
 const SIM_ZIP_PATH = path.resolve(process.cwd(), 'tests/e2e/fixtures/tour.vt.zip');
+
+
+/**
+ * Builds a .vt.zip the way an older tool or an interrupted transfer would leave
+ * it: `sceneCount` scenes in project.json, and only the photos named in
+ * `includePhotos` actually inside the archive. `extra` lands in project.json
+ * verbatim, which is how the schemaVersion cases are set up.
+ */
+async function writePackage(
+  name: string,
+  sceneCount: number,
+  options?: { includePhotos?: number[]; extra?: Record<string, unknown> },
+): Promise<string> {
+  const include = options?.includePhotos ?? Array.from({ length: sceneCount }, (_, i) => i + 1);
+  const image = fs.readFileSync(IMAGE_PATH_1);
+  const zip = new JSZip();
+  const scenes = Array.from({ length: sceneCount }, (_, i) => ({
+    id: `scene-${i + 1}`,
+    name: `Room ${i + 1}`,
+    label: `Room ${i + 1}`,
+    file: `images/image-${i + 1}.jpg`,
+    hotspots: [],
+    category: 'indoor',
+    floor: 'ground',
+  }));
+  zip.file('project.json', JSON.stringify({ id: name, tourName: name, scenes, ...(options?.extra ?? {}) }));
+  for (const i of include) {
+    zip.file(`images/image-${i}.jpg`, image);
+  }
+  const out = path.join(os.tmpdir(), `${name}.vt.zip`);
+  fs.writeFileSync(out, await zip.generateAsync({ type: 'nodebuffer' }));
+  return out;
+}
 
 test.describe('Import/Export Edge Cases', () => {
   test.beforeEach(async ({ page }) => {
@@ -116,6 +152,31 @@ test.describe('Import/Export Edge Cases', () => {
     expect(floorAssignments).not.toBeNull();
     expect(floorAssignments).toHaveLength(2);
     expect(floorAssignments).toEqual(['ground', 'ground']);
+  });
+
+  test('should refuse a corrupted package with a message the person can act on', async ({ page }) => {
+    test.setTimeout(180000);
+
+    // A package whose bytes start like a zip and stop mid-archive, which is what
+    // an interrupted transfer leaves behind.
+    const corruptPath = path.join(os.tmpdir(), 'corrupt-package.vt.zip');
+    fs.writeFileSync(corruptPath, Buffer.from('PK\x03\x04 this is not a zip'));
+
+    const fileInput = page.locator('#sidebar-project-upload');
+    await expect(fileInput).toHaveCount(1, { timeout: 30000 });
+    await fileInput.setInputFiles(corruptPath);
+    await fileInput.dispatchEvent('change');
+
+    // The backend answers AppError::CorruptUpload, rendered by models.rs as
+    // "Upload Incomplete: the project package could not be read (...). Re-send
+    // the package." and shown as "Failed to load project: ...".
+    await expect(page.getByText(/could not be read|Upload Incomplete/i).first()).toBeVisible({
+      timeout: 60000,
+    });
+
+    // A failed import adds nothing: the builder stays empty rather than holding
+    // a half-read tour.
+    await expect(page.locator('.scene-item')).toHaveCount(0, { timeout: 30000 });
   });
 
   test.skip('should reject corrupted ZIP files gracefully', async ({ page }) => {
