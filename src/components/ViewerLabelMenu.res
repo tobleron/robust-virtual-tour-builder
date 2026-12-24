@@ -25,8 +25,23 @@ let make = React.memo((
     isTeasing ||
     isMovingHotspot
 
+  /* The menu acts on the active scene. Snapshot which scene that is when the
+     menu opens, so a selection change while it is open cannot move the target
+     out from under the user. */
+  let (targetSceneId, setTargetSceneId) = React.useState(_ => None)
+  let currentSceneId = Belt.Array.get(SceneInventory.getActiveScenes(state.inventory, state.sceneOrder), state.activeIndex)->Option.map(s => s.id)
+
+  let activeScenes = SceneInventory.getActiveScenes(state.inventory, state.sceneOrder)
+  let snapshotIndex = switch targetSceneId {
+  | Some(id) => activeScenes->Belt.Array.getIndexBy(s => s.id == id)
+  | None => None
+  }
+
   let handleMenuOpenChange = React.useMemo0(() =>
     isOpen => {
+      if isOpen {
+        setTargetSceneId(_ => currentSceneId)
+      }
       setIsLabelMenuOpen(_ => isOpen)
       if !isOpen {
         setTooltipCooldown(_ => true)
@@ -65,7 +80,7 @@ let make = React.memo((
     >
       <LabelMenu
         onClose={() => handleMenuOpenChange(false)}
-        sceneIndex={AppContext.useSceneSlice().activeIndex}
+        sceneIndex=?snapshotIndex
       />
     </Shadcn.DropdownMenu.Content>
   </Shadcn.DropdownMenu>

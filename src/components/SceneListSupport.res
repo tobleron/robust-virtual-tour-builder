@@ -26,6 +26,38 @@ module ReorderDialog = {
   }
 }
 
+/* A scene click that lands while navigation is busy is queued by scene id and
+   applied as soon as the supervisor is free. Dropping it silently left the
+   active scene where it was, and the room-name menu - which acts on the active
+   scene - then renamed a scene the user had not clicked. */
+let queueNavigationForScene = (~sceneId: string, ~attemptsLeft=25, ~delayMs=200, ()) => {
+  let rec retry = (remaining: int) => {
+    if remaining > 0 {
+      let _ = ReBindings.Window.setTimeout(() => {
+        if NavigationSupervisor.isIdle() {
+          NavigationSupervisor.requestNavigation(sceneId)
+        } else {
+          retry(remaining - 1)
+        }
+      }, delayMs)
+      ()
+    } else {
+      NotificationManager.dispatch({
+        id: "",
+        importance: Warning,
+        context: Operation("scene_click"),
+        message: "That scene is still loading. Click it again in a moment.",
+        details: None,
+        action: None,
+        duration: NotificationTypes.defaultTimeoutMs(Warning),
+        dismissible: true,
+        createdAt: Date.now(),
+      })
+    }
+  }
+  retry(attemptsLeft)
+}
+
 let handleSceneClick = (
   ~sceneSlice: AppContext.sceneSlice,
   ~uiSlice: AppContext.uiSlice,
@@ -36,15 +68,21 @@ let handleSceneClick = (
   if index == sceneSlice.activeIndex {
     ()
   } else if !canNavigate {
+    /* A click on a scene that is not ready yet used to be dropped silently: the
+       active scene never moved, and the room-name menu - which acts on the
+       active scene - then renamed the scene the user had not clicked. Queue the
+       selection by scene id and apply it as soon as navigation is free. */
+    let targetId = Belt.Array.get(sceneSlice.scenes, index)->Option.map(s => s.id)
     Logger.debug(
       ~module_="SceneList",
-      ~message="SCENE_CLICK_REJECTED_LOCK_HELD",
+      ~message="SCENE_CLICK_QUEUED_LOCK_HELD",
       ~data=Some({
         "index": index,
         "supervisorStatus": NavigationSupervisor.statusToString(NavigationSupervisor.getStatus()),
       }),
       (),
     )
+    targetId->Option.forEach(sceneId => queueNavigationForScene(~sceneId, ()))
   } else {
     Logger.debug(
       ~module_="SceneList",
