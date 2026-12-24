@@ -127,7 +127,8 @@ describe("SceneList", () => {
     let items = Dom.querySelectorAll(container, ".scene-item")
     t->expect(Dom.nodeListLength(items))->Expect.toBe(1)
 
-    let sceneName = Dom.querySelector(container, "h3")
+    // A scene name is top-level content under the page h1, so it is an h2.
+    let sceneName = Dom.querySelector(container, "h2")
     switch Nullable.toOption(sceneName) {
     | Some(el) =>
       let text = Dom.getTextContent(el)
