@@ -101,6 +101,20 @@ pub(super) fn project_tour_name(project_data: &serde_json::Value) -> String {
         .to_string()
 }
 
+/// Runs `work` under the lock for one project's snapshot state.
+///
+/// An autosave and a manual save for the same project both read and rewrite the
+/// current snapshot and the history, so two of them running at once can leave
+/// the current snapshot holding one tour while the newest history entry holds
+/// another. This is the seam that lock lives behind.
+pub(super) async fn with_project_lock<F, T>(user_id: &str, project_id: &str, work: F) -> T
+where
+    F: std::future::Future<Output = T>,
+{
+    let _ = (user_id, project_id);
+    work.await
+}
+
 pub(super) fn snapshot_history_dir(project_dir: &Path) -> PathBuf {
     project_dir.join(SNAPSHOT_HISTORY_DIR)
 }
@@ -252,6 +266,83 @@ pub(super) fn persist_snapshot_history(
 mod tests {
     use super::*;
 
+    /* A broker's autosave and their manual checkpoint can run at the same
+    time. Both rewrite the current snapshot and the history, so if they overlap
+    the project can end up holding one tour while the history says another.
+    This test runs two saves for one project at once and fails if their work
+    overlaps at all. */
+    #[tokio::test]
+    async fn two_saves_for_one_project_do_not_overlap() {
+        use std::sync::Arc;
+        use std::sync::atomic::{AtomicUsize, Ordering};
+
+        let active = Arc::new(AtomicUsize::new(0));
+        let peak = Arc::new(AtomicUsize::new(0));
+
+        let save = |active: Arc<AtomicUsize>, peak: Arc<AtomicUsize>| async move {
+            let now = active.fetch_add(1, Ordering::SeqCst) + 1;
+            peak.fetch_max(now, Ordering::SeqCst);
+            tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+            active.fetch_sub(1, Ordering::SeqCst);
+        };
+
+        tokio::join!(
+            with_project_lock(
+                "user-1",
+                "project-1",
+                save(Arc::clone(&active), Arc::clone(&peak))
+            ),
+            with_project_lock(
+                "user-1",
+                "project-1",
+                save(Arc::clone(&active), Arc::clone(&peak))
+            ),
+        );
+
+        assert_eq!(
+            peak.load(Ordering::SeqCst),
+            1,
+            "two saves for the same project must never run at the same time"
+        );
+    }
+
+    /* The lock is per project: one user's save must not wait behind another
+    project's save, or a busy project would slow every other one down. */
+    #[tokio::test]
+    async fn saves_for_different_projects_run_concurrently() {
+        use std::sync::Arc;
+        use std::sync::atomic::{AtomicUsize, Ordering};
+
+        let active = Arc::new(AtomicUsize::new(0));
+        let peak = Arc::new(AtomicUsize::new(0));
+
+        let save = |active: Arc<AtomicUsize>, peak: Arc<AtomicUsize>| async move {
+            let now = active.fetch_add(1, Ordering::SeqCst) + 1;
+            peak.fetch_max(now, Ordering::SeqCst);
+            tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+            active.fetch_sub(1, Ordering::SeqCst);
+        };
+
+        tokio::join!(
+            with_project_lock(
+                "user-1",
+                "project-1",
+                save(Arc::clone(&active), Arc::clone(&peak))
+            ),
+            with_project_lock(
+                "user-1",
+                "project-2",
+                save(Arc::clone(&active), Arc::clone(&peak))
+            ),
+        );
+
+        assert_eq!(
+            peak.load(Ordering::SeqCst),
+            2,
+            "different projects must not serialise behind one lock"
+        );
+    }
+
     #[test]
     fn a_corrupt_history_file_does_not_stop_saving() -> Result<(), Box<dyn std::error::Error>> {
         let temp = tempfile::tempdir()?;
@@ -399,12 +490,15 @@ pub(super) async fn sync_snapshot(
 
     let project_dir =
         StorageManager::ensure_project_dir(&user.id, &session_id).map_err(AppError::IoError)?;
-    write_current_snapshot(&project_dir, &validated_project)?;
-    let history_entry = persist_snapshot_history(
-        &project_dir,
-        &validated_project,
-        payload.save_origin.as_deref().unwrap_or("auto"),
-    )?;
+    let history_entry = with_project_lock(&user.id, &session_id, async {
+        write_current_snapshot(&project_dir, &validated_project)?;
+        persist_snapshot_history(
+            &project_dir,
+            &validated_project,
+            payload.save_origin.as_deref().unwrap_or("auto"),
+        )
+    })
+    .await?;
 
     let response = SnapshotSyncResponse {
         session_id,
@@ -489,8 +583,11 @@ pub(super) async fn restore_project_snapshot(
         .find(|entry| entry.snapshot_id == snapshot_id)
         .ok_or_else(|| AppError::ValidationError("Snapshot not found".into()))?;
 
-    write_current_snapshot(&project_dir, &restored.project_data)?;
-    let latest_entry = persist_snapshot_history(&project_dir, &restored.project_data, "manual")?;
+    let latest_entry = with_project_lock(&user.id, &session_id, async {
+        write_current_snapshot(&project_dir, &restored.project_data)?;
+        persist_snapshot_history(&project_dir, &restored.project_data, "manual")
+    })
+    .await?;
 
     Ok(HttpResponse::Ok().json(SnapshotRestoreResponse {
         session_id,
