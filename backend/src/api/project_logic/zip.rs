@@ -9,8 +9,7 @@ use zip::write::SimpleFileOptions;
 
 use crate::models::AppError;
 use crate::services::project::load::{
-    MAX_ARCHIVE_ENTRIES, MAX_PROJECT_JSON_BYTES, MAX_UNCOMPRESSED_TOTAL_BYTES,
-    check_archive_budget,
+    MAX_ARCHIVE_ENTRIES, MAX_PROJECT_JSON_BYTES, MAX_UNCOMPRESSED_TOTAL_BYTES, check_archive_budget,
 };
 
 /// Record what actually arrived when a package cannot be read. Without this the
