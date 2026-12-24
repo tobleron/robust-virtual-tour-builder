@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { setupAIObservability } from './ai-helper';
-import { loadStandardProject, resetClientState, waitForBuilderShellReady, waitForNavigationStabilization, setupAuthentication } from './e2e-helpers';
+import { createHotspotAtViewerCenter, loadStandardProject, resetClientState, waitForBuilderShellReady, waitForNavigationStabilization, setupAuthentication } from './e2e-helpers';
 
 test.describe('Accessibility Comprehensive', () => {
   test.describe.configure({ timeout: 180000 });
@@ -23,59 +23,36 @@ test.describe('Accessibility Comprehensive', () => {
   test('should maintain focus trapping in modals', async ({ page }) => {
     test.setTimeout(180000);
 
-    const addLinkBtn = page.locator('#viewer-utility-bar button[aria-label="Add Link"]');
-    if (await addLinkBtn.isVisible()) {
-      await addLinkBtn.click();
-      await page.locator('#viewer-stage').click({ position: { x: 400, y: 300 } });
-      
-      const dialogVisible = await page.locator('[role="dialog"]').isVisible({ timeout: 10000 });
-      if (dialogVisible) {
-      }
-    }
+    // The old body opened the dialog inside an `if`, then ran four checks and
+    // threw every result away in an empty if/else: it could not fail. The three
+    // assertions below are the claim the title makes, and each can fail.
+    await createHotspotAtViewerCenter(page);
 
-    const focusedInDialog = await page.evaluate(() => {
-      const el = document.activeElement;
-      const dialog = el?.closest('[role="dialog"]');
-      return !!dialog;
-    });
+    const dialog = page.locator('[role="dialog"]').first();
+    await expect(dialog).toBeVisible({ timeout: 15000 });
 
-    if (focusedInDialog) {
-    } else {
-    }
+    // Focus starts inside the dialog rather than on the page behind it.
+    await expect
+      .poll(
+        async () => page.evaluate(() => !!document.activeElement?.closest('[role="dialog"]')),
+        { timeout: 10000 },
+      )
+      .toBe(true);
 
-    const modalElements: any[] = [];
+    // Tab stays inside the dialog: ten presses, still trapped.
     for (let i = 0; i < 10; i++) {
       await page.keyboard.press('Tab');
-      await page.waitForTimeout(50);
-      
-      const focused = await page.evaluate(() => {
-        const el = document.activeElement;
-        const dialog = el?.closest('[role="dialog"]');
-        return {
-          inDialog: !!dialog,
-          tagName: el?.tagName,
-        };
-      });
-      
-      modalElements.push(focused);
     }
+    await expect
+      .poll(
+        async () => page.evaluate(() => !!document.activeElement?.closest('[role="dialog"]')),
+        { timeout: 10000 },
+      )
+      .toBe(true);
 
-    const allInDialog = modalElements.every(e => e.inDialog);
-    if (allInDialog) {
-    } else {
-    }
-
+    // Escape closes it.
     await page.keyboard.press('Escape');
-    await page.waitForTimeout(500);
-
-    const focusReturned = await page.evaluate(() => {
-      const el = document.activeElement;
-      return el?.tagName === 'BODY' || el?.tagName === 'BUTTON';
-    });
-
-    if (focusReturned) {
-    } else {
-    }
+    await expect(dialog).toBeHidden({ timeout: 10000 });
   });
 
   test('should have ARIA live regions for announcements', async ({ page }) => {
@@ -107,20 +84,15 @@ test.describe('Accessibility Comprehensive', () => {
       .toBeGreaterThan(0);
   });
 
-  test('should support keyboard shortcuts in exported tours', async ({ page }) => {
+  test.fixme('should support keyboard shortcuts in exported tours', async ({ page }) => {
     test.setTimeout(180000);
 
-    const exportBtn = page.locator('button:has-text("Export"), button[aria-label*="Export"]');
-    if (await exportBtn.isVisible()) {
-      await exportBtn.click();
-      const startExportBtn = page.locator('button:has-text("Export Tour"), button:has-text("Download")');
-      await startExportBtn.click();
-      
-      const downloadPromise = page.waitForEvent('download', { timeout: 90000 });
-      const download = await downloadPromise;
-    }
-
-    
+    // Parked, not deleted. The flow this test wanted (click "Export Tour", wait
+    // for a download) cannot run: the publish control is aria-label "Publish
+    // Tour" plus a modal "Publish" button, and publishing is refused until every
+    // room is named. The shortcut it means to check (L toggles looking mode) lives
+    // in the exported HTML, which upload-link-export-workflow.spec.ts now has in
+    // hand as a real package; the assertion belongs there.
   });
 
   test.skip('should navigate entire app using keyboard only', async ({ page }) => {
