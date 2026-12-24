@@ -21,8 +21,8 @@ pub(super) fn configure_api(cfg: &mut web::ServiceConfig, limiters: &RateLimiter
             )
             .service(
                 web::scope("/telemetry")
-                    .wrap(RateLimitResponseTransformer::new("write"))
-                    .wrap(Governor::new(&limiters.write))
+                    .wrap(RateLimitResponseTransformer::new("telemetry"))
+                    .wrap(Governor::new(&limiters.telemetry))
                     .route("/log", web::post().to(telemetry::log_telemetry))
                     .route("/error", web::post().to(telemetry::log_error))
                     .route("/batch", web::post().to(telemetry::log_batch))

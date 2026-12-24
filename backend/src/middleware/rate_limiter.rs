@@ -90,6 +90,10 @@ pub struct RateLimiters {
     pub write: RateLimitConfig,
     pub media_heavy: RateLimitConfig,
     pub admin: RateLimitConfig,
+    /// Frontend log batches. They are background traffic the user never asked
+    /// for, so they get their own bucket: sharing the "write" bucket let a
+    /// telemetry retry loop spend the budget of the user's next publish.
+    pub telemetry: RateLimitConfig,
 }
 
 impl RateLimiters {
@@ -100,6 +104,7 @@ impl RateLimiters {
             write: Self::create_config("write"),
             media_heavy: Self::create_config("media_heavy"),
             admin: Self::create_config("admin"),
+            telemetry: Self::create_config("telemetry"),
         }
     }
 
@@ -169,5 +174,63 @@ where
 
     fn call(&self, req: ServiceRequest) -> Self::Future {
         rate_limiter_response::call(self.service.clone(), self.scope.clone(), req)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use actix_governor::Governor;
+    use actix_web::{App, HttpResponse, http::StatusCode, test, web};
+
+    /* The live bug this covers: the frontend retried telemetry every 1.5 s,
+    those requests spent the same "write" bucket as a user action, and
+    publishing a tour answered 429 after one real request. Telemetry now has its
+    own limiter, so a retry loop can only exhaust its own bucket. */
+    #[actix_web::test]
+    async fn telemetry_traffic_cannot_exhaust_the_write_limiter() {
+        let limiters = RateLimiters::new();
+        let app = test::init_service(
+            App::new()
+                .route(
+                    "/api/telemetry/batch",
+                    web::post()
+                        .to(|| async { HttpResponse::Ok().finish() })
+                        .wrap(Governor::new(&limiters.telemetry)),
+                )
+                .route(
+                    "/api/project/save",
+                    web::post()
+                        .to(|| async { HttpResponse::Ok().finish() })
+                        .wrap(Governor::new(&limiters.write)),
+                ),
+        )
+        .await;
+
+        let mut telemetry_limited = false;
+        for _ in 0..5000 {
+            let req = test::TestRequest::post()
+                .uri("/api/telemetry/batch")
+                .to_request();
+            let res = test::call_service(&app, req).await;
+            if res.status() == StatusCode::TOO_MANY_REQUESTS {
+                telemetry_limited = true;
+                break;
+            }
+        }
+        assert!(
+            telemetry_limited,
+            "a telemetry retry loop must run out of its own budget"
+        );
+
+        let req = test::TestRequest::post()
+            .uri("/api/project/save")
+            .to_request();
+        let res = test::call_service(&app, req).await;
+        assert_eq!(
+            res.status(),
+            StatusCode::OK,
+            "telemetry traffic must not spend the user's write budget"
+        );
     }
 }
