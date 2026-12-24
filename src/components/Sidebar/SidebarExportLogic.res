@@ -13,6 +13,35 @@ let profileToKey = (profile: SidebarBase.SidebarTypes.publishProfile): string =>
   | #standalone4kLandscapeTouch => "desktop_blob_4k_landscape_touch"
   }
 
+/* A failed export says what happened in a sentence a person can act on. The
+   headline stays short so it is not cut off; the sentence goes in the details
+   line, which has room for it. Raw server bodies and status codes stay in the
+   log. */
+let reportExportFailure = (~msg: string, ~dispatch) => {
+  let sentence = ApiErrorMessage.toUserMessage(msg)
+  let alreadyClear = String.startsWith(sentence, "Export blocked")
+  NotificationManager.dispatch({
+    id: "",
+    importance: Error,
+    context: Operation("sidebar_export"),
+    message: if alreadyClear {
+      NotificationTypes.truncateForToast(sentence)
+    } else {
+      "Export failed"
+    },
+    details: if alreadyClear {
+      None
+    } else {
+      Some(sentence)
+    },
+    action: None,
+    duration: NotificationTypes.defaultTimeoutMs(Error),
+    dismissible: true,
+    createdAt: Date.now(),
+  })
+  updateProgress(~dispatch, 0.0, "Error: " ++ sentence, false, "")
+}
+
 let handleExport = async (
   ~progressToastId,
   scenes: array<Types.scene>,
@@ -135,23 +164,7 @@ let handleExport = async (
             (),
           )
           dispatch(DispatchAppFsmEvent(ExportComplete))
-          let finalMsg = if String.startsWith(msg, "Export blocked") {
-            msg
-          } else {
-            "Export failed: " ++ msg
-          }
-          NotificationManager.dispatch({
-            id: "",
-            importance: Error,
-            context: Operation("sidebar_export"),
-            message: NotificationTypes.truncateForToast(finalMsg),
-            details: None,
-            action: None,
-            duration: NotificationTypes.defaultTimeoutMs(Error),
-            dismissible: true,
-            createdAt: Date.now(),
-          })
-          updateProgress(~dispatch, 0.0, "Error: " ++ msg, false, "")
+          reportExportFailure(~msg, ~dispatch)
         }
       }
     } catch {
@@ -165,23 +178,7 @@ let handleExport = async (
         (),
       )
       dispatch(DispatchAppFsmEvent(ExportComplete))
-      let finalMsg = if String.startsWith(msg, "Export blocked") {
-        msg
-      } else {
-        "Export failed: " ++ msg
-      }
-      NotificationManager.dispatch({
-        id: "",
-        importance: Error,
-        context: Operation("sidebar_export"),
-        message: NotificationTypes.truncateForToast(finalMsg),
-        details: None,
-        action: None,
-        duration: NotificationTypes.defaultTimeoutMs(Error),
-        dismissible: true,
-        createdAt: Date.now(),
-      })
-      updateProgress(~dispatch, 0.0, "Error: " ++ msg, false, "")
+      reportExportFailure(~msg, ~dispatch)
     | _ =>
       EtaSupport.dismissEtaToast(progressToastId)
       dispatch(DispatchAppFsmEvent(ExportComplete))
