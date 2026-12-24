@@ -222,6 +222,37 @@ test.describe('Import/Export Edge Cases', () => {
     ).toBeVisible({ timeout: 30000 });
   });
 
+  test('should report a failed export instead of hanging, and keep the tour intact', async ({ page }) => {
+    test.setTimeout(180000);
+
+    // A NOTE ON THE SHORTCUT THIS TEST TAKES. It aborts the export request rather
+    // than waiting out the client's upload timeout. Both land in the same handler:
+    // ExporterUpload rejects with NetworkError on an abort and with TimeoutError
+    // when Constants.Exporter.uploadTimeoutMs expires (30 s in a test build, 10
+    // minutes otherwise), ExporterRuntime retries twice for a network failure, and
+    // SidebarExportLogic turns whatever comes back into "Export failed: ...". The
+    // real timeout is not exercised here because it is minutes long; the failure
+    // path, the retry, and the message are.
+    await page.route('**/api/project/create-tour-package', route => route.abort('failed'));
+
+    // tour.vt.zip is one named room with no links, which is the smallest tour the
+    // export gate accepts (a single scene may be a dead end).
+    await loadProjectZipAndWait(page, SIM_ZIP_PATH, 90000);
+    await expect(page.locator('.scene-item')).toHaveCount(1, { timeout: 60000 });
+
+    const publishBtn = page.getByLabel('Publish Tour');
+    await expect(publishBtn).toBeEnabled({ timeout: 30000 });
+    await publishBtn.click();
+    await page.getByRole('button', { name: 'Publish', exact: true }).click();
+
+    // The failure reaches the person as a message, not as a spinner that never
+    // finishes.
+    await expect(page.getByText(/Export failed/i).first()).toBeVisible({ timeout: 120000 });
+
+    // And the tour is untouched by the failed export.
+    await expect(page.locator('.scene-item')).toHaveCount(1, { timeout: 30000 });
+  });
+
   test.skip('should reject corrupted ZIP files gracefully', async ({ page }) => {
     test.setTimeout(180000);
 
