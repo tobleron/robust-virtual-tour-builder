@@ -125,8 +125,10 @@ let cleanupViewerInstance = (ov, vp: viewport, ~taskId: option<string>=?) => {
        "whatever is there now" left a loaded project with no viewer at all.
        Only tear down the instance this cleanup was armed for. */
     ov->Nullable.toOption->Option.forEach(oldInstance => {
-      let stillOurs = switch ViewerSystem.Pool.getInstanceForContainer(vp.containerId) {
-      | Some(current) => current === oldInstance
+      /* Superseded: a different viewer now owns this container, so this one is
+         no longer the one on screen and must be left alone. */
+      let superseded = switch ViewerSystem.Pool.getInstanceForContainer(vp.containerId) {
+      | Some(current) => current !== oldInstance
       | None => false
       }
       /* Never destroy the instance the pool currently treats as active: after
@@ -139,7 +141,7 @@ let cleanupViewerInstance = (ov, vp: viewport, ~taskId: option<string>=?) => {
         }
       | None => false
       }
-      if stillOurs && !isActive {
+      if !superseded && !isActive {
         ViewerSystem.Adapter.destroy(oldInstance)
         ViewerSystem.Pool.clearInstance(vp.containerId)
       }
