@@ -8,6 +8,10 @@ use uuid::Uuid;
 use zip::write::SimpleFileOptions;
 
 use crate::models::AppError;
+use crate::services::project::load::{
+    MAX_ARCHIVE_ENTRIES, MAX_PROJECT_JSON_BYTES, MAX_UNCOMPRESSED_TOTAL_BYTES,
+    check_archive_budget,
+};
 
 /// Record what actually arrived when a package cannot be read. Without this the
 /// only record is that the zip was unreadable, which cannot tell a truncated
@@ -45,10 +49,24 @@ pub fn extract_project_metadata_from_zip(
             "the project package has no project.json. Re-send the package.".to_string(),
         )
     })?;
+    /* `project.json` is read whole, so its declared size is checked before the
+    read and the read itself is capped: a package declaring a 4 GB
+    `project.json` would otherwise be an allocation the server cannot refuse. */
+    if json_file.size() > MAX_PROJECT_JSON_BYTES {
+        return Err(AppError::CorruptUpload(
+            "the project package's project.json is too large. Re-send the package.".to_string(),
+        ));
+    }
     let mut json_str = String::new();
-    json_file
+    (&mut json_file)
+        .take(MAX_PROJECT_JSON_BYTES + 1)
         .read_to_string(&mut json_str)
         .map_err(AppError::IoError)?;
+    if json_str.len() as u64 > MAX_PROJECT_JSON_BYTES {
+        return Err(AppError::CorruptUpload(
+            "the project package's project.json is too large. Re-send the package.".to_string(),
+        ));
+    }
     let data: serde_json::Value =
         serde_json::from_str(&json_str).map_err(|e| AppError::InternalError(e.to_string()))?;
     let id_raw = data
@@ -63,9 +81,38 @@ pub fn extract_project_metadata_from_zip(
     Ok((id, data))
 }
 
+/// Extracts a project archive into `project_dir` under the shared archive budget.
+///
+/// Import reached this function without the budget the save/load path applies,
+/// so a small crafted archive could unpack to any size and fill the disk in one
+/// request. The declared sizes are now checked before a single byte is written.
 pub fn extract_zip_to_project_dir(zip_path: &Path, project_dir: &Path) -> Result<(), String> {
+    extract_zip_to_project_dir_with_limits(
+        zip_path,
+        project_dir,
+        MAX_ARCHIVE_ENTRIES,
+        MAX_UNCOMPRESSED_TOTAL_BYTES,
+    )
+}
+
+/// Same as [`extract_zip_to_project_dir`] with explicit limits, so the guard can
+/// be tested without building a multi-gigabyte archive.
+pub fn extract_zip_to_project_dir_with_limits(
+    zip_path: &Path,
+    project_dir: &Path,
+    max_entries: usize,
+    max_total_bytes: u64,
+) -> Result<(), String> {
     let file = fs::File::open(zip_path).map_err(|e| e.to_string())?;
     let mut archive = zip::ZipArchive::new(file).map_err(|e| e.to_string())?;
+
+    let mut declared_sizes = Vec::with_capacity(archive.len().min(max_entries.saturating_add(1)));
+    for i in 0..archive.len() {
+        if let Ok(entry) = archive.by_index_raw(i) {
+            declared_sizes.push(entry.size());
+        }
+    }
+    check_archive_budget(declared_sizes.into_iter(), max_entries, max_total_bytes)?;
 
     for i in 0..archive.len() {
         let mut file = archive.by_index(i).map_err(|e| e.to_string())?;
@@ -191,6 +238,41 @@ mod tests {
             }
             other => panic!("expected CorruptUpload, got {other:?}"),
         }
+    }
+
+    #[test]
+    fn oversized_package_is_refused_before_anything_is_written() {
+        /* Import unpacked without any budget: a small crafted archive could
+        fill the disk in one request. The declared size is checked first, and a
+        refused package leaves nothing behind for the next import to trip over. */
+        let tmp = tempdir().expect("failed to create temp directory");
+        let zip_path = tmp.path().join("bomb.vt.zip");
+        let project_dir = tmp.path().join("project");
+        fs::create_dir_all(&project_dir).expect("failed to create project directory");
+
+        let file = fs::File::create(&zip_path).expect("failed to create zip file");
+        let mut zip = zip::ZipWriter::new(file);
+        let options = zip::write::SimpleFileOptions::default();
+        zip.start_file("images/001.webp", options)
+            .expect("failed to start zip file");
+        zip.write_all(&[0u8; 512]).expect("failed to write to zip");
+        zip.finish().expect("failed to finish zip writing");
+
+        let error = extract_zip_to_project_dir_with_limits(&zip_path, &project_dir, 10, 100)
+            .expect_err("a package over the budget must be refused");
+        assert!(
+            error.contains("too large"),
+            "the refusal must say the package is too large, got: {error}"
+        );
+        assert!(
+            !project_dir.join("images").join("001.webp").exists(),
+            "nothing may be written when the package is refused"
+        );
+
+        // The same archive extracts once it fits the budget.
+        extract_zip_to_project_dir_with_limits(&zip_path, &project_dir, 10, 1024)
+            .expect("a package inside the budget must extract");
+        assert!(project_dir.join("images").join("001.webp").exists());
     }
 
     #[test]
