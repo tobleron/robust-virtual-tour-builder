@@ -120,8 +120,30 @@ let cleanupViewerInstance = (ov, vp: viewport, ~taskId: option<string>=?) => {
   // Task completes via finalizeSwap (~50ms), but resource cleanup happens here (~500ms).
   // Cancellation is handled by ViewerPool via clearCleanupTimeout.
   let resourceCleanupId = Window.setTimeout(() => {
-    ov->Nullable.toOption->Option.forEach(ViewerSystem.Adapter.destroy)
-    ViewerSystem.Pool.clearInstance(vp.containerId)
+    /* This timer outlives the swap that armed it. By the time it fires the
+       container may already hold the next project's viewer, and destroying
+       "whatever is there now" left a loaded project with no viewer at all.
+       Only tear down the instance this cleanup was armed for. */
+    ov->Nullable.toOption->Option.forEach(oldInstance => {
+      let stillOurs = switch ViewerSystem.Pool.getInstanceForContainer(vp.containerId) {
+      | Some(current) => current === oldInstance
+      | None => false
+      }
+      /* Never destroy the instance the pool currently treats as active: after
+         a project load the roles have moved on and this timer would otherwise
+         tear down the viewer the user is looking at. */
+      let isActive = switch ViewerSystem.Pool.getActive() {
+      | Some(entry) => switch entry.instance {
+        | Some(instance) => instance === oldInstance
+        | None => false
+        }
+      | None => false
+      }
+      if stillOurs && !isActive {
+        ViewerSystem.Adapter.destroy(oldInstance)
+        ViewerSystem.Pool.clearInstance(vp.containerId)
+      }
+    })
     ViewerSystem.Pool.clearCleanupTimeout(vp.id)
   }, 500)
 

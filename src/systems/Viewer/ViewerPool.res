@@ -49,6 +49,11 @@ let registerInstance = (cId, inst) =>
         v
       }
     )
+let getInstanceForContainer = (cId: string): option<ViewerAdapter.t> =>
+  pool.contents
+  ->Belt.Array.getBy(v => v.containerId == cId)
+  ->Option.flatMap(v => v.instance)
+
 let clearInstance = cId =>
   pool :=
     pool.contents->Belt.Array.map(v =>
@@ -82,6 +87,10 @@ let clearCleanupTimeout = id =>
 let reset = () => {
   pool :=
     pool.contents->Belt.Array.map(v => {
+      /* An armed cleanup timer belongs to the project being replaced. Dropping
+         the reference without cancelling it let it fire later and destroy the
+         next project's viewer. */
+      v.cleanupTimeout->Option.forEach(Window.clearTimeout)
       switch v.instance {
       | Some(i) => i->ViewerAdapter.destroy
       | None => ()
@@ -89,6 +98,7 @@ let reset = () => {
       {
         ...v,
         instance: None,
+        cleanupTimeout: None,
         status: if v.id == "primary-a" {
           #Active
         } else if v.id == "primary-b" {

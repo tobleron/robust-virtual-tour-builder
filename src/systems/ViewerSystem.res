@@ -75,6 +75,7 @@ module Pool = {
 
   let swapActive = () => ViewerPool.swapActive()
   let registerInstance = (cId, inst) => ViewerPool.registerInstance(cId, inst)
+  let getInstanceForContainer = cId => ViewerPool.getInstanceForContainer(cId)
   let clearInstance = cId => ViewerPool.clearInstance(cId)
   let setCleanupTimeout = (id, t) => ViewerPool.setCleanupTimeout(id, t)
   let clearCleanupTimeout = id => ViewerPool.clearCleanupTimeout(id)
@@ -116,6 +117,14 @@ let getInactiveContainerId = () =>
    scene is already loaded while its viewer has been destroyed. */
 let generation = ref(0)
 let getGeneration = () => generation.contents
+
+/* Re-key the scene-load effect without tearing anything down. A project switch
+   must always re-key, even when the old viewer needs no teardown, because the
+   effect's other keys (active index, scene count) can be identical across two
+   different projects. */
+let bumpGeneration = () => {
+  generation := generation.contents + 1
+}
 
 let resetState = () => {
   generation := generation.contents + 1
