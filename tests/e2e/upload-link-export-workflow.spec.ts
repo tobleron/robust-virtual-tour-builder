@@ -77,6 +77,16 @@ test.describe('Full Workflow: Upload -> Link -> Export', () => {
     await loadProjectZipAndWait(page, LABELLED_TOUR, 90000);
     await expect(page.locator('.scene-item')).toHaveCount(2, { timeout: 60000 });
 
+    // 4b. Put the first room on the first floor before publishing, so the package
+    // has something to prove about floors. The floor rail is FloorNavigation; the
+    // id sits on the wrapper span and the button is inside it.
+    await page.locator('.scene-item').nth(0).click();
+    await page.locator('#floor-nav-button-first button').click();
+    await expect(page.locator('#floor-nav-button-first button')).toHaveClass(
+      /viewer-control--active/,
+      { timeout: 10000 },
+    );
+
     const downloadPromise = page.waitForEvent('download', { timeout: 180000 });
     await page.getByLabel('Publish Tour').click();
     await page.getByRole('button', { name: 'Publish', exact: true }).click();
@@ -98,10 +108,19 @@ test.describe('Full Workflow: Upload -> Link -> Export', () => {
     expect(zip.file('desktop/index.html')).toBeTruthy();
     expect(zip.file('web_only/index.html')).toBeTruthy();
 
-    // The exported tour carries the viewer UI it was built from: assert an
-    // identifier from the styles, not a formatted CSS line, so a minifier change
-    // does not break the test.
+    // The exported tour carries the viewer UI it was built from. These are the
+    // strings the templates write (TourTemplateHtmlSupportRender, TourScriptUIMap),
+    // asserted as identifiers and JSON keys rather than formatted CSS or script
+    // lines, so a minifier change does not break the test:
+    // - the looking-mode indicator and its L shortcut, which is the keyboard
+    //   shortcut an exported tour documents,
+    // - the floor tag strip the export shows when a tour has floors,
+    // - the floor the first room was put on, in the embedded tour data.
     const desktopHtml = await zip.file('desktop/index.html')!.async('string');
     expect(desktopHtml).toContain('looking-mode-indicator');
+    expect(desktopHtml).toContain('mode-shortcut-key');
+    expect(desktopHtml).toContain('viewer-floor-tags-export');
+    expect(desktopHtml).toContain('FLOOR_TAG_SHORTCUT_PAGE_SIZE');
+    expect(desktopHtml).toMatch(/"floor"\s*:\s*"first"/);
   });
 });
