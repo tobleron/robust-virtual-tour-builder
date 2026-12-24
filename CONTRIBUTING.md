@@ -23,7 +23,7 @@ Those are the maintainer's decision, not a contribution.
 |---|---|---|
 | Node.js | 20.x | CI uses 20 |
 | npm | 11.6.2 | CI pins this exact version |
-| Rust | 1.89 or newer | `backend/Cargo.toml` declares `rust-version`; the crate uses edition 2024 |
+| Rust | 1.94 or newer | `backend/Cargo.toml` declares `rust-version`; the crate uses edition 2024 |
 | ffmpeg | any recent | video export and the backend tests |
 | OpenSSL headers | any supported release | `openssl-sys` builds through `native-tls`; without the headers the backend fails at `Could not find directory of OpenSSL installation` |
 | pkg-config | any recent | OpenSSL discovery |
