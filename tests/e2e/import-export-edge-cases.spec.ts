@@ -97,19 +97,25 @@ test.describe('Import/Export Edge Cases', () => {
     await uploadImageAndWaitForSceneCount(page, IMAGE_PATH_2, 2);
     await waitForNavigationStabilization(page);
 
+    // The state publishes inventory (a Map keyed by scene id) and sceneOrder, not
+    // a scenes array: reading state.scenes returned undefined, every() on the
+    // empty array that followed was true, and the result was thrown away in an
+    // empty if/else. Both the read and the assertion are real now.
     const floorAssignments = await page.evaluate(() => {
       // @ts-ignore
       const state = window.__RE_STATE__;
-      return state?.scenes?.map((s: any) => s.floor) || [];
+      if (!state) return null;
+      return state.sceneOrder.map((id: string) => {
+        const entry = state.inventory.get(id);
+        return entry && entry.scene ? entry.scene.floor : null;
+      });
     });
 
-
-    // All scenes should have a floor assigned (G by default)
-    const allHaveFloor = floorAssignments.every((f: string) => f && f.length > 0);
-    if (allHaveFloor) {
-    } else {
-    }
-
+    // A photo with no floor chosen sits on the ground floor: SceneHelpers
+    // defaults a new scene to "ground" and the floor rail shows it as G.
+    expect(floorAssignments).not.toBeNull();
+    expect(floorAssignments).toHaveLength(2);
+    expect(floorAssignments).toEqual(['ground', 'ground']);
   });
 
   test.skip('should reject corrupted ZIP files gracefully', async ({ page }) => {
