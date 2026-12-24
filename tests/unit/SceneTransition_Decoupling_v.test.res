@@ -31,6 +31,9 @@ open Types
         swapActive: () => {},
         clearCleanupTimeout: () => {},
         clearInstance: () => {},
+        // No viewer registered for the container in these mocks: the cleanup
+        // timer is not superseded, so it still tears the old instance down.
+        getInstanceForContainer: () => undefined,
         setCleanupTimeout: () => {}
       },
       getActiveViewer: () => __activeViewer,
