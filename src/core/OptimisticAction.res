@@ -74,7 +74,9 @@ let execute = (
           importance: Warning,
           context: SystemEvent("optimistic_action"),
           message: "Action failed. Changes have been reverted.",
-          details: None,
+          /* The reason was only logged, so the toast said something went wrong
+             without saying what. */
+          details: Some(ApiErrorMessage.toUserMessage(msg)),
           action: None,
           duration: NotificationTypes.defaultTimeoutMs(Warning),
           dismissible: true,
@@ -104,7 +106,7 @@ let execute = (
         importance: Warning,
         context: SystemEvent("optimistic_action"),
         message: "Action failed. Changes have been reverted.",
-        details: Some("Error: " ++ msg),
+        details: Some(ApiErrorMessage.toUserMessage(msg)),
         action: None,
         duration: NotificationTypes.defaultTimeoutMs(Warning),
         dismissible: true,
