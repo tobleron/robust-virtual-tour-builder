@@ -8,6 +8,7 @@ use crate::api::{project_logic, project_multipart};
 use crate::models::{AppError, User};
 use crate::services::media::StorageManager;
 use crate::services::project::{self, ChunkedProjectImportManager};
+use uuid::Uuid;
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -71,6 +72,13 @@ pub struct ImportAbortResponse {
     pub aborted: bool,
 }
 
+/// Whether this user already has a saved project under `project_id`.
+fn project_exists(user_id: &str, project_id: &str) -> bool {
+    StorageManager::get_user_project_path(user_id, project_id)
+        .map(|path| path.join("project.json").exists())
+        .unwrap_or(false)
+}
+
 pub(crate) async fn import_project_from_zip_path(
     user: &User,
     tmp_path: &std::path::Path,
@@ -81,6 +89,28 @@ pub(crate) async fn import_project_from_zip_path(
         web::block(move || project_logic::extract_project_metadata_from_zip(&tmp_path_clone))
             .await
             .map_err(|e| AppError::InternalError(e.to_string()))??;
+
+    /* A package carries whatever id its author put in project.json. If that id
+    already belongs to a saved project, importing would replace that tour's
+    files and project.json with no warning, so the package is imported under a
+    fresh id instead: the saved tour survives and the import still completes. */
+    let (project_id, project_data) = if project_exists(&user.id, &project_id) {
+        let fresh_id = Uuid::new_v4().to_string();
+        tracing::info!(
+            module = "ProjectManager",
+            user_id = %user.id,
+            requested_id = %project_id,
+            assigned_id = %fresh_id,
+            "IMPORT_PROJECT_ID_COLLISION"
+        );
+        let mut data = project_data;
+        if let Some(object) = data.as_object_mut() {
+            object.insert("id".to_string(), serde_json::Value::String(fresh_id.clone()));
+        }
+        (fresh_id, data)
+    } else {
+        (project_id, project_data)
+    };
 
     let project_dir =
         StorageManager::ensure_project_dir(&user.id, &project_id).map_err(AppError::IoError)?;
