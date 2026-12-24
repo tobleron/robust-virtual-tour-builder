@@ -83,9 +83,9 @@ module SceneTagTab = {
     <Shadcn.DropdownMenu.Separator />
 
     <div className="p-3 bg-slate-50/50" onClick={e => JsxEvent.Mouse.stopPropagation(e)}>
-      <h4 className="text-[10px] font-semibold uppercase tracking-widest text-slate-400 mb-2">
+      <h3 className="text-[10px] font-semibold uppercase tracking-widest text-slate-400 mb-2">
         {React.string("Custom Label")}
-      </h4>
+      </h3>
       <div className="flex gap-1.5">
         <input
           type_="text"

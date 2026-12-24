@@ -178,9 +178,9 @@ let make = React.memo(() => {
         >
           <LucideIcons.Images className="text-[#f97316]" size=56 strokeWidth=1.5 />
         </div>
-        <h4 className="text-sm font-semibold text-slate-600 uppercase tracking-widest mb-2">
+        <h2 className="text-sm font-semibold text-slate-600 uppercase tracking-widest mb-2">
           {React.string("No scenes")}
-        </h4>
+        </h2>
         <p className="text-[11px] text-slate-600 font-medium max-w-[200px] leading-relaxed">
           {React.string("Upload your 360 panorama images to start building your tour.")}
         </p>

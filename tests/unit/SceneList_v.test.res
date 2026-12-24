@@ -95,7 +95,8 @@ describe("SceneList", () => {
 
     await wait(50)
 
-    let emptyText = Dom.querySelector(container, "h4")
+    // The empty state is a page-level heading, so it is an h2 under the app's h1.
+    let emptyText = Dom.querySelector(container, "h2")
     t->expect(Belt.Option.isSome(Nullable.toOption(emptyText)))->Expect.toBe(true)
 
     switch Nullable.toOption(emptyText) {
@@ -126,7 +127,7 @@ describe("SceneList", () => {
     let items = Dom.querySelectorAll(container, ".scene-item")
     t->expect(Dom.nodeListLength(items))->Expect.toBe(1)
 
-    let sceneName = Dom.querySelector(container, "h4")
+    let sceneName = Dom.querySelector(container, "h3")
     switch Nullable.toOption(sceneName) {
     | Some(el) =>
       let text = Dom.getTextContent(el)
