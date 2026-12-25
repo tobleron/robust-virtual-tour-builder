@@ -2,6 +2,31 @@
 
 This repository follows [Semantic Versioning](https://semver.org/) and keeps a [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) file. This page covers what the scripts do, so a release is a sequence of commands rather than a judgement call.
 
+## Branches: `main` and `stable`
+
+`main` is the development branch. Work lands there continuously and a bad merge can leave it red for a few hours. Nothing is promised about `main`.
+
+`stable` is the branch releases are cut from. It changes only through a pull request, and only when three checks are green on that pull request: Build and Test, Backend coverage, Frontend coverage. Direct pushes are off, force pushes are off, and the branch cannot be deleted. A commit on `stable` is a commit somebody looked at and decided was fit to ship.
+
+`stable` started as an exact copy of a commit on `main`, `fadd0181`, without a rebase and with no separate history: it shares `main`'s commits and only moves forward.
+
+What that first commit actually proves, stated plainly so nobody later reads more into it than is there: it is the newest commit on `main` where Build and Test, Backend coverage and Frontend coverage were all green (Coverage run 51586924978, 24 December 2026). The browser shard checks are not required on `stable` yet. They have never all passed on `main` in their current split, so requiring them would block every change; they become required once the suite goes green. Read the first entry on `stable` as "three gates green", not as "fully proven".
+
+### Getting a fix onto `stable`
+
+1. Fix it on `main` first. `main` is where the tests, the audit and the stress work happen.
+2. Let it sit on `main` long enough for CI to pass and for anything it broke to show up.
+3. Open a pull request into `stable` from `main`, or from a branch cut off `main` when only part of the work should ship. Say what breaks for a user if the fix is missing, and what the risk of the change is.
+4. Merge only when the three required checks are green on the pull request.
+
+Rebase and force-push onto `stable` are not allowed. The branch's history is the record of what shipped.
+
+### Release cadence
+
+A release is a tag on `stable`, not a tag on `main`. Patch releases (5.5.1, 5.5.2) carry bug and security fixes. Minor releases (5.5.0, 5.6.0) carry new work that has been through `main`. Nothing reaches `stable` in the same hour it reaches `main`.
+
+The steps below are unchanged. When the release is cut, run them on `stable` rather than on `main`.
+
 ## Where the version lives
 
 | File | Field | Written by |
@@ -60,7 +85,7 @@ Then create a GitHub release from the tag, using the changelog section as the bo
 
 ## Before you tag
 
-- CI on `main` is green: formatting, clippy, the full test suite, the builder-only build, the production frontend build and the bundle budgets all ran.
+- CI is green on the commit you are tagging: formatting, clippy, the full test suite, the builder-only build, the production frontend build and the bundle budgets all ran. On `stable` that is enforced by branch protection rather than by memory.
 - The image build passed. It is a separate workflow (`.github/workflows/docker.yml`) that builds on pull requests and publishes to GHCR from `main`.
 - `scripts/guard-main-release.sh` passed. It runs in CI on `main` and fails the build if development-only authentication markers (`ALLOW_DEV_AUTH_BOOTSTRAP`, `DEV_AUTH_*`, `/api/auth/dev-login` and friends) reach production-bound code.
 - The `README.md` metadata block matches `package.json`; nothing regenerates it.
