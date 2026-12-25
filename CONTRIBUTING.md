@@ -94,12 +94,13 @@ If a test needs a browser, `npm run test:e2e` uses Playwright; install Chromium 
 
 ## Branches, commits and pull requests
 
-- Branch from `main`. `main` is the stable adopter path; there is no long-lived development branch.
+- Branch from `main`. `main` is the development branch; there is no long-lived development branch.
+- `stable` is the release branch. It takes changes only through a pull request and only when the three required checks are green. Do not push to it directly, do not force-push it, do not delete it. See [docs/guides/release.md](docs/guides/release.md) for what `stable` promises and how a fix gets there.
 - Keep pull requests small and single-purpose. A bug fix and a refactor in one PR is two PRs.
 - Commit messages use a prefix that says what kind of change it is: `feat:`, `fix:`, `docs:`, `test:`, `chore:`, `ops:`. The subject is imperative and short; the body explains why, not what.
 - Fill in the pull request template. The "how was this tested" section is the one reviewers read first.
 - CI must be green before merge. Merges are squash merges, so the PR title becomes the commit subject on `main`: write it as a commit message.
-- Do not force-push to `main`, and do not delete branches you did not create.
+- Do not force-push to `main` or `stable`, and do not delete branches you did not create.
 
 ## Documentation
 
