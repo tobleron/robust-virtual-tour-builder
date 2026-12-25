@@ -18,6 +18,12 @@ import {
   setBuilderBootState,
 } from './site/PageFramework.js';
 import { getAuthSession, getLocalSetupStatus } from './site/PageFrameworkAuth.js';
+import {
+  blockSaving,
+  readSessionId,
+  remember,
+  syncUrl,
+} from './site/LastProjectStore.js';
 
 const appRoot = document.getElementById('app');
 const routeTarget = resolveAppSurface(window.location.pathname, window.location.hostname);
@@ -31,15 +37,28 @@ function authHeaderValue() {
 
 async function preloadDashboardProjectIfRequested() {
   const params = new URLSearchParams(window.location.search || '');
-  const projectId = params.get('projectId');
   const snapshotId = params.get('snapshotId');
+  const requestedInUrl = params.get('projectId');
+  // A plain /builder carries no project, and that used to mean the reloaded
+  // builder had nothing to open. The project the browser had open is kept in
+  // local storage, so a reload reopens it instead of starting an empty tour.
+  const storedId = requestedInUrl ? null : readSessionId();
+  const projectId = requestedInUrl || storedId;
   if (!projectId) {
     setBuilderBootState(false, '');
     return;
   }
+  const restoringStoredProject = !requestedInUrl;
 
   const auth = authHeaderValue();
-  setBuilderBootState(true, snapshotId ? 'Loading saved snapshot...' : 'Loading saved tour...');
+  setBuilderBootState(
+    true,
+    snapshotId
+      ? 'Loading saved snapshot...'
+      : restoringStoredProject
+        ? 'Reopening your last tour...'
+        : 'Loading saved tour...'
+  );
 
   try {
     const headers = {};
@@ -55,6 +74,11 @@ async function preloadDashboardProjectIfRequested() {
     });
     if (!response.ok) {
       setBuilderBootState(false, '');
+      // A project was expected and did not arrive. Letting the builder save
+      // here is how a broker ends up with an empty tour beside the real one.
+      blockSaving(
+        'Your last tour could not be opened, so saving is off until it loads.'
+      );
       return;
     }
 
@@ -63,16 +87,22 @@ async function preloadDashboardProjectIfRequested() {
       const sessionId = payload.sessionId || projectId;
       window.__VTB_BOOT_PROJECT_DATA__ = normalizeProjectDataForBuilder(sessionId, payload.projectData);
       window.__VTB_BOOT_PROJECT_SESSION_ID__ = sessionId;
-      window.__VTB_BOOT_PROJECT_LABEL__ =
+      const label =
         (payload.projectData && typeof payload.projectData.tourName === 'string' && payload.projectData.tourName.trim()) ||
         'saved tour';
+      window.__VTB_BOOT_PROJECT_LABEL__ = label;
+      remember(sessionId, label);
+      syncUrl(sessionId);
       setBuilderBootState(true, 'Starting builder...');
       return;
     }
     setBuilderBootState(false, '');
+    blockSaving('Your last tour came back empty, so saving is off until it loads.');
   } catch (_error) {
-    // Keep boot resilient; builder still opens normally if preload fails.
+    // Keep boot resilient; the builder still opens, but it cannot write over a
+    // tour it never managed to read.
     setBuilderBootState(false, '');
+    blockSaving('Your last tour could not be opened, so saving is off until it loads.');
   }
 }
 
