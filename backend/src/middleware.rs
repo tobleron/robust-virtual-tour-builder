@@ -95,14 +95,33 @@ where
         Box::pin(async move {
             if let Some(manager) = quota_manager {
                 match manager.try_register_upload(&ip, content_length).await {
-                    Err(e) => {
-                        tracing::warn!(ip = %ip, size = content_length, error = %e, "Upload rejected");
+                    Err(rejection) => {
+                        /* A file that is too large is not a request to slow
+                        down: answering 429 sent the client into a retry loop
+                        that could never succeed. Size gets 413 and says so. */
+                        let status = if rejection.is_too_large() {
+                            actix_web::http::StatusCode::PAYLOAD_TOO_LARGE
+                        } else {
+                            actix_web::http::StatusCode::TOO_MANY_REQUESTS
+                        };
+                        let error = if rejection.is_too_large() {
+                            "Payload too large"
+                        } else {
+                            "Quota exceeded"
+                        };
+                        tracing::warn!(
+                            ip = %ip,
+                            size = content_length,
+                            status = status.as_u16(),
+                            error = %rejection,
+                            "Upload rejected"
+                        );
 
                         Ok(req
                             .into_response(json_error_response(
-                                actix_web::http::StatusCode::TOO_MANY_REQUESTS,
-                                "Quota exceeded",
-                                &e,
+                                status,
+                                error,
+                                &rejection.message(),
                                 None,
                             ))
                             .map_body(|_, b| EitherBody::Right { body: b }))
@@ -175,7 +194,7 @@ fn should_check_quota(req: &ServiceRequest) -> bool {
 mod tests {
     use super::*;
     use crate::services::upload_quota::QuotaConfig;
-    use actix_web::{App, HttpResponse, test};
+    use actix_web::{App, HttpResponse, http::StatusCode, test};
 
     #[actix_web::test]
     async fn test_quota_check_middleware_exists() {
@@ -224,6 +243,75 @@ mod tests {
             res.status(),
             actix_web::http::StatusCode::TOO_MANY_REQUESTS,
             "an oversized body is refused by QuotaCheck"
+        );
+    }
+
+    /* An oversized file used to answer 429 "Quota exceeded", the same answer as
+    "you are going too fast", so the client retried a request that could never
+    succeed. Size is a 413 the person can act on; pace stays a 429. */
+    #[actix_web::test]
+    async fn an_oversized_upload_answers_413_and_says_the_file_is_too_large() {
+        let config = QuotaConfig {
+            max_payload_size: 1024,
+            ..QuotaConfig::from_env()
+        };
+        let manager = web::Data::new(UploadQuotaManager::new(config));
+        let app = test::init_service(App::new().app_data(manager).wrap(QuotaCheck).route(
+            "/api/project/save",
+            web::post().to(|| async { HttpResponse::Ok().finish() }),
+        ))
+        .await;
+
+        let req = test::TestRequest::post()
+            .uri("/api/project/save")
+            .insert_header(("content-length", "4096"))
+            .to_request();
+        let res = test::call_service(&app, req).await;
+
+        assert_eq!(res.status(), StatusCode::PAYLOAD_TOO_LARGE);
+        let body = test::read_body(res).await;
+        let body = String::from_utf8_lossy(&body);
+        assert!(
+            body.contains("Use a smaller file"),
+            "the message must tell the person what to do: {body}"
+        );
+        assert!(
+            body.contains("Payload too large"),
+            "the error code must name the size, not the pace: {body}"
+        );
+    }
+
+    #[actix_web::test]
+    async fn too_many_uploads_in_the_window_still_answers_429() {
+        let config = QuotaConfig {
+            max_uploads_per_window: 1,
+            ..QuotaConfig::from_env()
+        };
+        let manager = web::Data::new(UploadQuotaManager::new(config));
+        let app = test::init_service(App::new().app_data(manager).wrap(QuotaCheck).route(
+            "/api/project/save",
+            web::post().to(|| async { HttpResponse::Ok().finish() }),
+        ))
+        .await;
+
+        let first = test::TestRequest::post()
+            .uri("/api/project/save")
+            .insert_header(("content-length", "512"))
+            .to_request();
+        let res = test::call_service(&app, first).await;
+        assert_eq!(res.status(), StatusCode::OK);
+
+        let second = test::TestRequest::post()
+            .uri("/api/project/save")
+            .insert_header(("content-length", "512"))
+            .to_request();
+        let res = test::call_service(&app, second).await;
+        assert_eq!(res.status(), StatusCode::TOO_MANY_REQUESTS);
+        let body = test::read_body(res).await;
+        let body = String::from_utf8_lossy(&body);
+        assert!(
+            body.contains("rate limit"),
+            "the message must say the pace is the problem: {body}"
         );
     }
 

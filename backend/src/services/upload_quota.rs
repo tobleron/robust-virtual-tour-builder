@@ -93,6 +93,68 @@ impl UploadHistory {
     }
 }
 
+/// Why an upload was refused.
+///
+/// The reason decides what the client is told: a file that is too large is a
+/// 413 the person can act on by choosing a smaller one, while every other
+/// refusal is a 429 that means "try again later". Answering 429 to an oversized
+/// file invites a retry loop that can never succeed.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum QuotaRejection {
+    TooLarge { size: usize, limit: usize },
+    TooManyConcurrent { limit: usize },
+    ServerBusy,
+    RateLimited { limit: usize },
+    InsufficientDiskSpace { available: u64, required: u64 },
+    DiskCheckFailed,
+}
+
+impl QuotaRejection {
+    /// Whether this refusal is about the size of the file rather than the pace
+    /// of the client.
+    pub fn is_too_large(&self) -> bool {
+        matches!(self, Self::TooLarge { .. })
+    }
+
+    /// What the person is told. Each case says what they can do about it.
+    pub fn message(&self) -> String {
+        match self {
+            Self::TooLarge { size, limit } => format!(
+                "This file is {} MB and the limit is {} MB. Use a smaller file.",
+                size / (1024 * 1024),
+                limit / (1024 * 1024)
+            ),
+            Self::TooManyConcurrent { limit } => format!(
+                "Too many uploads from your connection at once. Wait for one to finish (limit {limit})."
+            ),
+            Self::ServerBusy => {
+                "The server is busy with other uploads. Try again in a moment.".to_string()
+            }
+            Self::RateLimited { limit } => format!(
+                "Upload rate limit reached: {limit} uploads per hour. Try again later."
+            ),
+            Self::InsufficientDiskSpace {
+                available,
+                required,
+            } => format!(
+                "The server does not have room for this upload: {} GB free, {} GB needed.",
+                available / (1024 * 1024 * 1024),
+                required / (1024 * 1024 * 1024)
+            ),
+            Self::DiskCheckFailed => {
+                "The server could not check whether it has room for this upload. Try again in a moment."
+                    .to_string()
+            }
+        }
+    }
+}
+
+impl std::fmt::Display for QuotaRejection {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter.write_str(&self.message())
+    }
+}
+
 /// Manages upload quotas and limits
 pub struct UploadQuotaManager {
     config: QuotaConfig,
@@ -111,7 +173,11 @@ impl UploadQuotaManager {
 
     /// Try to register an upload. Checks all quotas atomically (except disk space which is checked first).
     /// Returns Ok(upload_id) if successful, Err(reason) if rejected.
-    pub async fn try_register_upload(&self, ip: &str, size: usize) -> Result<String, String> {
+    pub async fn try_register_upload(
+        &self,
+        ip: &str,
+        size: usize,
+    ) -> Result<String, QuotaRejection> {
         upload_quota_runtime::try_register_upload(self, ip, size).await
     }
 
@@ -122,7 +188,7 @@ impl UploadQuotaManager {
 
     /// Check available disk space
     #[allow(dead_code)]
-    async fn check_disk_space(&self) -> Result<(), String> {
+    async fn check_disk_space(&self) -> Result<(), QuotaRejection> {
         upload_quota_runtime::check_disk_space(self).await
     }
 
