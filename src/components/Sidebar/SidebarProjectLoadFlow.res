@@ -1,6 +1,8 @@
 open SidebarBase
 open ReBindings
 
+@val external setTimeoutMs: (unit => unit, int) => int = "setTimeout"
+
 @get external value: 'a => string = "value"
 @set external set_value: ('a, string) => unit = "value"
 
@@ -52,7 +54,25 @@ let finalizeLoadedProject = async (
     }
     dispatch(Actions.SetSessionId(sessionId))
     dispatch(Actions.LoadProject(projectData))
-    UploadReport.showFromProjectData(projectData, ~getState, ~dispatch)
+    /* An "Upload Summary" describes the upload that produced a project, not the
+       act of opening one. Re-showing it on every load left the modal state open
+       with nothing on screen to close: Save, Publish and Teaser all read
+       "a modal is open" and stayed disabled for the rest of the session, which
+       is what made a reloaded tour impossible to publish. The upload flow shows
+       its own summary; loading only has to make sure a scene is active. */
+    let _ = setTimeoutMs(
+      () => {
+        let loadedState = getState()
+        let loadedScenes = SceneInventory.getActiveScenes(
+          loadedState.inventory,
+          loadedState.sceneOrder,
+        )
+        if loadedState.activeIndex == -1 && Array.length(loadedScenes) > 0 {
+          dispatch(Actions.SetActiveScene(0, 0.0, 0.0, None))
+        }
+      },
+      0,
+    )
 
     finalizeStageStarted := true
     if !loadSettled.contents {
