@@ -126,6 +126,29 @@ module InnerApp = {
 
     latestStateRef.current = state
     let getState = () => latestStateRef.current
+    /* A builder that was asked for a saved tour and did not get one keeps the
+       notice on screen and stays out of the save path until it does. */
+    let (bootBlockedReason, setBootBlockedReason) = React.useState(() =>
+      LastProject.savingBlockedReason()
+    )
+    let bootBlocked = Belt.Option.isSome(bootBlockedReason)
+    let startNewTour = () => {
+      LastProject.clear()
+      LastProject.unblockSaving()
+      setBootBlockedReason(_ => None)
+    }
+    /* The open project is what a reload comes back to: its id goes in the
+       address bar and in local storage, so the next load has something to
+       ask for instead of an empty builder. */
+    React.useEffect2(() => {
+      switch state.sessionId {
+      | Some(id) =>
+        LastProject.remember(~sessionId=id, ~label=state.tourName)
+        LastProject.syncUrl(~sessionId=id)
+      | None => ()
+      }
+      None
+    }, (state.sessionId, state.tourName))
     let loadSavedProject = (~sessionId, ~projectData, ~label) =>
       SidebarProjectLoadFlow.handleSavedProjectLoad(
         ~sessionId,
@@ -147,6 +170,7 @@ module InnerApp = {
     AppAutosave.useScheduledServerAutosave(
       ~state,
       ~isProjectLoading,
+      ~bootBlocked,
       ~dispatch,
       ~refs=syncRefs,
       ~cadencePolicy=cadence => (cadencePolicy(cadence) :> AppAutosave.cadencePolicy),
@@ -155,6 +179,7 @@ module InnerApp = {
     )
     AppAutosave.useFlushServerAutosave(
       ~isProjectLoading,
+      ~bootBlocked,
       ~dispatch,
       ~refs=syncRefs,
       ~canSyncToServer,
@@ -183,6 +208,10 @@ module InnerApp = {
     }, [dispatch])
 
     <div id="app-shell" className="flex h-screen w-screen overflow-hidden bg-slate-900">
+      {switch bootBlockedReason {
+      | Some(reason) => <BootRestoreNotice reason onStartNewTour={startNewTour} />
+      | None => React.null
+      }}
       <OfflineBanner />
       {if isSystemLocked {
         <div className="interaction-lock-overlay">

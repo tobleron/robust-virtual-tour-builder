@@ -42,13 +42,14 @@ let intMin = (a: int, b: int) =>
 let useScheduledServerAutosave = (
   ~state: state,
   ~isProjectLoading: bool,
+  ~bootBlocked: bool,
   ~dispatch: action => unit,
   ~refs: syncRefs,
   ~cadencePolicy: PersistencePreferences.snapshotCadence => cadencePolicy,
   ~canSyncToServer: unit => bool,
   ~localAssetSyncSignature: state => string,
 ) => {
-  React.useEffect2(() => {
+  React.useEffect3(() => {
     let prefs = PersistencePreferences.get()
     let activeScenes = SceneInventory.getActiveScenes(state.inventory, state.sceneOrder)
     let canUseServerAutosave = switch prefs.autosaveMode {
@@ -59,7 +60,8 @@ let useScheduledServerAutosave = (
       canUseServerAutosave &&
       canSyncToServer() &&
       Array.length(activeScenes) > 0 &&
-      !isProjectLoading
+      !isProjectLoading &&
+      !bootBlocked
 
     let scheduleSync = (delayMs: int) => {
       switch refs.snapshotTimeoutRef.current {
@@ -170,17 +172,18 @@ let useScheduledServerAutosave = (
       scheduleSync(finalDelay)
       Some(() => ())
     }
-  }, (state.structuralRevision, isProjectLoading))
+  }, (state.structuralRevision, isProjectLoading, bootBlocked))
 }
 
 let useFlushServerAutosave = (
   ~isProjectLoading: bool,
+  ~bootBlocked: bool,
   ~dispatch: action => unit,
   ~refs: syncRefs,
   ~canSyncToServer: unit => bool,
   ~localAssetSyncSignature: state => string,
 ) => {
-  React.useEffect2(() => {
+  React.useEffect3(() => {
     let flushServerAutosave = (_event: Dom.event) => {
       let prefs = PersistencePreferences.get()
       let canUseServerAutosave = switch prefs.autosaveMode {
@@ -194,6 +197,7 @@ let useFlushServerAutosave = (
         canSyncToServer() &&
         !refs.syncInFlightRef.current &&
         !isProjectLoading &&
+        !bootBlocked &&
         Array.length(activeScenes) > 0 &&
         flushState.structuralRevision > refs.lastSnapshotRevisionRef.current
       ) {
@@ -256,5 +260,5 @@ let useFlushServerAutosave = (
         DomBindings.Window.removeEventListener("visibilitychange", onVisibilityChange)
       },
     )
-  }, (isProjectLoading, dispatch))
+  }, (isProjectLoading, bootBlocked, dispatch))
 }

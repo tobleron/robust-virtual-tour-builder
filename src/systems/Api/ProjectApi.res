@@ -102,28 +102,40 @@ let decodeSnapshotRestoreResponse = json =>
 let decodeSnapshotAssetSyncResponse = json =>
   ProjectApiSnapshots.decodeSnapshotAssetSyncResponse(json)
 
-let saveProject = (sessionId: string, projectData: JSON.t): Promise.t<apiResult<unit>> => {
-  let formData = FormData.newFormData()
-  FormData.append(formData, "project_data", JsonCombinators.Json.stringify(projectData))
-  FormData.append(formData, "session_id", sessionId)
+/* A builder that was asked for a saved tour and did not get one must not write.
+   Every save in the app goes through this function or syncSnapshot, so the
+   block lives here rather than in each caller: an empty or half-loaded project
+   would land on top of, or beside, the tour the user already has. The block
+   lifts when the tour loads or when the user chooses to start a new one. */
+let blockedSaveMessage = "Your last tour did not open, so saving is off until it loads."
 
-  RequestQueue.schedule(() => {
-    AuthenticatedClient.requestWithRetry(
-      Constants.backendUrl ++ "/api/project/save",
-      ~method="POST",
-      ~formData,
-      ~dedupeKey="project-save:" ++ sessionId,
-      (),
-    )
-    ->Promise.then(resultResponse => {
-      switch resultResponse {
-      | Retry.Success(_, _) => Promise.resolve(Ok())
-      | Retry.Exhausted(msg) => Promise.resolve(Error(msg))
-      }
+let savingIsBlocked = (): bool => LastProject.savingBlockedReason()->Belt.Option.isSome
+
+let saveProject = (sessionId: string, projectData: JSON.t): Promise.t<apiResult<unit>> =>
+  if savingIsBlocked() {
+    Promise.resolve(Error(blockedSaveMessage))
+  } else {
+    let formData = FormData.newFormData()
+    FormData.append(formData, "project_data", JsonCombinators.Json.stringify(projectData))
+    FormData.append(formData, "session_id", sessionId)
+
+    RequestQueue.schedule(() => {
+      AuthenticatedClient.requestWithRetry(
+        Constants.backendUrl ++ "/api/project/save",
+        ~method="POST",
+        ~formData,
+        ~dedupeKey="project-save:" ++ sessionId,
+        (),
+      )
+      ->Promise.then(resultResponse => {
+        switch resultResponse {
+        | Retry.Success(_, _) => Promise.resolve(Ok())
+        | Retry.Exhausted(msg) => Promise.resolve(Error(msg))
+        }
+      })
+      ->Promise.catch(e => handleError(~module_="ProjectApi", e, "Project save failed", "SAVE_ERROR"))
     })
-    ->Promise.catch(e => handleError(~module_="ProjectApi", e, "Project save failed", "SAVE_ERROR"))
-  })
-}
+  }
 
 /* One notification for every background save that fails, refreshed in place
    instead of stacking: the fact is the same each time (the server does not have
@@ -257,7 +269,11 @@ let syncSnapshot = (
   ~projectData: JSON.t,
   ~origin: snapshotOrigin=Auto,
 ): Promise.t<apiResult<snapshotSyncResponse>> =>
-  ProjectApiSnapshots.syncSnapshot(~sessionId?, ~projectData, ~origin)
+  if savingIsBlocked() {
+    Promise.resolve(Error(blockedSaveMessage))
+  } else {
+    ProjectApiSnapshots.syncSnapshot(~sessionId?, ~projectData, ~origin)
+  }
 
 let cleanupBackendCache = (): Promise.t<apiResult<JSON.t>> => {
   RequestQueue.schedule(() => {
