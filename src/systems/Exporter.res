@@ -84,6 +84,47 @@ let exportTour = async (
       JsError.throwWithMessage("Export blocked: " ++ message)
     }
 
+    /* A package names each room's image after the room. Two rooms with the same
+       name therefore get the same image name: one image for two rooms, or one
+       overwriting the other. Refusing, with the rooms named, is better than
+       shipping a tour that shows the wrong room. */
+    let duplicateRoomNames = {
+      let counts =
+        exportScenes->Belt.Array.reduce(Belt.Map.String.empty, (acc, scene) => {
+          let imageName = ExportNaming.imageName(~sceneName=scene.name, ~fallback=scene.id)
+          acc->Belt.Map.String.update(imageName, existing =>
+            Some(existing->Option.getOr(0) + 1)
+          )
+        })
+      exportScenes
+      ->Belt.Array.keepMap(scene => {
+        let imageName = ExportNaming.imageName(~sceneName=scene.name, ~fallback=scene.id)
+        switch counts->Belt.Map.String.get(imageName) {
+        | Some(count) if count > 1 => Some(scene.name->String.trim)
+        | _ => None
+        }
+      })
+      ->Belt.Set.String.fromArray
+      ->Belt.Set.String.toArray
+    }
+    switch Belt.Array.length(duplicateRoomNames) {
+    | 0 => ()
+    | _ =>
+      let names = duplicateRoomNames
+      let listed = names->Array.joinUnsafe(", ")
+      Logger.warn(
+        ~module_="Exporter",
+        ~message="EXPORT_BLOCKED_DUPLICATE_ROOM_NAMES",
+        ~data=Some({"rooms": listed}),
+        (),
+      )
+      JsError.throwWithMessage(
+        "Export blocked: these rooms share a name - " ++
+        listed ++
+        ". A package names each room's image after the room, so one image would stand for both. Rename one of them and export again.",
+      )
+    }
+
     currentPhase := "HEALTH_CHECK"
     progress(1.0, 100.0, "Verifying connection...")
     if !NetworkStatus.isOnline() {

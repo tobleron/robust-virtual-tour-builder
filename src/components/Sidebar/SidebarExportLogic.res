@@ -24,16 +24,15 @@ let reportExportFailure = (~msg: string, ~dispatch) => {
     id: "",
     importance: Error,
     context: Operation("sidebar_export"),
+    /* Short headline, full sentence underneath. The headline used to carry the
+       whole sentence when it began with "Export blocked", which clamped it to
+       three lines and cut the list of rooms or images off mid-word. */
     message: if alreadyClear {
-      NotificationTypes.truncateForToast(sentence)
+      "Export blocked"
     } else {
       "Export failed"
     },
-    details: if alreadyClear {
-      None
-    } else {
-      Some(sentence)
-    },
+    details: Some(sentence),
     action: None,
     /* A failure that names what is missing is read twice: once when it appears,
        and again while fixing it. Eight seconds is not enough for either, so it
