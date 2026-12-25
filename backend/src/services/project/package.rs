@@ -195,7 +195,9 @@ fn duplicate_scene_image_names(project: &Value) -> Vec<String> {
         if let Some(name) = scene.get("name").and_then(|value| value.as_str()) {
             let image = scene_image_name(name);
             *counts.entry(image.clone()).or_insert(0) += 1;
-            rooms.entry(image).or_insert_with(|| name.trim().to_string());
+            rooms
+                .entry(image)
+                .or_insert_with(|| name.trim().to_string());
         }
     };
 
