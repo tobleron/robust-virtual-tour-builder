@@ -189,14 +189,20 @@ fn scene_image_name(name: &str) -> String {
 /// before it uploads, but the client is not the only possible producer - a
 /// script posting the same multipart has to get the same answer.
 fn duplicate_scene_image_names(project: &Value) -> Vec<String> {
-    let mut counts: HashMap<String, usize> = HashMap::new();
-    let mut rooms: HashMap<String, String> = HashMap::new();
+    // A project carries its rooms twice: once in `scenes` and once inside
+    // `inventory`. Counting both made every room look like a duplicate, so the
+    // rooms are gathered by identity first - one entry per room, whichever list
+    // it came from - and only then grouped by the image name each would take.
+    let mut rooms_by_id: HashMap<String, String> = HashMap::new();
     let mut collect = |scene: &Value| {
         if let Some(name) = scene.get("name").and_then(|value| value.as_str()) {
-            let image = scene_image_name(name);
-            *counts.entry(image.clone()).or_insert(0) += 1;
-            rooms
-                .entry(image)
+            let identity = scene
+                .get("id")
+                .and_then(|value| value.as_str())
+                .unwrap_or(name)
+                .to_string();
+            rooms_by_id
+                .entry(identity)
                 .or_insert_with(|| name.trim().to_string());
         }
     };
@@ -217,6 +223,14 @@ fn duplicate_scene_image_names(project: &Value) -> Vec<String> {
                 }
             }
         }
+    }
+
+    let mut counts: HashMap<String, usize> = HashMap::new();
+    let mut rooms: HashMap<String, String> = HashMap::new();
+    for name in rooms_by_id.values() {
+        let image = scene_image_name(name);
+        *counts.entry(image.clone()).or_insert(0) += 1;
+        rooms.entry(image).or_insert_with(|| name.clone());
     }
 
     let mut duplicates: Vec<String> = counts
@@ -242,7 +256,7 @@ fn validate_package_contents(
     let duplicates = duplicate_scene_image_names(&project);
     if !duplicates.is_empty() {
         return Err(PackageError::Content(format!(
-            "These rooms share a name: {}. A package names each room's image after the room, so one image would stand for both. Rename one of them and export again.",
+            "These rooms would share one image in the package: {}. A package names each room's image after the room, so one image would stand for both. Rename one of them and export again.",
             duplicates.join(", ")
         )));
     }
@@ -329,6 +343,40 @@ mod package_content_tests {
             matches!(error, PackageError::Content(_)),
             "a missing image is the caller's to fix, not a server fault"
         );
+    }
+
+    #[test]
+    fn a_room_listed_in_scenes_and_inventory_is_one_room() {
+        // A real project carries every room twice. Counting both lists made
+        // every room look like a duplicate and refused correct tours.
+        let temp = tempfile::tempdir().expect("temp dir");
+        let zip_path = temp.path().join("tour.zip");
+        write_zip(
+            &zip_path,
+            &[
+                ("web_only/4k/images/Lobby.webp", b"lobby"),
+                ("web_only/4k/images/Terrace.webp", b"terrace"),
+            ],
+        );
+
+        let mut fields = HashMap::new();
+        fields.insert(
+            "project_data".to_string(),
+            r#"{
+                "scenes": [
+                    {"id": "scene-1", "name": "Lobby", "file": "Lobby.webp"},
+                    {"id": "scene-2", "name": "Terrace", "file": "Terrace.webp"}
+                ],
+                "inventory": [
+                    {"entry": {"status": {"status": "Active"}, "scene": {"id": "scene-1", "name": "Lobby", "file": "Lobby.webp"}}},
+                    {"entry": {"status": {"status": "Active"}, "scene": {"id": "scene-2", "name": "Terrace", "file": "Terrace.webp"}}}
+                ]
+            }"#
+            .to_string(),
+        );
+
+        validate_package_contents(&zip_path, &fields)
+            .expect("two differently named rooms in a normal project must pass");
     }
 
     #[test]
