@@ -229,6 +229,10 @@
     /* Standardized: top-6 */
     right: 24px;
     /* Standardized: right-6 */
+    /* A failure sentence must be readable inside the window, not run off its
+       right edge where the last words are the ones that say what is missing. */
+    max-width: calc(100vw - 48px);
+    box-sizing: border-box;
     z-index: 100000;
     pointer-events: none;
     display: flex;
@@ -276,6 +280,8 @@ body.viewer-force-fallback .viewer-toast {
 .viewer-toast {
     pointer-events: auto;
     width: 300px;
+    max-width: 100%;
+    box-sizing: border-box;
     min-height: 48px;
     height: auto;
     background: #0e2d52;
@@ -356,8 +362,9 @@ body.viewer-force-fallback .viewer-toast {
     line-height: 1.4;
     display: -webkit-box;
     -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
+    -webkit-line-clamp: 3;
     overflow: hidden;
+    overflow-wrap: anywhere;
 }
 
 .viewer-toast-copy {
@@ -374,8 +381,11 @@ body.viewer-force-fallback .viewer-toast {
     color: rgba(255, 255, 255, 0.82);
     display: -webkit-box;
     -webkit-box-orient: vertical;
-    -webkit-line-clamp: 3;
+    /* A sentence that names what is missing is the whole point of the toast:
+       clamping it to three lines cut the list off mid-word. */
+    -webkit-line-clamp: 8;
     overflow: hidden;
+    overflow-wrap: anywhere;
 }
 
 /* Close Button - Orange Bubble Badge */

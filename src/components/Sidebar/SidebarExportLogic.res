@@ -35,7 +35,10 @@ let reportExportFailure = (~msg: string, ~dispatch) => {
       Some(sentence)
     },
     action: None,
-    duration: NotificationTypes.defaultTimeoutMs(Error),
+    /* A failure that names what is missing is read twice: once when it appears,
+       and again while fixing it. Eight seconds is not enough for either, so it
+       stays until dismissed. */
+    duration: 0,
     dismissible: true,
     createdAt: Date.now(),
   })
