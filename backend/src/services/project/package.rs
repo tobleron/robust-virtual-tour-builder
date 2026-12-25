@@ -86,11 +86,36 @@ fn build_desktop_blob_html(
 }
 
 /// Creates a production-ready tour package ZIP.
+/// Why a package was not produced.
+///
+/// The difference matters to the person waiting: a tour that is missing an
+/// image is something they can fix, and it must come back as a client error
+/// carrying that sentence. Everything else is a fault on this side.
+#[derive(Debug)]
+pub enum PackageError {
+    Content(String),
+    Internal(String),
+}
+
+impl From<String> for PackageError {
+    fn from(value: String) -> Self {
+        PackageError::Internal(value)
+    }
+}
+
+impl PackageError {
+    pub fn message(&self) -> &str {
+        match self {
+            PackageError::Content(message) | PackageError::Internal(message) => message,
+        }
+    }
+}
+
 pub fn create_tour_package(
     image_files: Vec<(String, std::path::PathBuf)>,
     fields: HashMap<String, String>,
     output_zip_path: std::path::PathBuf,
-) -> Result<(), String> {
+) -> Result<(), PackageError> {
     {
         let selected_profiles = package_assets::selected_profiles(&fields);
         let package_assets = package_assets::collect_package_assets(&image_files)?;
@@ -144,7 +169,7 @@ pub fn create_tour_package(
 fn validate_package_contents(
     zip_path: &std::path::Path,
     fields: &HashMap<String, String>,
-) -> Result<(), String> {
+) -> Result<(), PackageError> {
     let Some(project_data) = fields.get("project_data") else {
         return Ok(());
     };
@@ -182,11 +207,11 @@ fn validate_package_contents(
         return Ok(());
     }
 
-    Err(format!(
+    Err(PackageError::Content(format!(
         "The export is missing {} image(s) the tour uses: {}. It was not produced because the tour would open with empty rooms.",
         missing.len(),
         missing.join(", ")
-    ))
+    )))
 }
 
 #[cfg(test)]
@@ -224,8 +249,13 @@ mod package_content_tests {
         let error = validate_package_contents(&zip_path, &fields)
             .expect_err("a missing scene image must be refused");
         assert!(
-            error.contains("002.webp"),
-            "the refusal must name the missing image: {error}"
+            error.message().contains("002.webp"),
+            "the refusal must name the missing image: {}",
+            error.message()
+        );
+        assert!(
+            matches!(error, PackageError::Content(_)),
+            "a missing image is the caller's to fix, not a server fault"
         );
     }
 }

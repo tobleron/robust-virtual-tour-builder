@@ -45,7 +45,19 @@ fn is_active_inventory_entry(entry: &Value) -> bool {
 }
 
 fn collect_scene_file_references(scene: &Value, acc: &mut HashSet<String>) {
-    if let Some(name) = scene.get("name").and_then(|v| v.as_str())
+    // A room name is not a file. Older projects had no `file` field and kept
+    // the image name in `name`, so that stays a fallback - but a tour whose
+    // rooms are named "Scene 1" and "Scene 2" is not asking for files with
+    // those names, and demanding them made a healthy package look broken.
+    let has_file_field = ["file", "tinyFile", "originalFile"].iter().any(|prop| {
+        scene
+            .get(*prop)
+            .and_then(|v| v.as_str())
+            .map(|raw| !raw.trim().is_empty())
+            .unwrap_or(false)
+    });
+    if !has_file_field
+        && let Some(name) = scene.get("name").and_then(|v| v.as_str())
         && let Some(file) = extract_sanitized_filename(name)
     {
         acc.insert(file);
@@ -116,5 +128,30 @@ mod tests {
         assert!(referenced.contains("living-room.webp"));
         assert!(referenced.contains("living-room_tiny.webp"));
         assert!(referenced.contains("living-room.jpg"));
+        // The room name is a label, not a file the archive has to carry.
+        assert!(!referenced.contains("Living Room"));
+    }
+
+    #[test]
+    fn a_room_name_is_not_a_required_file_but_a_legacy_name_still_is() {
+        let named_rooms = serde_json::json!({
+            "scenes": [
+                { "name": "Scene 1", "file": "/api/project/abc/file/image.jpg" },
+                { "name": "Scene 2", "file": "/api/project/abc/file/image.jpg" }
+            ],
+            "inventory": [],
+        });
+        let referenced = collect_referenced_project_files(&named_rooms);
+        assert_eq!(referenced.len(), 1);
+        assert!(referenced.contains("image.jpg"));
+        assert!(!referenced.contains("Scene 1"));
+
+        // A project with no file field keeps its image name in `name`.
+        let legacy = serde_json::json!({
+            "scenes": [{ "name": "living-room.jpg" }],
+            "inventory": [],
+        });
+        let legacy_referenced = collect_referenced_project_files(&legacy);
+        assert!(legacy_referenced.contains("living-room.jpg"));
     }
 }
