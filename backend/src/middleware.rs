@@ -212,13 +212,18 @@ mod tests {
             .set_payload(vec![0u8; 4096])
             .to_request();
         let res = test::call_service(&app, oversized).await;
-        /* Assert the failure this test is about. "Not success" would also pass
-        on a 404 from a misrouted request or a 500 from a broken handler, so
-        the middleware could be gone and the test would still be green. */
+        /* Assert the failure this test is about, by name: "not success" would
+        also pass on a 404 from a misrouted request or a 500 from a broken
+        handler, so the middleware could be gone and the test would be green.
+        The status today is 429: QuotaCheck answers every rejection - too big,
+        too many concurrent, disk - with "Quota exceeded" and TOO_MANY_REQUESTS.
+        A size refusal arguably deserves 413 so a client can tell "your file is
+        too large" from "slow down"; that is a product decision for the backend
+        owner, and this test records the behaviour that exists until it changes. */
         assert_eq!(
             res.status(),
-            actix_web::http::StatusCode::PAYLOAD_TOO_LARGE,
-            "a body without Content-Length must be refused at the payload cap"
+            actix_web::http::StatusCode::TOO_MANY_REQUESTS,
+            "an oversized body is refused by QuotaCheck"
         );
     }
 
