@@ -150,7 +150,7 @@ let make = React.memo(() => {
             sceneSlice.scenes,
             ~publishOptions=options,
             ~tourName=state.tourName,
-            ~projectData=ProjectSystem.encodeProjectFromState(state),
+            ~projectData=ProjectSystem.encodeProjectForExport(state),
             ~dispatch,
             ~signal,
             ~onCancel,

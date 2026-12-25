@@ -29,6 +29,33 @@ let encodeProjectFromState = (state: state): JSON.t => {
   JsonParsers.Encoders.project(projectFromState(state))
 }
 
+/* The package carries one webp per scene, named after the scene. The tour data
+   inside the package has to point at that same name, or the archive and its
+   manifest disagree and the export is refused for images that are there. The
+   name comes from ExportNaming, the same function the uploader uses. */
+let projectForExport = (state: state): Types.project => {
+  let withExportFiles = (scene: Types.scene): Types.scene => {
+    let name = ExportNaming.imageName(~sceneName=scene.name, ~fallback=scene.id)
+    {
+      ...scene,
+      file: Url(name),
+      tinyFile: Some(Url(name)),
+      originalFile: Some(Url(name)),
+    }
+  }
+  let inventory =
+    state.inventory->Belt.Map.String.map(entry =>
+      switch entry.status {
+      | Active => {...entry, scene: withExportFiles(entry.scene)}
+      | Deleted(_) => entry
+      }
+    )
+  {...projectFromState(state), inventory}
+}
+
+let encodeProjectForExport = (state: state): JSON.t =>
+  JsonParsers.Encoders.project(projectForExport(state))
+
 /* --- Validator --- */
 
 let validationReportWrapperDecoder = JsonCombinators.Json.Decode.object(field => {

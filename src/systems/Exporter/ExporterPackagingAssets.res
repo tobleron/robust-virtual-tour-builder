@@ -3,15 +3,8 @@ open Types
 
 type optimizedAsset = {blob: Blob.t, filename: string}
 
-let toWebpFilename = (name: string, ~fallback: string): string => {
-  let base = name->UrlUtils.stripExtension
-  let safeBase = if base == "" {
-    fallback
-  } else {
-    base
-  }
-  safeBase ++ ".webp"
-}
+let toWebpFilename = (name: string, ~fallback: string): string =>
+  ExportNaming.imageName(~sceneName=name, ~fallback)
 
 let optimizeBlobAsWebp = async (
   ~blob: Blob.t,
