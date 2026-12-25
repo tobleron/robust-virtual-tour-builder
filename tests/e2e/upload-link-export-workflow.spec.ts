@@ -25,7 +25,7 @@ const LABELLED_TOUR = path.join(FIXTURES_DIR, 'tour_linked.vt.zip');
 /**
  * The broker's core loop: photos in, a link between rooms, a package out.
  *
- * Two things this spec has to respect, both of them the app's own rules:
+ * Three things this spec has to respect, all of them the app's own rules:
  *
  * - The publish control is aria-label "Publish Tour" (SidebarActions), and it
  *   opens a "Publish Tour" modal whose confirm button is "Publish". There is no
@@ -36,7 +36,23 @@ const LABELLED_TOUR = path.join(FIXTURES_DIR, 'tour_linked.vt.zip');
  *   A freshly uploaded photo has no room name, so the tour built below is
  *   deliberately used to check that refusal, and the export is done on a fixture
  *   whose rooms are already named and linked.
+ * - The modal offers two packages (SidebarPublishOptionsContent): "Web Package"
+ *   (4k and 2k profiles, on by default) writes web_only/, and "Standalone HTML"
+ *   (desktop_blob_2k, off by default) writes desktop/. package_output.rs writes
+ *   desktop/index.html only for the standalone profile, so a default publish has
+ *   no desktop folder - and that is the default for a reason: the standalone
+ *   package duplicates every image.
  */
+
+async function readZipFrom(download: import('@playwright/test').Download) {
+  expect(await download.failure()).toBeNull();
+  const downloadPath = await download.path();
+  if (!downloadPath || !fs.existsSync(downloadPath)) {
+    throw new Error('Download path missing for export package');
+  }
+  return JSZip.loadAsync(fs.readFileSync(downloadPath));
+}
+
 test.describe('Full Workflow: Upload -> Link -> Export', () => {
   test.beforeEach(async ({ page }) => {
     await setupAIObservability(page);
@@ -77,9 +93,9 @@ test.describe('Full Workflow: Upload -> Link -> Export', () => {
     await loadProjectZipAndWait(page, LABELLED_TOUR, 90000);
     await expect(page.locator('.scene-item')).toHaveCount(2, { timeout: 60000 });
 
-    // 4b. Put the first room on the first floor before publishing, so the package
-    // has something to prove about floors. The floor rail is FloorNavigation; the
-    // id sits on the wrapper span and the button is inside it.
+    // 5. Put the first room on the first floor, so the package has something to
+    // prove about floors. The floor rail is FloorNavigation; the id sits on the
+    // wrapper span and the button is inside it.
     await page.locator('.scene-item').nth(0).click();
     await page.locator('#floor-nav-button-first button').click();
     await expect(page.locator('#floor-nav-button-first button')).toHaveClass(
@@ -87,35 +103,61 @@ test.describe('Full Workflow: Upload -> Link -> Export', () => {
       { timeout: 10000 },
     );
 
+    // 6. Publish with the defaults: Web Package on, Standalone HTML off.
     const downloadPromise = page.waitForEvent('download', { timeout: 180000 });
     await page.getByLabel('Publish Tour').click();
+    await expect(page.getByLabel(/Standalone HTML/i)).not.toBeChecked();
     await page.getByRole('button', { name: 'Publish', exact: true }).click();
     const download = await downloadPromise;
 
     expect(download.suggestedFilename()).toContain('.zip');
-    expect(await download.failure()).toBeNull();
 
-    const downloadPath = await download.path();
-    if (!downloadPath || !fs.existsSync(downloadPath)) {
-      throw new Error('Download path missing for export package');
-    }
+    // 7. What the default package ships: a root launcher, the web_only tree with
+    // its libs and per-resolution folders, and image assets. The launcher is a
+    // redirect into web_only, not a tour, so nothing is asserted about its body.
+    const zip = await readZipFrom(download);
+    expect(zip.file('index.html')).toBeTruthy();
+    expect(zip.file('web_only/index.html')).toBeTruthy();
+    expect(zip.file('web_only/libs/pannellum.js')).toBeTruthy();
+    expect(zip.file('web_only/libs/pannellum.css')).toBeTruthy();
 
-    // The package layout is desktop/, web_only/ and the two touch variants
-    // (backend/src/services/project/package_output.rs). The old assertion looked
-    // for standalone/tour_hd/, which the exporter has never written.
-    const zipBytes = fs.readFileSync(downloadPath);
-    const zip = await JSZip.loadAsync(zipBytes);
+    const entries = Object.keys(zip.files);
+    expect(entries.filter(name => /^web_only\/assets\/images\//.test(name)).length).toBeGreaterThan(0);
+
+    // The standalone package is not part of a default publish; asking for it is a
+    // separate test below, and it must not turn up uninvited.
+    expect(zip.file('desktop/index.html')).toBeNull();
+  });
+
+  test('should include the standalone 2K package when it is asked for', async ({ page }) => {
+    test.setTimeout(300000);
+
+    await loadProjectZipAndWait(page, LABELLED_TOUR, 90000);
+    await expect(page.locator('.scene-item')).toHaveCount(2, { timeout: 60000 });
+
+    await page.locator('.scene-item').nth(0).click();
+    await page.locator('#floor-nav-button-first button').click();
+
+    const downloadPromise = page.waitForEvent('download', { timeout: 180000 });
+    await page.getByLabel('Publish Tour').click();
+
+    // "Standalone HTML" maps to the desktop_blob_2k profile, which is the only
+    // thing that makes package_output.rs write desktop/index.html.
+    await page.getByLabel(/Standalone HTML/i).check();
+    await page.getByRole('button', { name: 'Publish', exact: true }).click();
+    const download = await downloadPromise;
+
+    const zip = await readZipFrom(download);
     expect(zip.file('desktop/index.html')).toBeTruthy();
+    // The web package is still selected, so both halves are in the one archive.
     expect(zip.file('web_only/index.html')).toBeTruthy();
 
-    // The exported tour carries the viewer UI it was built from. These are the
+    // The standalone tour carries the viewer UI it was built from. These are the
     // strings the templates write (TourTemplateHtmlSupportRender, TourScriptUIMap),
     // asserted as identifiers and JSON keys rather than formatted CSS or script
-    // lines, so a minifier change does not break the test:
-    // - the looking-mode indicator and its L shortcut, which is the keyboard
-    //   shortcut an exported tour documents,
-    // - the floor tag strip the export shows when a tour has floors,
-    // - the floor the first room was put on, in the embedded tour data.
+    // lines, so a minifier change does not break the test: the looking-mode
+    // indicator with its L shortcut, the floor tag strip, and the floor the first
+    // room was put on, in the embedded tour data.
     const desktopHtml = await zip.file('desktop/index.html')!.async('string');
     expect(desktopHtml).toContain('looking-mode-indicator');
     expect(desktopHtml).toContain('mode-shortcut-key');
