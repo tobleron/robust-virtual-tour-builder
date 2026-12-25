@@ -21,6 +21,13 @@ let generateTourHTML = (
   )
 
   let firstSceneName = scenes[0]->Option.map(s => s.name)->Option.getOr("unknown")
+  /* The name the first room's image actually has in the package. The CSS
+     background for the first frame points at it, and it used to point at the
+     room name with no extension, which 404'd. */
+  let firstSceneImageName =
+    scenes[0]
+    ->Option.map(s => ExportNaming.imageName(~sceneName=s.name, ~fallback=s.id))
+    ->Option.getOr("unknown")
   let firstSceneId = scenes[0]->Option.map(s => s.id)->Option.getOr(firstSceneName)
   let rawScenesData = Dict.make()
   let entryByLinkId = Dict.make()
@@ -161,7 +168,11 @@ let generateTourHTML = (
       (
         {
           "name": s.name,
-          "panorama": `assets/images/${s.name}`,
+          /* The archive carries one webp per room, named by ExportNaming - the
+             same function that names the upload. Without the extension the
+             tour asks for assets/images/4k/Lobby and the file is Lobby.webp,
+             so every panorama 404s in an otherwise working package. */
+          "panorama": `assets/images/${ExportNaming.imageName(~sceneName=s.name, ~fallback=s.id)}`,
           "autoLoad": true,
           "sceneNumber": sceneNumberBySceneId->Belt.Map.String.get(s.id)->Option.getOr(1),
           "floor": s.floor,
@@ -200,7 +211,7 @@ let generateTourHTML = (
   | _ => (90.0, 65.0, 90.0, 375, 640, true)
   }
   let exportTraversalMode = "canonical"
-  let css = TourStyles.generateCSS(firstSceneName, normalizedExportType, baseSize, logoSize)
+  let css = TourStyles.generateCSS(firstSceneImageName, normalizedExportType, baseSize, logoSize)
   let renderScript = TourScripts.generateRenderScript(
     baseSize,
     defaultHfov,
