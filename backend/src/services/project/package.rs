@@ -4,6 +4,7 @@ mod package_assets;
 #[path = "package_output.rs"]
 mod package_output;
 
+use serde_json::Value;
 use std::collections::HashMap;
 use zip::ZipWriter;
 use zip::write::SimpleFileOptions;
@@ -171,6 +172,61 @@ pub fn create_tour_package(
 /// The tour data names the image each scene uses. If one of those images is not
 /// in the archive the tour opens with an empty room, which is worse for the
 /// person showing it than an export that refused and said why.
+/// The name a room's image takes inside the package: the room name with its
+/// extension replaced. This mirrors the client's ExportNaming.imageName; the two
+/// must agree or the archive and its manifest drift apart.
+fn scene_image_name(name: &str) -> String {
+    let trimmed = name.trim();
+    let base = match trimmed.rsplit_once('.') {
+        Some((stem, extension)) if !stem.is_empty() && !extension.contains('/') => stem,
+        _ => trimmed,
+    };
+    format!("{base}.webp")
+}
+
+/// Two rooms with the same name resolve to the same image name: one image would
+/// stand for both, or one would overwrite the other. The client refuses this
+/// before it uploads, but the client is not the only possible producer - a
+/// script posting the same multipart has to get the same answer.
+fn duplicate_scene_image_names(project: &Value) -> Vec<String> {
+    let mut counts: HashMap<String, usize> = HashMap::new();
+    let mut rooms: HashMap<String, String> = HashMap::new();
+    let mut collect = |scene: &Value| {
+        if let Some(name) = scene.get("name").and_then(|value| value.as_str()) {
+            let image = scene_image_name(name);
+            *counts.entry(image.clone()).or_insert(0) += 1;
+            rooms.entry(image).or_insert_with(|| name.trim().to_string());
+        }
+    };
+
+    if let Some(scenes) = project.get("scenes").and_then(|value| value.as_array()) {
+        for scene in scenes {
+            collect(scene);
+        }
+    }
+    if let Some(inventory) = project.get("inventory").and_then(|value| value.as_array()) {
+        for item in inventory {
+            if let Some(entry) = item.get("entry") {
+                if !is_active_inventory_entry(entry) {
+                    continue;
+                }
+                if let Some(scene) = entry.get("scene") {
+                    collect(scene);
+                }
+            }
+        }
+    }
+
+    let mut duplicates: Vec<String> = counts
+        .iter()
+        .filter(|(_, count)| **count > 1)
+        .filter_map(|(image, _)| rooms.get(image).cloned())
+        .collect();
+    duplicates.sort();
+    duplicates.dedup();
+    duplicates
+}
+
 fn validate_package_contents(
     zip_path: &std::path::Path,
     fields: &HashMap<String, String>,
@@ -180,6 +236,15 @@ fn validate_package_contents(
     };
     let project: serde_json::Value = serde_json::from_str(project_data)
         .map_err(|error| format!("The export metadata could not be read: {error}"))?;
+
+    let duplicates = duplicate_scene_image_names(&project);
+    if !duplicates.is_empty() {
+        return Err(PackageError::Content(format!(
+            "These rooms share a name: {}. A package names each room's image after the room, so one image would stand for both. Rename one of them and export again.",
+            duplicates.join(", ")
+        )));
+    }
+
     let referenced =
         crate::api::project_logic::reference::collect_referenced_project_files(&project);
     if referenced.is_empty() {
@@ -261,6 +326,31 @@ mod package_content_tests {
         assert!(
             matches!(error, PackageError::Content(_)),
             "a missing image is the caller's to fix, not a server fault"
+        );
+    }
+
+    #[test]
+    fn two_rooms_with_one_name_are_refused_by_name() {
+        let temp = tempfile::tempdir().expect("temp dir");
+        let zip_path = temp.path().join("tour.zip");
+        write_zip(&zip_path, &[("web_only/4k/images/Kitchen.webp", b"scene")]);
+
+        let mut fields = HashMap::new();
+        fields.insert(
+            "project_data".to_string(),
+            r#"{"scenes":[{"name":"Kitchen"},{"name":"Kitchen"}]}"#.to_string(),
+        );
+
+        let error = validate_package_contents(&zip_path, &fields)
+            .expect_err("two rooms with one name must be refused");
+        assert!(
+            matches!(error, PackageError::Content(_)),
+            "a duplicate room name is the caller's to fix"
+        );
+        assert!(
+            error.message().contains("Kitchen"),
+            "the refusal must name the room: {}",
+            error.message()
         );
     }
 }
