@@ -211,16 +211,34 @@ pub(super) fn load_snapshot_history_meta(
     load_history_files::<SnapshotHistoryMeta>(project_dir)
 }
 
+/// Anything a history file can be read into. Both shapes carry the timestamp
+/// the list is sorted by, so the reader stays generic over them.
+trait HistoryEntry: serde::de::DeserializeOwned {
+    fn created_at(&self) -> &str;
+}
+
+impl HistoryEntry for SnapshotHistoryEnvelope {
+    fn created_at(&self) -> &str {
+        &self.created_at
+    }
+}
+
+impl HistoryEntry for SnapshotHistoryMeta {
+    fn created_at(&self) -> &str {
+        &self.created_at
+    }
+}
+
 fn load_history_files<T>(project_dir: &Path) -> Result<Vec<(PathBuf, T)>, AppError>
 where
-    T: serde::de::DeserializeOwned,
+    T: HistoryEntry,
 {
     let history_dir = snapshot_history_dir(project_dir);
     if !history_dir.exists() {
         return Ok(Vec::new());
     }
 
-    let mut entries: Vec<(PathBuf, SnapshotHistoryEnvelope)> = Vec::new();
+    let mut entries: Vec<(PathBuf, T)> = Vec::new();
     for entry in std::fs::read_dir(&history_dir).map_err(AppError::IoError)? {
         let entry = entry.map_err(AppError::IoError)?;
         if !entry.file_type().map_err(AppError::IoError)?.is_file() {
@@ -256,7 +274,7 @@ where
         entries.push((path, envelope));
     }
 
-    entries.sort_by(|a, b| b.1.created_at.cmp(&a.1.created_at));
+    entries.sort_by(|a, b| b.1.created_at().cmp(a.1.created_at()));
     Ok(entries)
 }
 
