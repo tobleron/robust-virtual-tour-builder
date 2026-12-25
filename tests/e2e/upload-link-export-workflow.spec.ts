@@ -143,6 +143,12 @@ test.describe('Full Workflow: Upload -> Link -> Export', () => {
 
     // "Standalone HTML" maps to the desktop_blob_2k profile, which is the only
     // thing that makes package_output.rs write desktop/index.html.
+    //
+    // Tick it and press Publish in the SAME dialog instance. The checkbox lives in
+    // the dialog's own state (SidebarPublishOptionsContent), so closing and
+    // reopening the dialog resets it to false; a version of this test that ticked
+    // it, closed the dialog and reopened it would publish without the desktop build
+    // and then assert against the wrong package. Do not tidy this into two steps.
     await page.getByLabel(/Standalone HTML/i).check();
     await page.getByRole('button', { name: 'Publish', exact: true }).click();
     const download = await downloadPromise;
