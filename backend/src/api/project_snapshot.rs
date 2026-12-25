@@ -321,7 +321,7 @@ pub(super) fn persist_snapshot_history(
             let serialized = serde_json::to_string_pretty(&upgraded).map_err(|error| {
                 AppError::InternalError(format!("Serialize snapshot history failed: {}", error))
             })?;
-            crate::services::media::write_atomically(&latest_path, serialized.as_bytes())
+            crate::services::media::write_atomically(latest_path, serialized.as_bytes())
                 .map_err(AppError::IoError)?;
             return Ok(upgraded);
         }
