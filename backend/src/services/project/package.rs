@@ -104,6 +104,11 @@ impl From<String> for PackageError {
 }
 
 impl PackageError {
+    /// A tour the person can fix, rather than a fault on this side.
+    pub fn is_content(&self) -> bool {
+        matches!(self, PackageError::Content(_))
+    }
+
     pub fn message(&self) -> &str {
         match self {
             PackageError::Content(message) | PackageError::Internal(message) => message,

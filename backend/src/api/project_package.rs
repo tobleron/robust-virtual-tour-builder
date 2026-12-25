@@ -146,12 +146,15 @@ pub(super) async fn create_tour_package(
             })
             .await
             .map_err(|error| AppError::InternalError(error.to_string()))?
-            .map_err(|error| match error {
+            .map_err(|error| {
                 // A tour the person can fix is their error, not a server fault:
                 // it has to reach them as a 4xx carrying the sentence that says
                 // what is missing, not as "the server hit an error".
-                project::PackageError::Content(message) => AppError::ValidationError(message),
-                project::PackageError::Internal(message) => AppError::InternalError(message),
+                if error.is_content() {
+                    AppError::ValidationError(error.message().to_string())
+                } else {
+                    AppError::InternalError(error.message().to_string())
+                }
             })
         })
         .await;
