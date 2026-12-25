@@ -89,9 +89,15 @@ let exportTour = async (
        overwriting the other. Refusing, with the rooms named, is better than
        shipping a tour that shows the wrong room. */
     let duplicateRoomNames = {
+      /* One entry per room, keyed by identity: a scene that somehow appears
+         twice in the export list must not look like two rooms sharing a name. */
+      let roomsById =
+        exportScenes->Belt.Array.reduce(Belt.Map.String.empty, (acc, scene) =>
+          acc->Belt.Map.String.set(scene.id, scene.name)
+        )
       let counts =
-        exportScenes->Belt.Array.reduce(Belt.Map.String.empty, (acc, scene) => {
-          let imageName = ExportNaming.imageName(~sceneName=scene.name, ~fallback=scene.id)
+        roomsById->Belt.Map.String.reduce(Belt.Map.String.empty, (acc, _id, name) => {
+          let imageName = ExportNaming.imageName(~sceneName=name, ~fallback=_id)
           acc->Belt.Map.String.update(imageName, existing =>
             Some(existing->Option.getOr(0) + 1)
           )
@@ -119,7 +125,7 @@ let exportTour = async (
         (),
       )
       JsError.throwWithMessage(
-        "Export blocked: these rooms share a name - " ++
+        "Export blocked: these rooms would share one image in the package - " ++
         listed ++
         ". A package names each room's image after the room, so one image would stand for both. Rename one of them and export again.",
       )

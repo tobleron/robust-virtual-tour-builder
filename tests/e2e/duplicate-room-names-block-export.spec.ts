@@ -33,7 +33,7 @@ test('two rooms with the same name are refused before anything is uploaded', asy
 
   const toast = page.locator('.viewer-toast').first();
   await expect(toast).toBeVisible({ timeout: 20000 });
-  await expect(toast).toContainText('these rooms share a name');
+  await expect(toast).toContainText('would share one image in the package');
   await expect(toast).toContainText('Kitchen');
   await expect(toast).toContainText('Rename one of them');
 
