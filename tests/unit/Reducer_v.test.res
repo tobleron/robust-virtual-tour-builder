@@ -68,7 +68,7 @@ describe("Reducer (Root Re-export)", () => {
   test("SetTourName", t => {
     let action3 = SetTourName("My awesome tour")
     let state3 = Reducer.reducer(initialState, action3)
-    t->expect(state3.tourName)->Expect.toEqual("My_awesome_tour") // SanitizeName is called
+    t->expect(state3.tourName)->Expect.toEqual("My awesome tour") // the typed name is kept as typed
   })
 
   test("AddHotspot", t => {

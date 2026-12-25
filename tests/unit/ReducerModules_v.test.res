@@ -198,7 +198,7 @@ describe("Reducer.Project", () => {
     let result = Reducer.Project.reduce(initialState, action)
 
     switch result {
-    | Some(state) => t->expect(state.tourName)->Expect.toEqual("My_Tour_Name")
+    | Some(state) => t->expect(state.tourName)->Expect.toEqual("My Tour Name")
     | None => failwith("Expected Some(state)")
     }
   })

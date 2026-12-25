@@ -122,7 +122,7 @@ describe("Reducer", () => {
     let actionTourName = SetTourName("My Tour")
     let resultTourName = Reducer.reducer(State.initialState, actionTourName)
 
-    t->expect(resultTourName.tourName)->Expect.toEqual("My_Tour")
+    t->expect(resultTourName.tourName)->Expect.toEqual("My Tour")
   })
 
   test("Reducer composition order", t => {
@@ -152,7 +152,7 @@ describe("Reducer", () => {
     let state2 = Reducer.reducer(state1, StartLinking(Some(dummyDraft)))
     let state3 = Reducer.reducer(state2, SetNavigationStatus(Idle))
 
-    t->expect(state3.tourName)->Expect.toEqual("Test_Tour")
+    t->expect(state3.tourName)->Expect.toEqual("Test Tour")
     t->expect(state3.isLinking)->Expect.toEqual(true)
     t->expect(state3.navigationState.navigation)->Expect.toEqual(Idle)
   })
