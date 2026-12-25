@@ -3,19 +3,18 @@ use crate::metrics::{QUOTA_CURRENT_SIZE_BYTES, QUOTA_CURRENT_UPLOADS};
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
-use super::{QuotaStats, UploadHistory, UploadQuotaManager, UploadTracker};
+use super::{QuotaRejection, QuotaStats, UploadHistory, UploadQuotaManager, UploadTracker};
 
 pub(super) async fn try_register_upload(
     manager: &UploadQuotaManager,
     ip: &str,
     size: usize,
-) -> Result<String, String> {
+) -> Result<String, QuotaRejection> {
     if size > manager.config.max_payload_size {
-        return Err(format!(
-            "Upload size ({} MB) exceeds maximum allowed ({} MB)",
-            size / (1024 * 1024),
-            manager.config.max_payload_size / (1024 * 1024)
-        ));
+        return Err(QuotaRejection::TooLarge {
+            size,
+            limit: manager.config.max_payload_size,
+        });
     }
 
     check_disk_space(manager).await?;
@@ -25,10 +24,9 @@ pub(super) async fn try_register_upload(
     if let Some(uploads) = active.get(ip)
         && uploads.len() >= manager.config.max_concurrent_per_ip
     {
-        return Err(format!(
-            "Too many concurrent uploads from your IP. Maximum: {}",
-            manager.config.max_concurrent_per_ip
-        ));
+        return Err(QuotaRejection::TooManyConcurrent {
+            limit: manager.config.max_concurrent_per_ip,
+        });
     }
 
     let total_size: usize = active
@@ -38,9 +36,7 @@ pub(super) async fn try_register_upload(
         .sum();
 
     if total_size + size > manager.config.max_total_concurrent_size {
-        return Err(
-            "Server is currently processing too many uploads. Please try again later.".to_string(),
-        );
+        return Err(QuotaRejection::ServerBusy);
     }
 
     let mut history = manager.upload_history.write().await;
@@ -55,10 +51,9 @@ pub(super) async fn try_register_upload(
     if user_history.count_in_window(manager.config.rate_limit_window, now)
         >= manager.config.max_uploads_per_window
     {
-        return Err(format!(
-            "Upload rate limit exceeded. Maximum {} uploads per hour.",
-            manager.config.max_uploads_per_window
-        ));
+        return Err(QuotaRejection::RateLimited {
+            limit: manager.config.max_uploads_per_window,
+        });
     }
 
     let upload_id = uuid::Uuid::new_v4().to_string();
@@ -113,7 +108,7 @@ pub(super) async fn unregister_upload(manager: &UploadQuotaManager, ip: &str, si
     }
 }
 
-pub(super) async fn check_disk_space(manager: &UploadQuotaManager) -> Result<(), String> {
+pub(super) async fn check_disk_space(manager: &UploadQuotaManager) -> Result<(), QuotaRejection> {
     let fail_open = std::env::var("ALLOW_DISK_CHECK_BYPASS")
         .map(|value| value == "1" || value.eq_ignore_ascii_case("true"))
         .unwrap_or(false);
@@ -127,18 +122,17 @@ pub(super) async fn check_disk_space(manager: &UploadQuotaManager) -> Result<(),
     match fs2::available_space(&temp_path) {
         Ok(available) => {
             if available < manager.config.min_free_disk_space {
-                Err(format!(
-                    "Insufficient disk space. Available: {} GB, Required: {} GB",
-                    available / (1024 * 1024 * 1024),
-                    manager.config.min_free_disk_space / (1024 * 1024 * 1024)
-                ))
+                Err(QuotaRejection::InsufficientDiskSpace {
+                    available,
+                    required: manager.config.min_free_disk_space,
+                })
             } else {
                 Ok(())
             }
         }
         Err(error) => {
             tracing::warn!("Failed to check disk space: {}", error);
-            Err("Failed to verify available disk space".to_string())
+            Err(QuotaRejection::DiskCheckFailed)
         }
     }
 }
