@@ -399,38 +399,36 @@ mod tests {
     }
 
     /* The lock is per project: one user's save must not wait behind another
-    project's save, or a busy project would slow every other one down. */
-    #[tokio::test]
+    project's save, or a busy project would slow every other one down.
+
+    The two saves have to meet inside their critical sections, so they wait for
+    each other at a barrier. A shared lock would leave the first waiting until
+    the timeout, which is a failure with a reason rather than a timing accident:
+    the earlier version of this test counted overlapping sleeps on a
+    single-threaded runtime and failed whenever one save finished before the
+    other started. */
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
     async fn saves_for_different_projects_run_concurrently() {
-        use std::sync::atomic::{AtomicUsize, Ordering};
+        let barrier = Arc::new(tokio::sync::Barrier::new(2));
 
-        let active = Arc::new(AtomicUsize::new(0));
-        let peak = Arc::new(AtomicUsize::new(0));
-
-        let save = |active: Arc<AtomicUsize>, peak: Arc<AtomicUsize>| async move {
-            let now = active.fetch_add(1, Ordering::SeqCst) + 1;
-            peak.fetch_max(now, Ordering::SeqCst);
-            tokio::time::sleep(std::time::Duration::from_millis(50)).await;
-            active.fetch_sub(1, Ordering::SeqCst);
+        let save = |barrier: Arc<tokio::sync::Barrier>| async move {
+            tokio::time::timeout(std::time::Duration::from_secs(5), barrier.wait())
+                .await
+                .is_ok()
         };
 
-        tokio::join!(
-            with_project_lock(
-                "user-1",
-                "project-1",
-                save(Arc::clone(&active), Arc::clone(&peak))
-            ),
-            with_project_lock(
-                "user-1",
-                "project-2",
-                save(Arc::clone(&active), Arc::clone(&peak))
-            ),
+        let (first, second) = tokio::join!(
+            with_project_lock("user-1", "project-1", save(Arc::clone(&barrier))),
+            with_project_lock("user-1", "project-2", save(Arc::clone(&barrier))),
         );
 
-        assert_eq!(
-            peak.load(Ordering::SeqCst),
-            2,
-            "different projects must not serialise behind one lock"
+        assert!(
+            first,
+            "project-1 never reached its critical section at the same time as project-2: the lock is not per project"
+        );
+        assert!(
+            second,
+            "project-2 never reached its critical section at the same time as project-1: the lock is not per project"
         );
     }
 
