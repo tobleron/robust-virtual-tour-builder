@@ -1,6 +1,8 @@
 import { test, expect } from '@playwright/test';
+import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import JSZip from 'jszip';
 import { setupAIObservability } from './ai-helper';
 import { loadProjectZipAndWait, resetClientState, waitForBuilderShellReady, setupAuthentication } from './e2e-helpers';
 
@@ -11,6 +13,20 @@ const LOGO_PATH = path.join(FIXTURES_DIR, 'logo.png');
 // Publish is only enabled once the tour has a hotspot, so the fixture has to
 // carry one; tour.vt.zip is a single scene with none.
 const LINKED_ZIP_PATH = path.resolve(process.cwd(), 'tests/e2e/fixtures/tour_linked.vt.zip');
+
+/**
+ * A downloaded package has to be opened to be checked. These tests used to
+ * assert only that the download did not fail - and to skip entirely when there
+ * was no download - so a blank or short package passed.
+ */
+async function readZipFrom(download: import('@playwright/test').Download) {
+  expect(await download.failure()).toBeNull();
+  const downloadPath = await download.path();
+  if (!downloadPath || !fs.existsSync(downloadPath)) {
+    throw new Error('Download path missing for export package');
+  }
+  return JSZip.loadAsync(fs.readFileSync(downloadPath));
+}
 
 test.describe('Export Templates', () => {
   // Export lives behind the Publish control: the sidebar button opens a publish
@@ -140,22 +156,37 @@ test.describe('Export Templates', () => {
     test.setTimeout(300000);
 
     const download = await triggerExportDownload(page);
-    
-    if (download) {
-      expect(await download.failure()).toBeNull();
-    }
+    expect(download, 'a publish must produce a download').not.toBeNull();
+    const zip = await readZipFrom(download!);
+    const names = Object.keys(zip.files);
 
+    // The default publish: a root launcher that redirects into web_only, the
+    // viewer libraries, and at least one image. Measured at 13 entries and
+    // 499,281 bytes for the linked fixture; the count is not asserted because
+    // it grows with the tour, the names are what matter.
+    expect(names).toContain('index.html');
+    expect(names).toContain('web_only/index.html');
+    expect(names).toContain('web_only/libs/pannellum.js');
+    expect(names).toContain('web_only/libs/pannellum.css');
+    expect(names.some(n => n.startsWith('web_only/assets/images/') && n.endsWith('.webp'))).toBe(true);
+    // The desktop build is the Standalone HTML option and is off by default.
+    expect(names.some(n => n.startsWith('desktop/'))).toBe(false);
   });
 
   test('should include instructions inside exported ZIP', async ({ page }) => {
     test.setTimeout(300000);
 
     const download = await triggerExportDownload(page);
-    
-    if (download) {
-      expect(await download.failure()).toBeNull();
-    }
+    expect(download, 'a publish must produce a download').not.toBeNull();
+    const zip = await readZipFrom(download!);
+    const names = Object.keys(zip.files);
 
+    // The package carries its own instructions and a launcher, so a person who
+    // receives the file knows what to do with it.
+    const instructionEntry = names.find(n => /instruction|readme/i.test(n));
+    expect(instructionEntry, `no instructions entry in ${JSON.stringify(names)}`).toBeTruthy();
+    const text = await zip.file(instructionEntry!)!.async('string');
+    expect(text.trim().length).toBeGreaterThan(40);
   });
 
   test('should validate exported tour navigation (verify no loops)', async ({ page }) => {
