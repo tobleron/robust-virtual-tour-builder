@@ -35,7 +35,7 @@ fn extract_sanitized_filename(raw_value: &str) -> Option<String> {
     crate::api::utils::sanitize_filename(&decoded).ok()
 }
 
-fn is_active_inventory_entry(entry: &Value) -> bool {
+pub(crate) fn is_active_inventory_entry(entry: &Value) -> bool {
     let status = entry
         .get("status")
         .and_then(|status| status.as_object())
