@@ -207,7 +207,7 @@ fn duplicate_scene_image_names(project: &Value) -> Vec<String> {
     if let Some(inventory) = project.get("inventory").and_then(|value| value.as_array()) {
         for item in inventory {
             if let Some(entry) = item.get("entry") {
-                if !is_active_inventory_entry(entry) {
+                if !crate::api::project_logic::reference::is_active_inventory_entry(entry) {
                     continue;
                 }
                 if let Some(scene) = entry.get("scene") {
