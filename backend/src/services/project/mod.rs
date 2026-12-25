@@ -14,7 +14,7 @@ pub use export_upload::ChunkedProjectExportUploadManager;
 pub use import_upload::{ChunkedProjectImportManager, MAX_IMPORT_CHUNK_SIZE_BYTES};
 #[allow(unused_imports)]
 pub use load::process_uploaded_project_zip;
-pub use package::{PackageError, create_tour_package};
+pub use package::create_tour_package;
 pub use validate::validate_and_clean_project;
 
 #[cfg(test)]

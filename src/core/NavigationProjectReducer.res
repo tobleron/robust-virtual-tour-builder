@@ -146,7 +146,13 @@ module Project = {
 
   let reduce = (state: state, action: action): option<state> => {
     switch action {
-    | SetTourName(name) => Some({...state, tourName: TourLogic.sanitizeName(name)})
+    /* The tour name is what the person typed. Sanitising it here turned
+       "D679 Test" into "D679_Test" on screen, which is not their tour's name.
+       A name becomes a filename at the point of use, and that is where it gets
+       cleaned up (TourLogic.sanitizeName, toUnderscoreDisplayName). Only the
+       length is capped here, so a paste cannot carry an unbounded string. */
+    | SetTourName(name) =>
+      Some({...state, tourName: name->String.substring(~start=0, ~end=255)})
 
     | IncrementDiscoveringTitle =>
       Some({...state, discoveringTitleCount: state.discoveringTitleCount + 1})
