@@ -2,40 +2,56 @@
 
 include AuthenticatedClientBase
 
+/* A liveness probe needs its own budget. It used to inherit the caller's
+   signal and nothing else, so during an outage the probe sat on a fetch that
+   never settled: the request never reached the network, and every hung probe
+   kept its bulkhead slot. Three of those silence a whole domain, which is how
+   the retry ladder fired over and over without a single request going out. */
+let probeBudgetMs = 3000
+
 let probeHealth = async (~lastState, ~domainBreaker, ~signalScope: requestSignalScope): bool => {
   if lastState === CircuitBreaker.Open || lastState === CircuitBreaker.HalfOpen {
-    let probeRes = await fetch(
-      Constants.backendUrl ++ "/health",
-      {
-        "method": "GET",
-        "headers": Dict.make(),
-        "signal": Some(signalScope.signal),
-      },
-    )
-    if probeRes.status >= 400 {
-      CircuitBreaker.recordFailure(domainBreaker)
-      if probeRes.status == 429 {
-        let retryAfter =
-          probeRes.headers
-          ->getHeader("Retry-After")
-          ->Nullable.toOption
-          ->Option.flatMap(Belt.Int.fromString)
-          ->Option.getOr(10)
-        NetworkStatus.reportRateLimited(~retryAfterSeconds=retryAfter)
-      } else if probeRes.status == 502 || probeRes.status == 503 || probeRes.status == 504 {
-        NetworkStatus.reportBackendUnavailable(
-          ~status=probeRes.status,
-          ~statusText=probeRes.statusText,
-        )
+    let probe = async () => {
+      let probeRes = await fetch(
+        Constants.backendUrl ++ "/health",
+        {
+          "method": "GET",
+          "headers": Dict.make(),
+          "signal": Some(signalScope.signal),
+        },
+      )
+      if probeRes.status >= 400 {
+        CircuitBreaker.recordFailure(domainBreaker)
+        if probeRes.status == 429 {
+          let retryAfter =
+            probeRes.headers
+            ->getHeader("Retry-After")
+            ->Nullable.toOption
+            ->Option.flatMap(Belt.Int.fromString)
+            ->Option.getOr(10)
+          NetworkStatus.reportRateLimited(~retryAfterSeconds=retryAfter)
+        } else if probeRes.status == 502 || probeRes.status == 503 || probeRes.status == 504 {
+          NetworkStatus.reportBackendUnavailable(
+            ~status=probeRes.status,
+            ~statusText=probeRes.statusText,
+          )
+        } else {
+          NetworkStatus.reportProbeFailure()
+        }
+        false
       } else {
-        NetworkStatus.reportProbeFailure()
+        CircuitBreaker.recordSuccess(domainBreaker)
+        NetworkStatus.reportRequestSuccess()
+        true
       }
-      false
-    } else {
-      CircuitBreaker.recordSuccess(domainBreaker)
-      NetworkStatus.reportRequestSuccess()
-      true
     }
+
+    let budgetElapsed = () =>
+      Promise.make((resolve, _reject) => {
+        let _ = ReBindings.Window.setTimeout(() => resolve(. false), probeBudgetMs)
+      })
+
+    await Promise.race([probe(), budgetElapsed()])
   } else {
     true
   }
