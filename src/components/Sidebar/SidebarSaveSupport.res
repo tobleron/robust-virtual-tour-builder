@@ -27,6 +27,11 @@ let saveToServerInner = async (~state, ~dispatch, ~onPhase: option<string => uni
     if state.sessionId == None {
       dispatch(Actions.SetSessionId(syncResult.sessionId))
     }
+    /* The indicator belongs to the save that just happened, not only to the
+       autosave. Without this a manual save that succeeded left the badge on
+       "Not saved" from an earlier failure, which reads as if the work is still
+       at risk when it is on the server. */
+    SaveStatus.set(SaveStatus.Saved)
     let assetsToSync = localAssetCount(state)
     if assetsToSync > 0 {
       switch onPhase {
@@ -57,6 +62,7 @@ let saveToServerInner = async (~state, ~dispatch, ~onPhase: option<string => uni
       true
     }
   | Error(msg) =>
+    SaveStatus.set(SaveStatus.Failed(msg))
     NotificationManager.dispatch({
       id: "",
       importance: Error,
