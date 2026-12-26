@@ -3,10 +3,15 @@
 @react.component
 let make = (~onRetry: unit => unit) => {
   let (status, setStatus) = React.useState(() => SaveStatus.get())
+  let (draftNotice, setDraftNotice) = React.useState(() => SaveStatus.getDraftNotRestored())
 
   React.useEffect0(() => {
     let unsubscribe = SaveStatus.subscribe(next => setStatus(_ => next))
-    Some(unsubscribe)
+    let unsubscribeDraft = SaveStatus.subscribeDraftNotRestored(value => setDraftNotice(_ => value))
+    Some(() => {
+      unsubscribe()
+      unsubscribeDraft()
+    })
   })
 
   let tone = switch status {
@@ -16,9 +21,18 @@ let make = (~onRetry: unit => unit) => {
   }
 
   <div className="flex items-center gap-2" dataTestId="save-status">
-    <span className={"text-[11px] font-medium " ++ tone}>
-      {React.string(SaveStatus.label(status))}
-    </span>
+    {if draftNotice {
+      /* The project on screen is not the last thing the person worked on, and
+         the difference is only on this device. Say so instead of claiming the
+         project is saved. */
+      <span className="text-[11px] font-medium text-amber-600">
+        {React.string(SaveStatus.draftNotRestoredLabel)}
+      </span>
+    } else {
+      <span className={"text-[11px] font-medium " ++ tone}>
+        {React.string(SaveStatus.label(status))}
+      </span>
+    }}
     {if SaveStatus.isFailed(status) {
       <button
         type_="button"

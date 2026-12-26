@@ -38,6 +38,30 @@ let isFailed = (status: status) =>
   | Saved | Saving => false
   }
 
+/* A project that was opened with a newer local draft the app could not apply.
+   The work is still on the device and is not in the project on screen, so the
+   badge must not say the project is saved: that is the sentence that turns a
+   lost edit into a lost edit nobody noticed. */
+let draftNotRestored = ref(false)
+let draftListeners = ref([])
+
+let getDraftNotRestored = () => draftNotRestored.contents
+
+let setDraftNotRestored = (value: bool) => {
+  if draftNotRestored.contents != value {
+    draftNotRestored := value
+    draftListeners.contents->Belt.Array.forEach(listener => listener(value))
+  }
+}
+
+let subscribeDraftNotRestored = (listener: bool => unit) => {
+  draftListeners := Belt.Array.concat(draftListeners.contents, [listener])
+  () =>
+    draftListeners := draftListeners.contents->Belt.Array.keep(existing => existing !== listener)
+}
+
+let draftNotRestoredLabel = "Not saved - last session's changes were not restored"
+
 /* A retry the person asked for. The autosave hook listens for it and runs a
    sync on the next tick instead of waiting out its cadence. */
 let retryListeners = ref([])
