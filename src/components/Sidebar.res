@@ -34,7 +34,12 @@ let make = React.memo(() => {
   let totalHotspots =
     sceneSlice.scenes->Belt.Array.reduce(0, (acc, s) => acc + Array.length(s.hotspots))
   let teaserReady = totalHotspots >= 3
-  let exportReady = totalHotspots > 0
+  /* A tour needs rooms to publish, not links between them. Requiring a hotspot
+     refused a legitimate one-room tour and hid the validator's own sentences -
+     "Scene 1 has no room name yet", "Missing link: ..." - behind a dead button.
+     A single room is a real tour, and the validators below it say what is
+     missing when something is. */
+  let exportReady = Array.length(sceneSlice.scenes) > 0
 
   <div
     id="sidebar"
