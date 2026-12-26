@@ -51,11 +51,54 @@ let useInitComplete = (~dispatch: action => unit) => {
   })
 }
 
+@val external bootWindowDict: Dict.t<JSON.t> = "window"
+
+let bootNote = (row: string) => {
+  let rows = switch Dict.get(bootWindowDict, "__BOOTDBG__") {
+  | Some(JSON.Array(items)) => items
+  | _ => []
+  }
+  ignore(Array.push(rows, JSON.String(row)))
+  Dict.set(bootWindowDict, "__BOOTDBG__", JSON.Array(rows))
+}
+
+let restoreNewerLocalDraft = (~sessionId: string, ~dispatch) => {
+  let lastSync = LastServerSync.read(~sessionId)
+  let _ =
+    PersistenceLayer.recovery()->Promise.then(recovery => {
+      let draftMs = switch recovery {
+      | Some(s) => Belt.Float.toString(s.timestamp)
+      | None => "none"
+      }
+      bootNote(
+        "sync=" ++
+        (switch lastSync {
+        | Some(v) => Belt.Float.toString(v)
+        | None => "none"
+        }) ++
+        " draft=" ++ draftMs ++
+        " proj=" ++ LastServerSync.draftProjectId()->Option.getOr("none") ++
+        " boot=" ++ sessionId,
+      )
+      switch (recovery, lastSync) {
+      | (Some(session), Some(syncAt))
+        if session.timestamp > syncAt &&
+        LastServerSync.draftProjectId() == Some(sessionId) =>
+        bootNote("RESTORING")
+        dispatch(Actions.LoadProject(session.projectData))
+      | _ => ()
+      }
+      Promise.resolve()
+    })
+  ()
+}
+
 let useBootProject = (
   ~bootProjectData: option<JSON.t>,
   ~bootProjectSessionId: option<string>,
   ~bootProjectLabel: option<string>,
   ~loadSavedProject: (~sessionId: string, ~projectData: JSON.t, ~label: string) => Promise.t<unit>,
+  ~dispatch: Actions.action => unit,
 ) => {
   React.useEffect3(() => {
     switch (bootProjectData, bootProjectSessionId) {
@@ -70,6 +113,7 @@ let useBootProject = (
       )
       ->Promise.then(_ => {
         clearBuilderBootState()
+        restoreNewerLocalDraft(~sessionId, ~dispatch)
         Promise.resolve()
       })
       ->Promise.catch(_ => {

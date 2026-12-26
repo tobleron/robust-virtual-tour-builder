@@ -104,6 +104,8 @@ let useScheduledServerAutosave = (
               | Ok(syncResult) =>
                 refs.lastSnapshotRevisionRef.current = syncState.structuralRevision
                 refs.lastServerSyncAtMsRef.current = Date.now()
+            LastServerSync.record(~sessionId=syncResult.sessionId)
+                LastServerSync.record(~sessionId=syncResult.sessionId)
                 refs.dirtySinceMsRef.current = 0.0
                 refs.burstChangeCountRef.current = 0
                 let assetSignature = localAssetSyncSignature(syncState)
@@ -259,6 +261,7 @@ let useFlushServerAutosave = (
           | Ok(syncResult) =>
             refs.lastSnapshotRevisionRef.current = flushState.structuralRevision
             refs.lastServerSyncAtMsRef.current = Date.now()
+            LastServerSync.record(~sessionId=syncResult.sessionId)
             let assetSignature = localAssetSyncSignature(flushState)
             if assetSignature != "" && assetSignature != refs.lastAssetSyncSignatureRef.current {
               Api.ProjectApi.syncSnapshotAssets(~sessionId=syncResult.sessionId, ~state=flushState)

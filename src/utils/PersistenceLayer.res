@@ -266,11 +266,25 @@ let decodeMetadataSlice = (json: JSON.t): option<metadataSliceDecoded> => {
   PersistenceLayerPayload.decodeMetadataSlice(json)
 }
 
-let checkRecovery = () => {
-  PersistenceLayerRecovery.checkRecovery(
-    ~manifestKey,
-    ~legacyKey=key,
-    ~sliceKey,
-    ~currentSchemaVersion,
-  )
-}
+/* One read of the local draft, shared by every caller. Two independent calls
+   raced: the boot hook asked and got nothing while the save-recovery journal
+   asked moments earlier and got the draft. */
+let recoveryPromiseRef: ref<option<Promise.t<option<PersistenceLayerRecovery.serializedSession>>>> = ref(
+  None,
+)
+
+let recovery = (): Promise.t<option<PersistenceLayerRecovery.serializedSession>> =>
+  switch recoveryPromiseRef.contents {
+  | Some(p) => p
+  | None =>
+    let p = PersistenceLayerRecovery.checkRecovery(
+      ~manifestKey,
+      ~legacyKey=key,
+      ~sliceKey,
+      ~currentSchemaVersion,
+    )
+    recoveryPromiseRef := Some(p)
+    p
+  }
+
+let checkRecovery = () => recovery()
