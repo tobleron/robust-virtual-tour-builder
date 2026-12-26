@@ -39,6 +39,8 @@ let intMin = (a: int, b: int) =>
     b
   }
 
+let maxAutomaticRetries = 20
+
 let useScheduledServerAutosave = (
   ~state: state,
   ~isProjectLoading: bool,
@@ -57,6 +59,33 @@ let useScheduledServerAutosave = (
 
   let (retryAfterFailureTick, setRetryAfterFailureTick) = React.useState(() => 0)
   let failureRetriesRef = React.useRef(0)
+
+  /* The normal case is a connection that comes back while nobody is typing:
+     the wifi returns and the tab sits there. Waiting out a timer is not enough,
+     so the events that mean "try again now" wake the sync as well. */
+  React.useEffect0(() => {
+    let retryNow = (_event: Dom.event) => {
+      if SaveStatus.isFailed(SaveStatus.get()) {
+        setRetryAfterFailureTick(tick => tick + 1)
+      }
+    }
+    let onOnline = (event: Dom.event) => retryNow(event)
+    let onVisibility = (event: Dom.event) => {
+      if documentVisibilityState == "visible" {
+        retryNow(event)
+      }
+    }
+    DomBindings.Window.addEventListener("online", onOnline)
+    DomBindings.Window.addEventListener("focus", retryNow)
+    DomBindings.Window.addEventListener("visibilitychange", onVisibility)
+    Some(
+      () => {
+        DomBindings.Window.removeEventListener("online", onOnline)
+        DomBindings.Window.removeEventListener("focus", retryNow)
+        DomBindings.Window.removeEventListener("visibilitychange", onVisibility)
+      },
+    )
+  })
 
   React.useEffect5(() => {
     let prefs = PersistencePreferences.get()
@@ -140,11 +169,24 @@ let useScheduledServerAutosave = (
                 /* "Not saved - retrying" has to be true. Two automatic retries
                    with a pause between them, then the person's Retry button is
                    the way back - and a successful save clears the count. */
-                if failureRetriesRef.current < 2 {
+                /* Keep trying while there is unsaved work. A failure that
+                   gives up after a couple of attempts is not "retrying": an
+                   outage that outlasts them leaves the tour unsaved and the
+                   badge lying. The delay backs off to half a minute and stays
+                   there, and the count is capped only so a dead server is not
+                   hammered forever - ten minutes of tries covers a normal
+                   outage and the person still has Retry after that. */
+                if failureRetriesRef.current < maxAutomaticRetries {
                   failureRetriesRef.current = failureRetriesRef.current + 1
+                  let delayMs = switch failureRetriesRef.current {
+                  | 1 => 5000
+                  | 2 => 10000
+                  | 3 => 20000
+                  | _ => 30000
+                  }
                   let _ = setTimeoutMs(
                     () => setRetryAfterFailureTick(tick => tick + 1),
-                    10000,
+                    delayMs,
                   )
                   ()
                 }
