@@ -26,10 +26,22 @@ test.describe('Teaser Advanced Features', () => {
     await page.waitForTimeout(500);
   });
 
-  async function selectFirstLinkTarget(page: any) {
+  // Adding a link is a two-step flow in the viewer: "Add Link" starts the
+  // draft, the click on the stage places its first point, and Enter finishes the
+  // line and opens the destination dialog. The old version of this helper
+  // clicked the stage once and expected the dialog, which stopped being true
+  // when the draft/line flow landed (src/systems/LinkEditorLogic.res).
+  async function createLinkAt(page: any, x: number, y: number) {
+    const addLinkBtn = page.locator('#viewer-utility-bar button[aria-label="Add Link"]');
+    await addLinkBtn.click();
+    await page.locator('#viewer-stage').click({ position: { x, y } });
+    await page.keyboard.press('Enter');
+
     const select = page.locator('#link-target');
     await expect(select).toBeVisible({ timeout: 10000 });
     await select.selectOption({ index: 1 });
+    await page.getByRole('button', { name: 'Save Link' }).click();
+    await expect(page.locator('[role="dialog"]')).toBeHidden({ timeout: 10000 });
   }
 
   async function prepareThreeHotspots(page: any) {
@@ -42,28 +54,13 @@ test.describe('Teaser Advanced Features', () => {
     await waitForNavigationStabilization(page);
 
     // Create 3 hotspots (2 links) to meet teaserReady requirement (totalHotspots >= 3)
-    const addLinkBtn = page.locator('#viewer-utility-bar button[aria-label="Add Link"]');
+    await createLinkAt(page, 300, 300);
+    await createLinkAt(page, 500, 300);
+    await createLinkAt(page, 400, 500);
 
-    // Link 1
-    await addLinkBtn.click();
-    await page.locator('#viewer-stage').click({ position: { x: 300, y: 300 } });
-    await selectFirstLinkTarget(page);
-    await page.getByRole('button', { name: 'Save Link' }).click();
-    await page.waitForTimeout(500);
-
-    // Link 2
-    await addLinkBtn.click();
-    await page.locator('#viewer-stage').click({ position: { x: 500, y: 300 } });
-    await selectFirstLinkTarget(page);
-    await page.getByRole('button', { name: 'Save Link' }).click();
-    await page.waitForTimeout(500);
-
-    // Link 3
-    await addLinkBtn.click();
-    await page.locator('#viewer-stage').click({ position: { x: 400, y: 500 } });
-    await selectFirstLinkTarget(page);
-    await page.getByRole('button', { name: 'Save Link' }).click();
-    await page.waitForTimeout(1000);
+    // The links have to reach the project, not just close the dialog: the
+    // viewer renders one hotspot per saved link, and each one carries a target.
+    await expect(page.locator('[id^="hs-react-"]')).toHaveCount(3, { timeout: 15000 });
   }
 
   test('should use Cinematic style (default, only working style)', async ({ page }) => {
@@ -77,7 +74,9 @@ test.describe('Teaser Advanced Features', () => {
 
     const styleModal = page.locator('.modal-teaser-style');
     await expect(styleModal).toBeVisible();
-    await styleModal.getByText('Cinematic').click();
+    // The style chooser is gone: the modal is "Teaser Settings" and Cinematic is
+    // the only style, so generating is one click (SidebarActionsSupport.teaserModalConfig).
+    await styleModal.getByRole('button', { name: 'Generate Teaser' }).click();
 
     // Expect the processing card to appear
     const processingCard = page.locator('.sidebar-processing-card');
@@ -99,7 +98,9 @@ test.describe('Teaser Advanced Features', () => {
 
     const styleModal = page.locator('.modal-teaser-style');
     await expect(styleModal).toBeVisible();
-    await styleModal.getByText('Cinematic').click();
+    // The style chooser is gone: the modal is "Teaser Settings" and Cinematic is
+    // the only style, so generating is one click (SidebarActionsSupport.teaserModalConfig).
+    await styleModal.getByRole('button', { name: 'Generate Teaser' }).click();
 
     const processingCard = page.locator('.sidebar-processing-card');
     await expect(processingCard).toBeVisible({ timeout: 15000 });
@@ -117,7 +118,7 @@ test.describe('Teaser Advanced Features', () => {
 
     const teaserBtn = page.locator('button[aria-label="Create Teaser"]');
     await teaserBtn.click();
-    await page.locator('.modal-teaser-style').getByText('Cinematic').click();
+    await page.locator('.modal-teaser-style').getByRole('button', { name: 'Generate Teaser' }).click();
 
     const processingCard = page.locator('.sidebar-processing-card');
     const pctLabel = processingCard.locator('.sidebar-progress-percentage');
