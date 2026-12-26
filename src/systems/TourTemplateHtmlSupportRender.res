@@ -21,12 +21,22 @@ let generateTourHTML = (
   )
 
   let firstSceneName = scenes[0]->Option.map(s => s.name)->Option.getOr("unknown")
+  /* A scene can carry its image inline, as a data URI in the name - that is how
+     a blob package and the in-app preview work. That value is already the
+     image, so it is used as it is; only a real file name gets the export
+     naming. */
+  let exportImageReference = (~name: string, ~fallback: string): string =>
+    if String.startsWith(name, "data:") {
+      name
+    } else {
+      ExportNaming.imageName(~sceneName=name, ~fallback)
+    }
   /* The name the first room's image actually has in the package. The CSS
      background for the first frame points at it, and it used to point at the
      room name with no extension, which 404'd. */
   let firstSceneImageName =
     scenes[0]
-    ->Option.map(s => ExportNaming.imageName(~sceneName=s.name, ~fallback=s.id))
+    ->Option.map(s => exportImageReference(~name=s.name, ~fallback=s.id))
     ->Option.getOr("unknown")
   let firstSceneId = scenes[0]->Option.map(s => s.id)->Option.getOr(firstSceneName)
   let rawScenesData = Dict.make()
@@ -172,7 +182,7 @@ let generateTourHTML = (
              same function that names the upload. Without the extension the
              tour asks for assets/images/4k/Lobby and the file is Lobby.webp,
              so every panorama 404s in an otherwise working package. */
-          "panorama": `assets/images/${ExportNaming.imageName(~sceneName=s.name, ~fallback=s.id)}`,
+          "panorama": `assets/images/${exportImageReference(~name=s.name, ~fallback=s.id)}`,
           "autoLoad": true,
           "sceneNumber": sceneNumberBySceneId->Belt.Map.String.get(s.id)->Option.getOr(1),
           "floor": s.floor,
