@@ -174,8 +174,21 @@ let useScheduledServerAutosave = (
       } else {
         policy.idleDelayMs
       }
+      /* sinceLastSync is milliseconds since the last successful sync. On a
+         fresh page it is the whole epoch, and Belt.Int.fromFloat wraps at 32
+         bits - which came out negative and turned the 800ms cooldown into a
+         ~45 second delay. That is why the first autosave after a reload sat on
+         the staleness deadline instead of firing in seconds, and why a tour
+         reopened from the server looked unsaved for three quarters of a
+         minute. Compare in floats; only the small remainder is converted. */
       let sinceLastSync = now -. refs.lastServerSyncAtMsRef.current
-      let cooldownRemaining = intMax(0, 800 - sinceLastSync->Belt.Int.fromFloat)
+      let cooldownRemaining = if sinceLastSync >= 800.0 {
+        0
+      } else if sinceLastSync <= 0.0 {
+        800
+      } else {
+        800 - Belt.Int.fromFloat(sinceLastSync)
+      }
       let maxStalenessRemaining = intMax(
         0,
         policy.maxStalenessMs - (now -. refs.dirtySinceMsRef.current)->Belt.Int.fromFloat,
