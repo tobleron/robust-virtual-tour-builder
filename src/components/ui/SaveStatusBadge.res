@@ -12,7 +12,7 @@ let make = (~onRetry: unit => unit) => {
   let tone = switch status {
   | SaveStatus.Saved => "text-emerald-600"
   | SaveStatus.Saving => "text-amber-600"
-  | SaveStatus.Failed(_) => "text-red-600"
+  | SaveStatus.Failed(_) | SaveStatus.Paused => "text-red-600"
   }
 
   <div className="flex items-center gap-2" dataTestId="save-status">
