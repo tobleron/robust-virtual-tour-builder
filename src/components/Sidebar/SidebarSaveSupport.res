@@ -32,6 +32,7 @@ let saveToServerInner = async (~state, ~dispatch, ~onPhase: option<string => uni
        "Not saved" from an earlier failure, which reads as if the work is still
        at risk when it is on the server. */
     SaveStatus.set(SaveStatus.Saved)
+    LastServerSync.record(~sessionId=syncResult.sessionId)
     let assetsToSync = localAssetCount(state)
     if assetsToSync > 0 {
       switch onPhase {

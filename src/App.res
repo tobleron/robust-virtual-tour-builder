@@ -166,6 +166,7 @@ module InnerApp = {
       ~bootProjectSessionId,
       ~bootProjectLabel,
       ~loadSavedProject,
+      ~dispatch,
     )
     AppAutosave.useScheduledServerAutosave(
       ~state,

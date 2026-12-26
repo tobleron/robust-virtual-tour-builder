@@ -16,6 +16,10 @@ let prepareIncrementalSave = (
   ~currentSchemaVersion: int,
   ~previousSignatures: Dict.t<string>,
 ): preparedSave => {
+  switch state.sessionId {
+  | Some(id) => LastServerSync.recordDraftProject(~sessionId=id)
+  | None => ()
+  }
   let projectData = PersistenceLayerPayload.buildProjectData(state)
   let slices = PersistenceLayerPayload.buildSlices(state)
   let signatures = PersistenceLayerPayload.buildSignatures(slices)
