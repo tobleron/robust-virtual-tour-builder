@@ -62,8 +62,7 @@ let bootNote = (row: string) => {
   Dict.set(bootWindowDict, "__BOOTDBG__", JSON.Array(rows))
 }
 
-let restoreNewerLocalDraft = (~sessionId: string, ~dispatch) => {
-  let lastSync = LastServerSync.read(~sessionId)
+let restoreNewerLocalDraft = (~sessionId: string, ~lastSync: option<float>, ~dispatch) => {
   let _ =
     PersistenceLayer.recovery()->Promise.then(recovery => {
       let draftMs = switch recovery {
@@ -98,6 +97,7 @@ let useBootProject = (
   ~bootProjectSessionId: option<string>,
   ~bootProjectLabel: option<string>,
   ~loadSavedProject: (~sessionId: string, ~projectData: JSON.t, ~label: string) => Promise.t<unit>,
+  ~bootLastSyncAt: option<float>,
   ~dispatch: Actions.action => unit,
 ) => {
   React.useEffect3(() => {
@@ -113,7 +113,7 @@ let useBootProject = (
       )
       ->Promise.then(_ => {
         clearBuilderBootState()
-        restoreNewerLocalDraft(~sessionId, ~dispatch)
+        restoreNewerLocalDraft(~sessionId, ~lastSync=bootLastSyncAt, ~dispatch)
         Promise.resolve()
       })
       ->Promise.catch(_ => {

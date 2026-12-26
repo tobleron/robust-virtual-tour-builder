@@ -161,10 +161,20 @@ module InnerApp = {
     AppEffects.useSystemLockLogging(~isSystemLocked)
     AppEffects.useBodyModeClasses(~isExporting, ~isProjectLoading)
     AppEffects.useInitComplete(~dispatch)
+    /* Captured on the first render, before the boot sync can record a newer
+       one: the draft has to be compared against the sync that happened before
+       this page loaded, not against one this page just made. */
+    let bootLastSyncAt = React.useRef(
+      switch bootProjectSessionId {
+      | Some(id) => LastServerSync.read(~sessionId=id)
+      | None => None
+      },
+    )
     AppEffects.useBootProject(
       ~bootProjectData,
       ~bootProjectSessionId,
       ~bootProjectLabel,
+      ~bootLastSyncAt=bootLastSyncAt.current,
       ~loadSavedProject,
       ~dispatch,
     )
