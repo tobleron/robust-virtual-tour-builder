@@ -33,6 +33,27 @@ let recordDraftProject = (~sessionId: string) => {
   }
 }
 
+let signatureKey = "vtb_draft_signature"
+
+/* What the draft actually contains, so a boot can tell a draft that differs
+   from the server copy from one that is simply newer because opening the
+   project wrote it. Two drafts with the same signature are the same work. */
+let recordDraftSignature = (~signature: string) => {
+  try {
+    Dom.Storage2.localStorage->Dom.Storage2.setItem(signatureKey, signature)
+  } catch {
+  | _ => ()
+  }
+}
+
+let readDraftSignature = (): option<string> => {
+  try {
+    Dom.Storage2.localStorage->Dom.Storage2.getItem(signatureKey)
+  } catch {
+  | _ => None
+  }
+}
+
 let draftProjectId = (): option<string> => {
   try {
     Dom.Storage2.localStorage->Dom.Storage2.getItem(draftProjectKey)

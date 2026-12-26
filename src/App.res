@@ -170,11 +170,17 @@ module InnerApp = {
       | None => None
       },
     )
+    /* Same reason as the sync time above: the first autosave of this page
+       rewrites the draft signature with what is on screen, so the leftover
+       draft's own signature has to be read before any of that runs. */
+    let bootDraftSignature = React.useRef(LastServerSync.readDraftSignature())
     AppEffects.useBootProject(
       ~bootProjectData,
       ~bootProjectSessionId,
       ~bootProjectLabel,
       ~bootLastSyncAt=bootLastSyncAt.current,
+      ~getContentSignature=() => ProjectContentSignature.compute(getState()),
+      ~bootDraftSignature=bootDraftSignature.current,
       ~loadSavedProject,
       ~dispatch,
     )
