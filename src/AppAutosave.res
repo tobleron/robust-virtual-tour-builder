@@ -55,7 +55,10 @@ let useScheduledServerAutosave = (
     Some(unsubscribe)
   })
 
-  React.useEffect4(() => {
+  let (retryAfterFailureTick, setRetryAfterFailureTick) = React.useState(() => 0)
+  let failureRetriesRef = React.useRef(0)
+
+  React.useEffect5(() => {
     let prefs = PersistencePreferences.get()
     let activeScenes = SceneInventory.getActiveScenes(state.inventory, state.sceneOrder)
     let canUseServerAutosave = switch prefs.autosaveMode {
@@ -123,6 +126,7 @@ let useScheduledServerAutosave = (
                   ->ignore
                 }
                 Api.ProjectApi.clearBackgroundSaveFailure()
+                failureRetriesRef.current = 0
                 SaveStatus.set(SaveStatus.Saved)
                 switch syncState.sessionId {
                 | Some(_) => ()
@@ -131,6 +135,17 @@ let useScheduledServerAutosave = (
               | Error(msg) =>
                 SaveStatus.set(SaveStatus.Failed(msg))
                 Api.ProjectApi.reportBackgroundSaveFailure(msg)
+                /* "Not saved - retrying" has to be true. Two automatic retries
+                   with a pause between them, then the person's Retry button is
+                   the way back - and a successful save clears the count. */
+                if failureRetriesRef.current < 2 {
+                  failureRetriesRef.current = failureRetriesRef.current + 1
+                  let _ = setTimeoutMs(
+                    () => setRetryAfterFailureTick(tick => tick + 1),
+                    10000,
+                  )
+                  ()
+                }
               }
               refs.syncInFlightRef.current = false
               Promise.resolve()
@@ -202,7 +217,7 @@ let useScheduledServerAutosave = (
       scheduleSync(finalDelay)
       Some(() => ())
     }
-  }, (state.structuralRevision, isProjectLoading, bootBlocked, retryTick))
+  }, (state.structuralRevision, isProjectLoading, bootBlocked, retryTick, retryAfterFailureTick))
 }
 
 let useFlushServerAutosave = (
