@@ -49,7 +49,13 @@ let useScheduledServerAutosave = (
   ~canSyncToServer: unit => bool,
   ~localAssetSyncSignature: state => string,
 ) => {
-  React.useEffect3(() => {
+  let (retryTick, setRetryTick) = React.useState(() => 0)
+  React.useEffect0(() => {
+    let unsubscribe = SaveStatus.subscribeRetry(() => setRetryTick(tick => tick + 1))
+    Some(unsubscribe)
+  })
+
+  React.useEffect4(() => {
     let prefs = PersistencePreferences.get()
     let activeScenes = SceneInventory.getActiveScenes(state.inventory, state.sceneOrder)
     let canUseServerAutosave = switch prefs.autosaveMode {
@@ -75,6 +81,7 @@ let useScheduledServerAutosave = (
           ()
         } else if syncState.structuralRevision > refs.lastSnapshotRevisionRef.current {
           refs.syncInFlightRef.current = true
+          SaveStatus.set(SaveStatus.Saving)
           let projectData = ProjectSystem.encodeProjectFromState(syncState)
           let syncPromise = switch syncState.sessionId {
           | Some(id) => Api.ProjectApi.syncSnapshot(~sessionId=id, ~projectData, ~origin=Auto)
@@ -109,11 +116,14 @@ let useScheduledServerAutosave = (
                   ->ignore
                 }
                 Api.ProjectApi.clearBackgroundSaveFailure()
+                SaveStatus.set(SaveStatus.Saved)
                 switch syncState.sessionId {
                 | Some(_) => ()
                 | None => dispatch(SetSessionId(syncResult.sessionId))
                 }
-              | Error(msg) => Api.ProjectApi.reportBackgroundSaveFailure(msg)
+              | Error(msg) =>
+                SaveStatus.set(SaveStatus.Failed(msg))
+                Api.ProjectApi.reportBackgroundSaveFailure(msg)
               }
               refs.syncInFlightRef.current = false
               Promise.resolve()
@@ -172,7 +182,7 @@ let useScheduledServerAutosave = (
       scheduleSync(finalDelay)
       Some(() => ())
     }
-  }, (state.structuralRevision, isProjectLoading, bootBlocked))
+  }, (state.structuralRevision, isProjectLoading, bootBlocked, retryTick))
 }
 
 let useFlushServerAutosave = (
@@ -207,6 +217,7 @@ let useFlushServerAutosave = (
         | None => Api.ProjectApi.syncSnapshot(~projectData, ~origin=Auto)
         }
         refs.syncInFlightRef.current = true
+        SaveStatus.set(SaveStatus.Saving)
         syncPromise
         ->Promise.then(result => {
           switch result {
@@ -228,11 +239,14 @@ let useFlushServerAutosave = (
               ->ignore
             }
             Api.ProjectApi.clearBackgroundSaveFailure()
+            SaveStatus.set(SaveStatus.Saved)
             switch flushState.sessionId {
             | Some(_) => ()
             | None => dispatch(SetSessionId(syncResult.sessionId))
             }
-          | Error(msg) => Api.ProjectApi.reportBackgroundSaveFailure(msg)
+          | Error(msg) =>
+            SaveStatus.set(SaveStatus.Failed(msg))
+            Api.ProjectApi.reportBackgroundSaveFailure(msg)
           }
           refs.syncInFlightRef.current = false
           Promise.resolve()
