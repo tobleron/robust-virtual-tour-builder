@@ -69,6 +69,13 @@ let useScheduledServerAutosave = (
       !isProjectLoading &&
       !bootBlocked
 
+    /* An edit makes the work unsaved the moment it happens, not when the next
+       sync starts. Without this the badge said "All changes saved" over a
+       change that had not been sent yet. */
+    if shouldSync && state.structuralRevision > refs.lastSnapshotRevisionRef.current {
+      SaveStatus.set(SaveStatus.Saving)
+    }
+
     let scheduleSync = (delayMs: int) => {
       switch refs.snapshotTimeoutRef.current {
       | Some(id) => clearTimeoutMs(id)
