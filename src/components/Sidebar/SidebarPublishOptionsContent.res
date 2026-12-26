@@ -104,7 +104,11 @@ let make = (~onOptionsChanged: SidebarBase.SidebarTypes.publishOptions => unit) 
             })}
           className="accent-orange-500"
         />
-        {optionLabel(~label="Standalone HTML", ~meta="2K default", ())}
+        {optionLabel(
+          ~label="Standalone HTML",
+          ~meta="Single file, opens by double-click, no server needed",
+          (),
+        )}
       </label>
     </div>
 

@@ -72,7 +72,12 @@ Scenes are listed by room name, the room name tag sits at the top of the view, a
 
 ### Exporting it
 
-Publishing asks which package you want. With **Standalone HTML** on and **Web Package** off you get a ZIP containing `desktop/index.html`, one self-contained file with the panorama player and the images inlined, which you host or send on its own:
+Publishing asks which package you want, and the two are for different jobs:
+
+- **Web package** - for hosting. It is a folder of files that has to be served over HTTP; opening `web_only/index.html` from a double-click shows a warning instead of the tour, because a browser will not load the images from `file://`.
+- **Single file that opens by double-click** (the standalone package) - for handing a tour over. It is `desktop/index.html` inside the ZIP: one self-contained file with the player and every image inlined, no server, no account, no connection. Send it, put it on a USB stick, or open it on the spot.
+
+The package name says which one you have: `Export_RMX_<tour>_v<version>_web.zip`, `..._standalone.zip`, or `..._web_standalone.zip` when you ticked both:
 
 ![Publish dialog with the package options](docs/images/editor-publish.jpg)
 
