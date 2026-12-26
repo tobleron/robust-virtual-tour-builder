@@ -2,8 +2,13 @@ open ReBindings
 
 @scope(("window", "location")) @val external reload: unit => unit = "reload"
 
+/* Which scenes are on screen, as one string: a different set of rooms means a
+   different project arrived, however the slice was rebuilt. */
+let scenesKey = (sceneSlice: AppContext.sceneSlice): string =>
+  sceneSlice.scenes->Belt.Array.map(scene => scene.id)->Array.join(",")
+
 let useTourNameSync = (sceneSlice: AppContext.sceneSlice, dispatch: AppContext.dispatch) => {
-  let (localTourName, setLocalTourName) = React.useState(() => sceneSlice.tourName)
+  let (localTourName, setLocalName) = React.useState(() => sceneSlice.tourName)
   let expectedTourName = React.useRef(sceneSlice.tourName)
   /* The last name the project itself reported. When it changes without the
      field changing, something replaced the project - a load, a restored draft,
@@ -11,23 +16,45 @@ let useTourNameSync = (sceneSlice: AppContext.sceneSlice, dispatch: AppContext.d
      pushed the old name back into the project that had just arrived, which is
      how a restored draft lost its name. */
   let lastStateTourName = React.useRef(sceneSlice.tourName)
+  /* Whether the field holds typing the project has not taken yet. A name that
+     arrives from elsewhere (an Exif import, a background save) must not eat it,
+     but a whole new project arriving has to win - the typing belonged to the
+     project that just left. */
+  let dirty = React.useRef(false)
+  let lastScenes = React.useRef(scenesKey(sceneSlice))
+  let setLocalTourName = (next: string) => {
+    dirty.current = true
+    setLocalName(_ => next)
+  }
 
   React.useEffect2(() => {
     let actual = sceneSlice.tourName
     let local = localTourName
     let expected = expectedTourName.current
 
-    if actual != lastStateTourName.current {
+    let scenesKey = scenesKey(sceneSlice)
+    let projectReplaced = scenesKey != lastScenes.current
+    lastScenes.current = scenesKey
+    if projectReplaced {
+      dirty.current = false
       lastStateTourName.current = actual
       expectedTourName.current = actual
       if local != actual {
+        setLocalName(_ => actual)
+      }
+      dirty.current = false
+    } else if actual != lastStateTourName.current {
+      lastStateTourName.current = actual
+      expectedTourName.current = actual
+      if !dirty.current && local != actual {
         Logger.debug(
           ~module_="Sidebar",
           ~message="TOUR_NAME_ADOPTED_FROM_STATE",
           ~data=Some({"actual": actual, "local": local}),
           (),
         )
-        setLocalTourName(_ => actual)
+        setLocalName(_ => actual)
+        dirty.current = false
       }
     } else if local == expected && actual != expected {
       Logger.debug(
@@ -36,8 +63,9 @@ let useTourNameSync = (sceneSlice: AppContext.sceneSlice, dispatch: AppContext.d
         ~data=Some({"actual": actual, "local": local, "expected": expected}),
         (),
       )
-      setLocalTourName(_ => actual)
+      setLocalName(_ => actual)
       expectedTourName.current = actual
+      dirty.current = false
     }
     None
   }, (sceneSlice.tourName, localTourName))
