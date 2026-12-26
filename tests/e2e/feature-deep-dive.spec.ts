@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { setupAIObservability, setupAuthentication } from './ai-helper';
-import { uploadImageAndWaitForSceneCount } from './e2e-helpers';
+import { uploadImageAndWaitForSceneCount, openLinkModalAt } from './e2e-helpers';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -21,18 +21,30 @@ async function setupThreeScenes(page) {
     await page.locator('.scene-item').nth(0).click();
     await page.waitForSelector('#panorama-a.active', { state: 'visible' });
     const box = await page.locator('#viewer-stage').boundingBox();
-    await page.mouse.click(box!.x + box!.width / 2, box!.y + box!.height / 2, { modifiers: ['Alt'] });
+    const centerX = Math.round(box!.width / 2);
+    const centerY = Math.round(box!.height / 2);
+
+    // openLinkModalAt waits for the dialog. Alt+clicking the stage opens it in
+    // one step; selecting a destination before it is on screen is what the old
+    // version of this helper did, and it raced the modal.
+    await openLinkModalAt(page, centerX, centerY);
     await page.selectOption('#link-target', { index: 1 }); // Scene 2
     await page.getByRole('button', { name: 'Save Link' }).click();
     await expect(page.getByText('Link Destination')).toBeHidden();
 
+    // The link reached the project: the viewer renders it as a hotspot, and the
+    // visual pipeline draws a node for it (derived from the link graph).
+    await expect(page.locator('[id^="hs-react-"]')).toHaveCount(1, { timeout: 15000 });
+    await expect(page.locator('.pipeline-node')).toHaveCount(2, { timeout: 15000 });
+
     // Link Scene 2 -> Scene 3
     await page.locator('.scene-item').nth(1).click();
     await page.waitForTimeout(1000);
-    await page.mouse.click(box!.x + box!.width / 2, box!.y + box!.height / 2, { modifiers: ['Alt'] });
+    await openLinkModalAt(page, centerX, centerY);
     await page.selectOption('#link-target', { index: 2 }); // Scene 3
     await page.getByRole('button', { name: 'Save Link' }).click();
     await expect(page.getByText('Link Destination')).toBeHidden();
+    await expect(page.locator('[id^="hs-react-"]')).toHaveCount(1, { timeout: 15000 });
 }
 
 test.describe('Feature Deep Dive & Comprehensive Tests', () => {
