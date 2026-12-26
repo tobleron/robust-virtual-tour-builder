@@ -5,13 +5,31 @@ open ReBindings
 let useTourNameSync = (sceneSlice: AppContext.sceneSlice, dispatch: AppContext.dispatch) => {
   let (localTourName, setLocalTourName) = React.useState(() => sceneSlice.tourName)
   let expectedTourName = React.useRef(sceneSlice.tourName)
+  /* The last name the project itself reported. When it changes without the
+     field changing, something replaced the project - a load, a restored draft,
+     an undo - and the field has to follow it. Without this the debounce below
+     pushed the old name back into the project that had just arrived, which is
+     how a restored draft lost its name. */
+  let lastStateTourName = React.useRef(sceneSlice.tourName)
 
   React.useEffect2(() => {
     let actual = sceneSlice.tourName
     let local = localTourName
     let expected = expectedTourName.current
 
-    if local == expected && actual != expected {
+    if actual != lastStateTourName.current {
+      lastStateTourName.current = actual
+      expectedTourName.current = actual
+      if local != actual {
+        Logger.debug(
+          ~module_="Sidebar",
+          ~message="TOUR_NAME_ADOPTED_FROM_STATE",
+          ~data=Some({"actual": actual, "local": local}),
+          (),
+        )
+        setLocalTourName(_ => actual)
+      }
+    } else if local == expected && actual != expected {
       Logger.debug(
         ~module_="Sidebar",
         ~message="SYNC_TOUR_NAME_FROM_STATE",
@@ -26,7 +44,10 @@ let useTourNameSync = (sceneSlice: AppContext.sceneSlice, dispatch: AppContext.d
 
   React.useEffect1(() => {
     let timerId = ReBindings.Window.setTimeout(() => {
-      if localTourName != sceneSlice.tourName {
+      /* Only push a name the person typed into the project that is on screen:
+         if the project changed under the field, that edit belongs to a project
+         that is no longer open. */
+      if localTourName != sceneSlice.tourName && sceneSlice.tourName == lastStateTourName.current {
         expectedTourName.current = localTourName
         dispatch(Actions.SetTourName(localTourName))
       }
