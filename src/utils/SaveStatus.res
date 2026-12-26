@@ -1,0 +1,48 @@
+/* Whether the work in front of the person is actually saved.
+   A save that fails has to say so, and a save that has not finished yet must
+   not look like one that did: the app used to show nothing at all for the
+   twenty-four seconds a failing save spent retrying, which is how someone
+   closes a tab believing their tour is stored. */
+
+type status = Saved | Saving | Failed(string)
+
+let current = ref(Saved)
+let listeners = ref([])
+
+let get = () => current.contents
+
+let set = (status: status) => {
+  current := status
+  listeners.contents->Belt.Array.forEach(listener => listener(status))
+}
+
+let subscribe = (listener: status => unit) => {
+  listeners := Belt.Array.concat(listeners.contents, [listener])
+  () =>
+    listeners := listeners.contents->Belt.Array.keep(existing => existing !== listener)
+}
+
+let label = (status: status) =>
+  switch status {
+  | Saved => "All changes saved"
+  | Saving => "Unsaved changes"
+  | Failed(_) => "Not saved - retrying"
+  }
+
+let isFailed = (status: status) =>
+  switch status {
+  | Failed(_) => true
+  | Saved | Saving => false
+  }
+
+/* A retry the person asked for. The autosave hook listens for it and runs a
+   sync on the next tick instead of waiting out its cadence. */
+let retryListeners = ref([])
+
+let subscribeRetry = (listener: unit => unit) => {
+  retryListeners := Belt.Array.concat(retryListeners.contents, [listener])
+  () =>
+    retryListeners := retryListeners.contents->Belt.Array.keep(existing => existing !== listener)
+}
+
+let requestRetry = () => retryListeners.contents->Belt.Array.forEach(listener => listener())

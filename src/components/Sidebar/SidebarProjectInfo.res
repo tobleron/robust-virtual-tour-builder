@@ -38,6 +38,15 @@ let make = React.memo((~localTourName, ~onTourNameChange, ~onUploadClick, ~disab
           onChange={onTourNameChange}
           disabled={disabled}
         />
+        <SaveStatusBadge
+          onRetry={() => {
+            PersistenceLayer.flushNow(
+              ~state=AppStateBridge.getState(),
+              ~reason="save-status-retry",
+            )
+            SaveStatus.requestRetry()
+          }}
+        />
       </div>
     </div>
   </div>
