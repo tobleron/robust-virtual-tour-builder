@@ -219,7 +219,7 @@ let make = React.memo(() => {
       disabled={!canUpload || sceneSlice.discoveringTitleCount > 0}
       onTourNameChange={e => {
         let val = JsxEvent.Form.target(e)["value"]
-        setLocalTourName(_ => val)
+        setLocalTourName(val)
       }}
       onUploadClick={() => {
         if canUpload {
