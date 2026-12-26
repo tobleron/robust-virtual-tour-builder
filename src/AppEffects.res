@@ -62,7 +62,13 @@ let bootNote = (row: string) => {
   Dict.set(bootWindowDict, "__BOOTDBG__", JSON.Array(rows))
 }
 
-let restoreNewerLocalDraft = (~sessionId: string, ~lastSync: option<float>, ~dispatch) => {
+let restoreNewerLocalDraft = (
+  ~sessionId: string,
+  ~lastSync: option<float>,
+  ~getContentSignature: unit => string,
+  ~draftSignature: option<string>,
+  ~dispatch,
+) => {
   let _ = ignore(dispatch)
   let _ =
     PersistenceLayer.recovery()->Promise.then(recovery => {
@@ -84,12 +90,19 @@ let restoreNewerLocalDraft = (~sessionId: string, ~lastSync: option<float>, ~dis
       /* No recorded sync is not "cannot compare" - a first session on flaky
          wifi has no baseline and its draft is still the only copy of the work.
          Only a baseline that is genuinely newer than the draft wins. */
+      /* A draft is only worth telling the person about when it is more than
+         newer: opening a project writes a draft, so the timestamp alone is
+         always newer and would cry wolf on every clean load. It has to hold
+         different work than what the server returned. */
       | (Some(session), _)
-        if (switch lastSync {
-        | Some(syncAt) => session.timestamp > syncAt
-        | None => true
-        }) &&
-        LastServerSync.draftProjectId() == Some(sessionId) =>
+        if DraftRestoreDecision.shouldWarn(
+          ~lastSync,
+          ~draftTimestamp=session.timestamp,
+          ~draftProjectId=LastServerSync.draftProjectId(),
+          ~sessionId,
+          ~draftSignature,
+          ~currentSignature=getContentSignature(),
+        ) =>
         /* DISABLED - the payload from checkRecovery does not reconstruct into
            scenes. Dispatching it replaced a live project with an empty one:
            the viewer kept showing the tour, the inventory came back with zero
@@ -115,6 +128,8 @@ let useBootProject = (
   ~bootProjectLabel: option<string>,
   ~loadSavedProject: (~sessionId: string, ~projectData: JSON.t, ~label: string) => Promise.t<unit>,
   ~bootLastSyncAt: option<float>,
+  ~getContentSignature: unit => string,
+  ~bootDraftSignature: option<string>,
   ~dispatch: Actions.action => unit,
 ) => {
   React.useEffect3(() => {
@@ -130,7 +145,13 @@ let useBootProject = (
       )
       ->Promise.then(_ => {
         clearBuilderBootState()
-        restoreNewerLocalDraft(~sessionId, ~lastSync=bootLastSyncAt, ~dispatch)
+        restoreNewerLocalDraft(
+          ~sessionId,
+          ~lastSync=bootLastSyncAt,
+          ~getContentSignature,
+          ~draftSignature=bootDraftSignature,
+          ~dispatch,
+        )
         Promise.resolve()
       })
       ->Promise.catch(_ => {
