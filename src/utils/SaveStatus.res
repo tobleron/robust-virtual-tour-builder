@@ -4,7 +4,7 @@
    twenty-four seconds a failing save spent retrying, which is how someone
    closes a tab believing their tour is stored. */
 
-type status = Saved | Saving | Failed(string)
+type status = Saved | Saving | Failed(string) | Paused
 
 let current = ref(Saved)
 let listeners = ref([])
@@ -27,11 +27,14 @@ let label = (status: status) =>
   | Saved => "All changes saved"
   | Saving => "Unsaved changes"
   | Failed(_) => "Not saved - retrying"
+  /* The server is not reachable at all: saying "retrying" over a loop that the
+     circuit breaker is short-circuiting would be a promise the app cannot keep. */
+  | Paused => "Not saved - server not responding"
   }
 
 let isFailed = (status: status) =>
   switch status {
-  | Failed(_) => true
+  | Failed(_) | Paused => true
   | Saved | Saving => false
   }
 

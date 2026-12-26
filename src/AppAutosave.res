@@ -41,6 +41,8 @@ let intMin = (a: int, b: int) =>
 
 let maxAutomaticRetries = 20
 
+let boolInt = b => b ? 1 : 0
+
 let useScheduledServerAutosave = (
   ~state: state,
   ~isProjectLoading: bool,
@@ -100,6 +102,7 @@ let useScheduledServerAutosave = (
       Array.length(activeScenes) > 0 &&
       !isProjectLoading &&
       !bootBlocked
+
 
     /* An edit makes the work unsaved the moment it happens, not when the next
        sync starts. Without this the badge said "All changes saved" over a
@@ -164,7 +167,17 @@ let useScheduledServerAutosave = (
                 | None => dispatch(SetSessionId(syncResult.sessionId))
                 }
               | Error(msg) =>
-                SaveStatus.set(SaveStatus.Failed(msg))
+                /* The circuit breaker short-circuits before the network, so a
+                   retry against an open breaker is not an attempt - it just
+                   burns the ladder at a quarter second a go and then leaves the
+                   tour unsaved and silent. Wait out the breaker's own cooldown
+                   instead, and say what is actually happening. */
+                let breakerOpen = String.includes(msg, "CircuitOpen")
+                if breakerOpen {
+                  SaveStatus.set(SaveStatus.Paused)
+                } else {
+                  SaveStatus.set(SaveStatus.Failed(msg))
+                }
                 Api.ProjectApi.reportBackgroundSaveFailure(msg)
                 /* "Not saved - retrying" has to be true. Two automatic retries
                    with a pause between them, then the person's Retry button is
@@ -178,11 +191,15 @@ let useScheduledServerAutosave = (
                    outage and the person still has Retry after that. */
                 if failureRetriesRef.current < maxAutomaticRetries {
                   failureRetriesRef.current = failureRetriesRef.current + 1
-                  let delayMs = switch failureRetriesRef.current {
-                  | 1 => 5000
-                  | 2 => 10000
-                  | 3 => 20000
-                  | _ => 30000
+                  let delayMs = if breakerOpen {
+                    30000
+                  } else {
+                    switch failureRetriesRef.current {
+                    | 1 => 5000
+                    | 2 => 10000
+                    | 3 => 20000
+                    | _ => 30000
+                    }
                   }
                   let _ = setTimeoutMs(
                     () => setRetryAfterFailureTick(tick => tick + 1),

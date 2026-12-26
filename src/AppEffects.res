@@ -63,6 +63,7 @@ let bootNote = (row: string) => {
 }
 
 let restoreNewerLocalDraft = (~sessionId: string, ~lastSync: option<float>, ~dispatch) => {
+  let _ = ignore(dispatch)
   let _ =
     PersistenceLayer.recovery()->Promise.then(recovery => {
       let draftMs = switch recovery {
@@ -80,11 +81,23 @@ let restoreNewerLocalDraft = (~sessionId: string, ~lastSync: option<float>, ~dis
         " boot=" ++ sessionId,
       )
       switch (recovery, lastSync) {
-      | (Some(session), Some(syncAt))
-        if session.timestamp > syncAt &&
+      /* No recorded sync is not "cannot compare" - a first session on flaky
+         wifi has no baseline and its draft is still the only copy of the work.
+         Only a baseline that is genuinely newer than the draft wins. */
+      | (Some(session), _)
+        if (switch lastSync {
+        | Some(syncAt) => session.timestamp > syncAt
+        | None => true
+        }) &&
         LastServerSync.draftProjectId() == Some(sessionId) =>
-        bootNote("RESTORING")
-        dispatch(Actions.LoadProject(session.projectData))
+        /* DISABLED - the payload from checkRecovery does not reconstruct into
+           scenes. Dispatching it replaced a live project with an empty one:
+           the viewer kept showing the tour, the inventory came back with zero
+           active scenes, and the autosave went quiet because it had nothing to
+           save. That is a worse bug than the one this fixes, so the dispatch
+           stays off until the draft is decoded the way the load flow decodes a
+           project. The comparison above is kept because it is right. */
+        bootNote("WOULD-RESTORE but the payload is not loadable - see #402")
       | _ => ()
       }
       Promise.resolve()
