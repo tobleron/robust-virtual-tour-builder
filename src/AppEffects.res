@@ -97,6 +97,10 @@ let restoreNewerLocalDraft = (~sessionId: string, ~lastSync: option<float>, ~dis
            save. That is a worse bug than the one this fixes, so the dispatch
            stays off until the draft is decoded the way the load flow decodes a
            project. The comparison above is kept because it is right. */
+        /* The draft exists, belongs to this project and is newer than what the
+           server gave us - and it cannot be applied yet. Say so: the badge must
+           not report a saved project over work that was left behind. */
+        SaveStatus.setDraftNotRestored(true)
         bootNote("WOULD-RESTORE but the payload is not loadable - see #402")
       | _ => ()
       }
