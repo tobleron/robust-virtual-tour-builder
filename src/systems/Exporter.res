@@ -233,7 +233,21 @@ let exportTour = async (
     )
 
     progress(100.0, 100.0, "Export complete")
-    let filename = `Export_RMX_${safeName}_v${version}.zip`
+    /* Two packages from the same tour used to share one file name, so after
+       downloading both nobody could tell which was which. The name now says
+       what is inside: a web package is hosted, a standalone package is one
+       file you hand over. */
+    let hasWebPackage =
+      publishProfiles->Belt.Array.some(profile => !String.startsWith(profile, "desktop_blob_"))
+    let hasStandalonePackage =
+      publishProfiles->Belt.Array.some(profile => String.startsWith(profile, "desktop_blob_"))
+    let modeSuffix = switch (hasWebPackage, hasStandalonePackage) {
+    | (true, true) => "_web_standalone"
+    | (true, false) => "_web"
+    | (false, true) => "_standalone"
+    | (false, false) => ""
+    }
+    let filename = `Export_RMX_${safeName}_v${version}${modeSuffix}.zip`
     OperationLifecycle.complete(opId, ~result=filename, ())
     Logger.endOperation(
       ~module_="Exporter",
