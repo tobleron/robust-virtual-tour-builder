@@ -77,6 +77,12 @@ test.describe('Feature Deep Dive & Comprehensive Tests', () => {
         const before = await order();
         expect(before).toHaveLength(3);
 
+        // The reorder handle swallows a double-click while a scene switch is
+        // still settling: the previous step left scene 2 active, so the first
+        // click on this row navigates and the double-click never lands. Select
+        // the row first, the way a person does, then ask for the position.
+        await rows.nth(0).click();
+        await page.waitForTimeout(1500);
         await rows.nth(0).locator('.scene-item-dragger').dblclick();
 
         const dialog = page.locator('[role="dialog"]').filter({ hasText: 'Reorder Scene' });
