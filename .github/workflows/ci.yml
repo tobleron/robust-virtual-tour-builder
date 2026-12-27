@@ -2,9 +2,14 @@ name: CI
 
 on:
   workflow_dispatch:
+  # stable is the release line: it is the branch a freeze ships from, so a push
+  # to it has to be tested on its own. Until this ran, the only check a stable
+  # push got was the image build, and its green history was inherited from the
+  # same commits having passed on main - evidence about main, not about stable.
   push:
     branches:
       - main
+      - stable
   pull_request:
     branches:
       - main

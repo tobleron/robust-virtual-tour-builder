@@ -6,9 +6,12 @@ name: Coverage
 # instead of scrolling past in the log.
 on:
   workflow_dispatch:
+  # Coverage runs on stable too, for the same reason CI does: a release line
+  # nobody measures is not evidence about what the freeze would ship.
   push:
     branches:
       - main
+      - stable
     paths:
       - 'backend/**'
       - 'src/**'
