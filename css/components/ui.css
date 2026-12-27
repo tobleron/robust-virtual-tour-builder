@@ -245,6 +245,12 @@
     width: 300px;
 }
 
+/* In the builder the toast sat over the account chip and Sign Out, which people
+   notice and cannot name. Below the header - only where there is one. */
+body:has(#sidebar) #viewer-notifications-container {
+    top: 72px;
+}
+
 body.viewer-state-tablet #viewer-notifications-container,
 body.viewer-state-2k #viewer-notifications-container,
 body.viewer-state-portrait #viewer-notifications-container,
