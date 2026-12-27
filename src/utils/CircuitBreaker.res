@@ -21,8 +21,18 @@ type config = {
 type t = {
   // JUSTIFIED: imperative singleton
   mutable internalState: internalState,
+  /* When the current half-open probe was handed out. A probe that is claimed
+     and never reported on used to hold the breaker in HalfOpen for ever: the
+     flag is only cleared by recordSuccess or recordFailure, and a probe that
+     times out records neither. */
+  mutable probeStartedAt: option<float>,
   config: config,
 }
+
+/* How long a claimed probe may stay silent before the breaker takes the token
+   back. Longer than any probe should take, shorter than the cooldown the person
+   waits through, so a stuck probe costs one cooldown, not the session. */
+let probeTimeoutMs = 10000
 
 let make = (
   ~config={
@@ -35,6 +45,7 @@ let make = (
 ) => {
   {
     internalState: ClosedState({failureCount: 0}),
+    probeStartedAt: None,
     config,
   }
 }
@@ -57,6 +68,15 @@ let stateToString = state =>
   | HalfOpen => "HalfOpen"
   }
 
+/* Whether an open breaker's cooldown has run out, without moving the breaker or
+   spending its probe. A retry loop needs to know "am I still locked out" without
+   taking the single half-open probe that the attempt itself must spend. */
+let cooldownElapsed = t =>
+  switch t.internalState {
+  | OpenState({startTime}) => Date.now() -. startTime >= Int.toFloat(t.config.timeout)
+  | _ => true
+  }
+
 let canExecute = t => {
   switch t.internalState {
   | ClosedState(_) => true
@@ -64,6 +84,7 @@ let canExecute = t => {
     if Date.now() -. startTime >= Int.toFloat(t.config.timeout) {
       let previous = getState(t)
       t.internalState = HalfOpenState({successCount: 0, failureCount: 0, probing: true})
+      t.probeStartedAt = Some(Date.now())
       t.config.onStateTransition->Option.forEach(cb => cb(previous, HalfOpen))
       true
     } else {
@@ -71,15 +92,33 @@ let canExecute = t => {
     }
   | HalfOpenState({probing, successCount, failureCount}) =>
     if probing {
-      false
+      /* The belt: a probe that was handed out and never reported back gives the
+         token up on its own, and the breaker starts a fresh cooldown instead of
+         waiting for a report that is never coming. */
+      let expired = switch t.probeStartedAt {
+      | Some(startedAt) => Date.now() -. startedAt >= Int.toFloat(probeTimeoutMs)
+      | None => true
+      }
+      if expired {
+        let previous = getState(t)
+        t.internalState = OpenState({startTime: Date.now()})
+        t.probeStartedAt = None
+        t.config.onStateTransition->Option.forEach(cb => cb(previous, Open))
+        false
+      } else {
+        false
+      }
     } else {
       t.internalState = HalfOpenState({successCount, failureCount, probing: true})
+      t.probeStartedAt = Some(Date.now())
       true
     }
   }
 }
 
 let recordSuccess = t => {
+  /* A report, whatever it says, means the probe is no longer outstanding. */
+  t.probeStartedAt = None
   switch t.internalState {
   | HalfOpenState({successCount, failureCount}) =>
     let newSuccessCount = successCount + 1
@@ -100,6 +139,7 @@ let recordSuccess = t => {
 }
 
 let recordFailure = t => {
+  t.probeStartedAt = None
   let now = Date.now()
   switch t.internalState {
   | HalfOpenState({failureCount}) =>
