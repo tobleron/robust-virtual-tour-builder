@@ -16,6 +16,9 @@ type cadencePolicy = {
 
 type syncRefs = {
   snapshotTimeoutRef: React.ref<option<int>>,
+  /* The session this tab took its save baseline from. Opening a tour is not an
+     edit, so the baseline is taken once, on arrival. */
+  baselineSessionRef: React.ref<option<string>>,
   lastSnapshotRevisionRef: React.ref<int>,
   lastAssetSyncSignatureRef: React.ref<string>,
   latestStateRef: React.ref<state>,
@@ -88,6 +91,28 @@ let useScheduledServerAutosave = (
       },
     )
   })
+
+  /* Arriving at a saved tour is not an edit. The revision counter starts below
+     any loaded state, so a tab that merely opened a project considered it
+     unsaved and posted a snapshot, which advanced the server's version and made
+     the tab that actually held the edit stale: "I opened it in another window
+     to look" broke the first tab's next save. A tab that has never saved takes
+     its baseline on arrival instead, and sends nothing until something changes.
+     Work that has no session yet keeps creating one on its first autosave,
+     which is how a fresh import reaches the server at all. */
+  React.useEffect2(() => {
+    if !isProjectLoading && refs.lastSnapshotRevisionRef.current < 0 {
+      switch state.sessionId {
+      | Some(_)
+        if Array.length(SceneInventory.getActiveScenes(state.inventory, state.sceneOrder)) > 0 =>
+        refs.baselineSessionRef.current = state.sessionId
+        refs.lastSnapshotRevisionRef.current = state.structuralRevision
+        SaveStatus.set(SaveStatus.Saved)
+      | _ => ()
+      }
+    }
+    None
+  }, (state.sessionId, isProjectLoading))
 
   React.useEffect5(() => {
     let prefs = PersistencePreferences.get()
@@ -196,7 +221,13 @@ let useScheduledServerAutosave = (
                 } else {
                   SaveStatus.set(SaveStatus.Failed(msg))
                 }
-                Api.ProjectApi.reportBackgroundSaveFailure(msg)
+                /* The badge already says the change is not on the server, and
+                   the conflict has its own two buttons. Announcing it again as
+                   a background save failure was the third stacked message for
+                   one refused write. */
+                if !conflict {
+                  Api.ProjectApi.reportBackgroundSaveFailure(msg)
+                }
                 /* "Not saved - retrying" has to be true. Two automatic retries
                    with a pause between them, then the person's Retry button is
                    the way back - and a successful save clears the count. */
