@@ -1037,4 +1037,31 @@ let _ = describe("TourTemplates", () => {
     t->expect(String.includes(html, ">RENT</span>"))->Expect.toBe(false)
     t->expect(String.includes(html, ">SALE</span>"))->Expect.toBe(false)
   })
+
+  /* The blob package and the in-app preview use their own export types, and
+     each one has to map to a resolution, decide whether a file:// page may run
+     it, and pick the interaction shell. None of that was covered. */
+  test("a blob export type maps to its resolution and shell", t => {
+    let html4k = generateTourHTML(
+      [mockScene1, mockScene2], "Tour", None, "desktop_blob_4k_landscape_touch", 4000, 150, "1.0.0",
+    )
+    t->expectToContain(html4k, "assets/images/scene1.webp")
+    t->expectToContain(html4k, "const FORCED_EXPORT_INTERACTION_SHELL = \"landscape-touch\";")
+
+    let html2k = generateTourHTML(
+      [mockScene1, mockScene2], "Tour", None, "desktop_blob_2k", 4000, 150, "1.0.0",
+    )
+    t->expectToContain(html2k, "assets/images/scene1.webp")
+    t->expectToContain(html2k, "const FORCED_EXPORT_INTERACTION_SHELL = \"\";")
+  })
+
+  test("the portrait banner shows the phone numbers it was given", t => {
+    let html = generateTourHTML(
+      [mockScene1, mockScene2], "Tour", None, "hd", 4000, 150, "1.0.0",
+      ~marketingPhone1="0100 111 2222", ~marketingPhone2="0100 333 4444", ~marketingShowRent=true,
+    )
+    t->expectToContain(html, "0100 111 2222")
+    t->expectToContain(html, "0100 333 4444")
+    t->expect(countOccurrences(html, ">RENT</span>") >= 2)->Expect.toBe(true)
+  })
 })
