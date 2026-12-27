@@ -31,13 +31,12 @@ test('hiding the tab sends the unsaved edit to the server', async ({ page }) => 
     }
   });
 
-  const firstRow = page.locator('.scene-item').first();
-  await firstRow.getByRole('button', { name: /^Actions for / }).click();
-  await page.getByRole('menuitem', { name: /Name this room/i }).click();
-  const input = page.getByTestId('scene-room-name-input');
+  /* Rename the tour: one field, a structural change, no row menu involved. */
+  const input = page.locator('#project-name-input');
   await expect(input).toBeVisible();
   await input.fill('Flush room');
   await input.press('Enter');
+  await page.waitForTimeout(300);
 
   /* Close at once, well inside the four second idle delay, so the write that
      lands can only be the flush. pagehide is the event a real browser fires
