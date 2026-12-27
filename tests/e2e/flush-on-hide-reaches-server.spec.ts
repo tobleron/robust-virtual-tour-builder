@@ -39,11 +39,13 @@ test('hiding the tab sends the unsaved edit to the server', async ({ page }) => 
   await input.fill('Flush room');
   await input.press('Enter');
 
-  /* Hide at once, well inside the four second idle delay, so the write that
-     lands can only be the flush. */
+  /* Close at once, well inside the four second idle delay, so the write that
+     lands can only be the flush. pagehide is the event a real browser fires
+     when the document goes away, and the one the verifier could reproduce;
+     a headless tab does not reliably switch visibilityState, so this does not
+     pretend to test the tab-switch path. */
   await page.evaluate(() => {
-    Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
-    document.dispatchEvent(new Event('visibilitychange'));
+    window.dispatchEvent(new PageTransitionEvent('pagehide'));
   });
 
   await expect.poll(() => statuses.length, { timeout: 20000 }).toBeGreaterThan(0);

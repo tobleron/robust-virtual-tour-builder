@@ -49,6 +49,16 @@ let intMin = (a: int, b: int) =>
 
 let maxAutomaticRetries = 20
 
+/* Whether the flush on hide can ask for keepalive.
+
+   Keepalive has a body limit of about 64KB. A payload past it is still sent -
+   this flush is the last chance the tab has to reach the server - just as an
+   ordinary fetch, which the browser may cancel with the document. Sending
+   nothing would be a silent drop, and it would hit hardest on the biggest
+   tours, which are the ones a person least wants to lose. */
+let flushKeepaliveFor = (projectData: JSON.t): bool =>
+  String.length(jsonStringify(projectData)) < 60000
+
 let boolInt = b => b ? 1 : 0
 
 let useScheduledServerAutosave = (
@@ -368,14 +378,7 @@ let useFlushServerAutosave = (
       ) {
         let projectData = ProjectSystem.encodeProjectFromState(flushState)
         let baseUpdatedAt = ServerVersion.forSession(~sessionId=flushState.sessionId)
-        /* This write has to survive the page it is made from: the tab is closing
-           or going to the background. A normal fetch is cancelled with the
-           document, so this one request asks for keepalive. Keepalive has a
-           body limit of about 64KB, and a package past that is better sent
-           normally than dropped as a browser error, so the flag follows the
-           size. */
-        let flushKeepalive =
-          String.length(jsonStringify(projectData)) < 60000
+        let flushKeepalive = flushKeepaliveFor(projectData)
         let syncPromise = switch flushState.sessionId {
         | Some(id) =>
           Api.ProjectApi.syncSnapshot(
