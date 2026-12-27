@@ -967,4 +967,41 @@ let _ = describe("TourTemplates", () => {
     t->expectToContain(html, "&lt;script&gt;alert(&#39;xss&#39;)&lt;/script&gt;")
     t->expect(String.includes(html, "<script>alert('xss')</script>"))->Expect.toBe(false)
   })
+
+  /* The package is what a client opens, and it 404'd every scene on the branch
+     that shipped it: the archive wrote "Scene 1.webp" and the tour asked for
+     "Scene 1". These assertions are the ones that would have caught it. */
+  test("every resolution names the panorama file the archive carries", t => {
+    ["4k", "2k", "hd"]->Array.forEach(exportType => {
+      let html = generateTourHTML([mockScene1, mockScene2], "Tour", None, exportType, 4000, 150, "1.0.0")
+      t->expectToContain(html, "assets/images/scene1.webp")
+      t->expectToContain(html, "assets/images/scene2.webp")
+    })
+  })
+
+  test("the first frame background uses the same file name as the panorama", t => {
+    let html = generateTourHTML([mockScene1, mockScene2], "Tour", None, "4k", 4000, 150, "1.0.0")
+    t->expectToContain(html, "../assets/images/scene1.webp")
+  })
+
+  test("the tour and the archive agree on the image name for every format", t => {
+    ["Scene 1.jpg", "Scene 1.jpeg", "Scene 1.webp", "Scene 1.png", "Scene 1", "  "]->Array.forEach(
+      name => {
+        let fromTour = ExportNaming.imageName(~sceneName=name, ~fallback="scene-1")
+        let fromArchive = ExporterPackagingAssets.toWebpFilename(name, ~fallback="scene-1")
+        t->expect(fromTour == fromArchive)->Expect.toBe(true)
+        t->expectToContain(fromTour, ".webp")
+      },
+    )
+  })
+
+  /* A scene can carry its image inline as a data URI (the blob package and the
+     in-app preview do). That value is the image, not a file name: naming it as
+     a file would append ".webp" to the base64 and break the first frame. */
+  test("a scene that carries its image inline keeps the data URI intact", t => {
+    let inline = {...mockScene1, id: "inline-1", name: "data:image/png;base64,AAAA"}
+    let html = generateTourHTML([inline, mockScene2], "Tour", None, "4k", 4000, 150, "1.0.0")
+    t->expectToContain(html, "data:image/png;base64,AAAA")
+    t->expect(String.includes(html, "base64,AAAA.webp"))->Expect.toBe(false)
+  })
 })
