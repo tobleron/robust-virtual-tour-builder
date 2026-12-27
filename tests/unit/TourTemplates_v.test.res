@@ -1004,4 +1004,37 @@ let _ = describe("TourTemplates", () => {
     t->expectToContain(html, "data:image/png;base64,AAAA")
     t->expect(String.includes(html, "base64,AAAA.webp"))->Expect.toBe(false)
   })
+
+  /* The marketing banner is what a client sees on the tour itself, and its
+     chips are three independent switches. Cover the combinations rather than
+     the happy path only. */
+  test("the marketing banner shows the chips it was given", t => {
+    let rentOnly = generateTourHTML(
+      [mockScene1, mockScene2], "Tour", None, "4k", 4000, 150, "1.0.0",
+      ~marketingBody="Sea view, two bedrooms", ~marketingShowRent=true,
+    )
+    t->expectToContain(rentOnly, ">RENT</span>")
+    t->expect(String.includes(rentOnly, ">SALE</span>"))->Expect.toBe(false)
+    t->expectToContain(rentOnly, "Sea view, two bedrooms")
+
+    let saleOnly = generateTourHTML(
+      [mockScene1, mockScene2], "Tour", None, "4k", 4000, 150, "1.0.0",
+      ~marketingShowSale=true,
+    )
+    t->expectToContain(saleOnly, ">SALE</span>")
+    t->expect(String.includes(saleOnly, ">RENT</span>"))->Expect.toBe(false)
+
+    let both = generateTourHTML(
+      [mockScene1, mockScene2], "Tour", None, "4k", 4000, 150, "1.0.0",
+      ~marketingBody="Corner unit", ~marketingShowRent=true, ~marketingShowSale=true,
+    )
+    t->expectToContain(both, ">RENT</span>")
+    t->expectToContain(both, ">SALE</span>")
+  })
+
+  test("a tour with nothing to advertise carries no banner", t => {
+    let html = generateTourHTML([mockScene1, mockScene2], "Tour", None, "4k", 4000, 150, "1.0.0")
+    t->expect(String.includes(html, ">RENT</span>"))->Expect.toBe(false)
+    t->expect(String.includes(html, ">SALE</span>"))->Expect.toBe(false)
+  })
 })
