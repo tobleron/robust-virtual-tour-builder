@@ -106,6 +106,7 @@ module InnerApp = {
     }
     let snapshotTimeoutRef = React.useRef(None)
     let baselineSessionRef = React.useRef(None)
+    let lastSentPayloadRef = React.useRef(None)
     let lastSnapshotRevisionRef = React.useRef(-1)
     let lastAssetSyncSignatureRef = React.useRef("")
     let latestStateRef = React.useRef(state)
@@ -117,6 +118,7 @@ module InnerApp = {
     let syncRefs: AppAutosave.syncRefs = {
       snapshotTimeoutRef,
       baselineSessionRef,
+      lastSentPayloadRef,
       lastSnapshotRevisionRef,
       lastAssetSyncSignatureRef,
       latestStateRef,

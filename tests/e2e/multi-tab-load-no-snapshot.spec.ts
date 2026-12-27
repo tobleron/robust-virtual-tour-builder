@@ -53,6 +53,18 @@ test('a tab that only opens the tour writes no snapshot', async ({ browser }) =>
     .poll(async () => (sessionId = await sessionIdOf(owner)), { timeout: 120000 })
     .not.toBe('');
 
+  /* The tab that holds the work edits first, so the second window opens a tour
+     that has real unsaved-to-this-tab state behind it - the case the verifier
+     hit, where the new tab restored the shared draft and pushed it. */
+  const firstRow = owner.locator('.scene-item').first();
+  await firstRow.getByRole('button', { name: /^Actions for / }).click();
+  await owner.getByRole('menuitem', { name: /Name this room/i }).click();
+  const nameInput = owner.getByTestId('scene-room-name-input');
+  await expect(nameInput).toBeVisible();
+  await nameInput.fill('Owner room');
+  await nameInput.press('Enter');
+  await owner.waitForTimeout(9000);
+
   const watcher = await context.newPage();
   const snapshotPosts: string[] = [];
   watcher.on('request', request => {
@@ -67,5 +79,14 @@ test('a tab that only opens the tour writes no snapshot', async ({ browser }) =>
   await watcher.waitForTimeout(9000);
 
   expect(snapshotPosts, 'a load must not post a snapshot').toEqual([]);
+  // And the tab that holds the work can still save: nothing B did made it stale.
+  await owner.bringToFront();
+  const saveButton = owner.getByRole('button', { name: 'Save to Server', exact: true });
+  if (await saveButton.isVisible({ timeout: 5000 }).catch(() => false)) {
+    await saveButton.click();
+  }
+  await owner.waitForTimeout(5000);
+  const ownerBody = await owner.locator('body').innerText();
+  expect(ownerBody).not.toContain('changed on the server');
   await context.close();
 });
