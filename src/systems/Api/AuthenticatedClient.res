@@ -11,6 +11,7 @@ let requestWithRetry = (
   ~retryConfig: option<Retry.config>=?,
   ~operationId: option<string>=?,
   ~dedupeKey: option<string>=?,
+  ~keepalive=false,
   (),
 ) => {
   // Inject Request ID for distributed tracing and retry linking
@@ -49,6 +50,7 @@ let requestWithRetry = (
           ~requestId,
           ~operationId?,
           ~bypassOfflineGate=true,
+          ~keepalive,
           (),
         ),
       ~signal=resolvedSignal,
