@@ -73,7 +73,7 @@ let useScheduledServerAutosave = (
         let latestScenes = SceneInventory.getActiveScenes(syncState.inventory, syncState.sceneOrder)
         if refs.syncInFlightRef.current || Array.length(latestScenes) == 0 {
           ()
-        } else if syncState.structuralRevision > refs.lastSnapshotRevisionRef.current {
+        } else if SaveIntent.isDirty() {
           refs.syncInFlightRef.current = true
           let projectData = ProjectSystem.encodeProjectFromState(syncState)
           let syncPromise = switch syncState.sessionId {
@@ -86,6 +86,7 @@ let useScheduledServerAutosave = (
               switch result {
               | Ok(syncResult) =>
                 refs.lastSnapshotRevisionRef.current = syncState.structuralRevision
+                SaveIntent.clear()
                 refs.lastServerSyncAtMsRef.current = Date.now()
                 refs.dirtySinceMsRef.current = 0.0
                 refs.burstChangeCountRef.current = 0
@@ -198,7 +199,7 @@ let useFlushServerAutosave = (
         !isProjectLoading &&
         !bootBlocked &&
         Array.length(activeScenes) > 0 &&
-        flushState.structuralRevision > refs.lastSnapshotRevisionRef.current
+        SaveIntent.isDirty()
       ) {
         let projectData = ProjectSystem.encodeProjectFromState(flushState)
         let syncPromise = switch flushState.sessionId {
@@ -211,6 +212,7 @@ let useFlushServerAutosave = (
           switch result {
           | Ok(syncResult) =>
             refs.lastSnapshotRevisionRef.current = flushState.structuralRevision
+            SaveIntent.clear()
             refs.lastServerSyncAtMsRef.current = Date.now()
             let assetSignature = localAssetSyncSignature(flushState)
             if assetSignature != "" && assetSignature != refs.lastAssetSyncSignatureRef.current {

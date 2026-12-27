@@ -200,6 +200,15 @@ let rec reduceWithDepth = (state: state, action: Actions.action, depth: int): st
     let nextState = applyRoutedPipeline(state, action)
 
     if isStructuralMutation(action) && nextState !== state {
+      /* What counts as a change a person made. The load path and the passes it
+         runs afterwards change the project without anyone touching it, and a tab
+         that saved on those advanced the server's version and made the tab
+         holding the real edit stale. */
+      switch action {
+      | Actions.LoadProject(_) | Actions.Reset => SaveIntent.clear()
+      | Actions.SyncSceneNames | Actions.SetExifReport(_) | Actions.PatchSceneThumbnail(_, _) => ()
+      | _ => SaveIntent.markDirty()
+      }
       {...nextState, structuralRevision: nextState.structuralRevision + 1}
     } else {
       nextState

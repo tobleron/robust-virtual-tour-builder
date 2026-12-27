@@ -24,6 +24,9 @@ let saveToServerInner = async (~state, ~dispatch, ~onPhase: option<string => uni
 
   switch snapshotResult {
   | Ok(syncResult) =>
+    /* A save the person asked for settles the intent flag as well, so the
+       autosave does not immediately write the same thing again. */
+    SaveIntent.clear()
     if state.sessionId == None {
       dispatch(Actions.SetSessionId(syncResult.sessionId))
     }
