@@ -6,6 +6,7 @@ open ReBindings
 @val external setTimeoutMs: (unit => unit, int) => int = "setTimeout"
 @val external clearTimeoutMs: int => unit = "clearTimeout"
 @val @scope("document") external documentVisibilityState: string = "visibilityState"
+@val external jsonStringify: JSON.t => string = "JSON.stringify"
 
 type cadencePolicy = {
   idleDelayMs: int,
@@ -19,6 +20,10 @@ type syncRefs = {
   /* The session this tab took its save baseline from. Opening a tour is not an
      edit, so the baseline is taken once, on arrival. */
   baselineSessionRef: React.ref<option<string>>,
+  /* The payload this tab last put on the server, as a string. Arriving at a
+     tour and the state churn that follows a load must not count as a change, so
+     an autosave compares the payload it would send with this before sending. */
+  lastSentPayloadRef: React.ref<option<string>>,
   lastSnapshotRevisionRef: React.ref<int>,
   lastAssetSyncSignatureRef: React.ref<string>,
   latestStateRef: React.ref<state>,
@@ -107,6 +112,9 @@ let useScheduledServerAutosave = (
         if Array.length(SceneInventory.getActiveScenes(state.inventory, state.sceneOrder)) > 0 =>
         refs.baselineSessionRef.current = state.sessionId
         refs.lastSnapshotRevisionRef.current = state.structuralRevision
+        refs.lastSentPayloadRef.current = Some(
+          jsonStringify(ProjectSystem.encodeProjectFromState(state)),
+        )
         SaveStatus.set(SaveStatus.Saved)
       | _ => ()
       }
@@ -147,9 +155,17 @@ let useScheduledServerAutosave = (
         if refs.syncInFlightRef.current || Array.length(latestScenes) == 0 {
           ()
         } else if syncState.structuralRevision > refs.lastSnapshotRevisionRef.current {
+          let projectData = ProjectSystem.encodeProjectFromState(syncState)
+          /* Nothing changed in what would be sent, so there is nothing to send.
+             The state churn that follows a load (an active scene being chosen,
+             a viewer settling) bumps the revision without changing the tour,
+             and posting it advanced the server's version and made the tab that
+             held the real edit stale. */
+          if refs.lastSentPayloadRef.current == Some(jsonStringify(projectData)) {
+            refs.lastSnapshotRevisionRef.current = syncState.structuralRevision
+          } else {
           refs.syncInFlightRef.current = true
           SaveStatus.set(SaveStatus.Saving)
-          let projectData = ProjectSystem.encodeProjectFromState(syncState)
           let baseUpdatedAt = ServerVersion.forSession(~sessionId=syncState.sessionId)
           let syncPromise = switch syncState.sessionId {
           | Some(id) =>
@@ -167,6 +183,7 @@ let useScheduledServerAutosave = (
               switch result {
               | Ok(syncResult) =>
                 refs.lastSnapshotRevisionRef.current = syncState.structuralRevision
+                refs.lastSentPayloadRef.current = Some(jsonStringify(projectData))
                 refs.lastServerSyncAtMsRef.current = Date.now()
                 ServerVersion.record(
                   ~sessionId=syncResult.sessionId,
@@ -268,6 +285,7 @@ let useScheduledServerAutosave = (
             },
           )
           ->ignore
+          }
         }
       }, delayMs)
       refs.snapshotTimeoutRef.current = Some(timeoutId)
@@ -357,6 +375,10 @@ let useFlushServerAutosave = (
         flushState.structuralRevision > refs.lastSnapshotRevisionRef.current
       ) {
         let projectData = ProjectSystem.encodeProjectFromState(flushState)
+        /* Same rule as the scheduled save: identical payload, nothing to send. */
+        if refs.lastSentPayloadRef.current == Some(jsonStringify(projectData)) {
+          refs.lastSnapshotRevisionRef.current = flushState.structuralRevision
+        } else {
         let baseUpdatedAt = ServerVersion.forSession(~sessionId=flushState.sessionId)
         let syncPromise = switch flushState.sessionId {
         | Some(id) =>
@@ -375,6 +397,7 @@ let useFlushServerAutosave = (
           switch result {
           | Ok(syncResult) =>
             refs.lastSnapshotRevisionRef.current = flushState.structuralRevision
+            refs.lastSentPayloadRef.current = Some(jsonStringify(projectData))
             refs.lastServerSyncAtMsRef.current = Date.now()
             ServerVersion.record(
               ~sessionId=syncResult.sessionId,
@@ -413,6 +436,7 @@ let useFlushServerAutosave = (
           Promise.resolve()
         })
         ->ignore
+        }
       }
     }
 
