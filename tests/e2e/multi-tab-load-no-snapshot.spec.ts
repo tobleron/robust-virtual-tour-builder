@@ -79,6 +79,16 @@ test('a tab that only opens the tour writes no snapshot', async ({ browser }) =>
   await watcher.waitForTimeout(9000);
 
   expect(snapshotPosts, 'a load must not post a snapshot').toEqual([]);
+
+  /* The flush-on-hide path takes the same rule. Hiding a tab that changed
+     nothing is not an edit either, and it used to be the other place a load
+     turned into a write. */
+  await watcher.evaluate(() => {
+    Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await watcher.waitForTimeout(4000);
+  expect(snapshotPosts, 'hiding a tab that changed nothing must not post').toEqual([]);
   // And the tab that holds the work can still save: nothing B did made it stale.
   await owner.bringToFront();
   const saveButton = owner.getByRole('button', { name: 'Save to Server', exact: true });
