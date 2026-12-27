@@ -87,6 +87,11 @@ async function preloadDashboardProjectIfRequested() {
       const sessionId = payload.sessionId || projectId;
       window.__VTB_BOOT_PROJECT_DATA__ = normalizeProjectDataForBuilder(sessionId, payload.projectData);
       window.__VTB_BOOT_PROJECT_SESSION_ID__ = sessionId;
+      // The version of the copy being handed to the builder. Taken from this
+      // response, not a follow-up request: a version fetched separately can be
+      // one this tab never rendered.
+      window.__VTB_BOOT_PROJECT_UPDATED_AT__ =
+        typeof payload.updatedAt === 'string' ? payload.updatedAt : undefined;
       const label =
         (payload.projectData && typeof payload.projectData.tourName === 'string' && payload.projectData.tourName.trim()) ||
         'saved tour';
