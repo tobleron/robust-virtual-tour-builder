@@ -234,11 +234,12 @@ let syncSnapshot = (
   ~sessionId: option<string>=?,
   ~projectData: JSON.t,
   ~origin: snapshotOrigin=Auto,
+  ~keepalive=false,
 ): Promise.t<apiResult<snapshotSyncResponse>> =>
   if savingIsBlocked() {
     Promise.resolve(Error(blockedSaveMessage))
   } else {
-    ProjectApiSnapshots.syncSnapshot(~sessionId?, ~projectData, ~origin)
+    ProjectApiSnapshots.syncSnapshot(~sessionId?, ~projectData, ~origin, ~keepalive)
   }
 
 let cleanupBackendCache = (): Promise.t<apiResult<JSON.t>> => {

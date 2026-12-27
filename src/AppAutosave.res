@@ -6,6 +6,7 @@ open ReBindings
 @val external setTimeoutMs: (unit => unit, int) => int = "setTimeout"
 @val external clearTimeoutMs: int => unit = "clearTimeout"
 @val @scope("document") external documentVisibilityState: string = "visibilityState"
+@val external jsonStringify: JSON.t => string = "JSON.stringify"
 
 type cadencePolicy = {
   idleDelayMs: int,
@@ -206,9 +207,22 @@ let useFlushServerAutosave = (
         SaveIntent.isDirty()
       ) {
         let projectData = ProjectSystem.encodeProjectFromState(flushState)
+        /* This write has to survive the page it is made from: the tab is closing
+           or going to the background. A normal fetch is cancelled with the
+           document, so this one request asks for keepalive. Keepalive has a body
+           limit of about 64KB, and a package past that is better sent normally
+           than dropped as a browser error, so the flag follows the size. */
+        let flushKeepalive = String.length(jsonStringify(projectData)) < 60000
         let syncPromise = switch flushState.sessionId {
-        | Some(id) => Api.ProjectApi.syncSnapshot(~sessionId=id, ~projectData, ~origin=Auto)
-        | None => Api.ProjectApi.syncSnapshot(~projectData, ~origin=Auto)
+        | Some(id) =>
+          Api.ProjectApi.syncSnapshot(
+            ~sessionId=id,
+            ~projectData,
+            ~origin=Auto,
+            ~keepalive=flushKeepalive,
+          )
+        | None =>
+          Api.ProjectApi.syncSnapshot(~projectData, ~origin=Auto, ~keepalive=flushKeepalive)
         }
         refs.syncInFlightRef.current = true
         SaveStatus.set(SaveStatus.Saving)
