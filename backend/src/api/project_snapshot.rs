@@ -398,6 +398,32 @@ mod tests {
         );
     }
 
+    /* A create that gets retried must not leave two tours in the dashboard. The
+    same idempotency key has to resolve to the same session, and a different key
+    to a different one. */
+    #[tokio::test]
+    async fn a_retried_create_reuses_the_same_session() {
+        let user = format!("idem-test-{}", Uuid::new_v4());
+        let key = format!("key-{}", Uuid::new_v4());
+
+        let first = resolve_created_session(&user, Some(&key))
+            .await
+            .expect("first create");
+        let retry = resolve_created_session(&user, Some(&key))
+            .await
+            .expect("retry");
+        let other = resolve_created_session(&user, Some(&format!("{key}-other")))
+            .await
+            .expect("other create");
+
+        assert_eq!(first, retry, "a retried create must reuse its project");
+        assert_ne!(first, other, "a different key must create a new project");
+
+        let _ = std::fs::remove_dir_all(
+            StorageManager::get_user_path(&user).expect("user path"),
+        );
+    }
+
     /* The lock is per project: one user's save must not wait behind another
     project's save, or a busy project would slow every other one down.
 
@@ -625,6 +651,72 @@ pub(super) fn validate_snapshot_project(
     Ok(project_data.clone())
 }
 
+const IDEMPOTENCY_DIR: &str = ".idempotency";
+
+/// The key the client sends on every write. Only keys that are safe as a file
+/// name are honoured; anything else is treated as absent.
+fn idempotency_key(req: &HttpRequest) -> Option<String> {
+    req.headers()
+        .get("X-Idempotency-Key")
+        .and_then(|value| value.to_str().ok())
+        .map(|raw| raw.trim().to_string())
+        .filter(|key| {
+            !key.is_empty()
+                && key.len() <= 128
+                && key
+                    .chars()
+                    .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
+        })
+}
+
+/// A create that gets retried must not make a second project.
+///
+/// A save with no session id is a create, and the client retries writes when a
+/// response is lost - so the same save could arrive twice and leave two tours
+/// with the same name in the dashboard. The first request claims the key by
+/// creating a file that holds the session id it minted; a retry finds that file
+/// and saves into the project that already exists.
+async fn resolve_created_session(
+    user_id: &str,
+    key: Option<&str>,
+) -> Result<String, AppError> {
+    let key = match key {
+        Some(key) => key,
+        None => return Ok(Uuid::new_v4().to_string()),
+    };
+    let user_root = StorageManager::get_user_path(user_id).map_err(AppError::IoError)?;
+    let dir = user_root.join(IDEMPOTENCY_DIR);
+    std::fs::create_dir_all(&dir).map_err(AppError::IoError)?;
+    let path = dir.join(format!("{key}.session"));
+    for _ in 0..50 {
+        match std::fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&path)
+        {
+            Ok(mut file) => {
+                use std::io::Write;
+                let session_id = Uuid::new_v4().to_string();
+                file.write_all(session_id.as_bytes())
+                    .map_err(AppError::IoError)?;
+                return Ok(session_id);
+            }
+            Err(err) if err.kind() == std::io::ErrorKind::AlreadyExists => {
+                if let Ok(existing) = std::fs::read_to_string(&path) {
+                    let existing = existing.trim();
+                    if !existing.is_empty() {
+                        return Ok(existing.to_string());
+                    }
+                }
+                // The winner has created the file but not written the id yet.
+                tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+            }
+            Err(err) => return Err(AppError::IoError(err)),
+        }
+    }
+    Ok(Uuid::new_v4().to_string())
+}
+
 pub(super) async fn sync_snapshot(
     req: HttpRequest,
     payload: web::Json<SnapshotSyncPayload>,
@@ -637,10 +729,10 @@ pub(super) async fn sync_snapshot(
 
     let payload = payload.into_inner();
     let validated_project = validate_snapshot_project(&payload.project_data)?;
-    let session_id = payload
-        .session_id
-        .filter(|id| !id.trim().is_empty())
-        .unwrap_or_else(|| uuid::Uuid::new_v4().to_string());
+    let session_id = match payload.session_id.filter(|id| !id.trim().is_empty()) {
+        Some(session_id) => session_id,
+        None => resolve_created_session(&user.id, idempotency_key(&req).as_deref()).await?,
+    };
 
     let project_dir =
         StorageManager::ensure_project_dir(&user.id, &session_id).map_err(AppError::IoError)?;
