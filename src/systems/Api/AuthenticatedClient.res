@@ -142,13 +142,22 @@ let requestWithRetry = (
       | Retry.Exhausted("AbortError") => NotificationManager.dismiss(incidentNotificationId)
       | Retry.Exhausted(error) if RetryClassification.isConnectivityIncidentError(error) =>
         NotificationManager.dismiss(incidentNotificationId)
+      | Retry.Exhausted(error)
+        if RetryClassification.parseHttpStatusCode(error) == Some(409) =>
+        /* A refused write is not a failed request. The save path owns that
+           conversation: the badge says the change is not saved and the person
+           chooses which version wins. A generic "Request failed" toast here
+           put raw HTTP in front of them on top of the honest message. */
+        NotificationManager.dismiss(incidentNotificationId)
       | Retry.Exhausted(error) =>
         NotificationManager.dispatch({
           id: incidentNotificationId,
           importance: Error,
           context: Operation("api"),
           message: "Request failed.",
-          details: Some(error),
+          /* One sentence, never the body: the machine string carries JSON, a
+             status code and a timestamp that belong in the log. */
+          details: Some(ApiErrorMessage.toUserMessage(error)),
           action: None,
           duration: NotificationTypes.defaultTimeoutMs(Error),
           dismissible: true,

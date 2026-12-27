@@ -71,20 +71,27 @@ let saveToServerInner = async (~state, ~dispatch, ~onPhase: option<string => uni
       true
     }
   | Error(msg) =>
-    SaveStatus.set(
-      String.includes(msg, "Status 409") ? SaveStatus.Conflict : SaveStatus.Failed(msg),
-    )
-    NotificationManager.dispatch({
-      id: "",
-      importance: Error,
-      context: Operation("sidebar_save_server"),
-      message: "Server save failed",
-      details: Some(msg),
-      action: None,
-      duration: NotificationTypes.defaultTimeoutMs(Error),
-      dismissible: true,
-      createdAt: Date.now(),
-    })
+    let conflict = String.includes(msg, "Status 409")
+    SaveStatus.set(conflict ? SaveStatus.Conflict : SaveStatus.Failed(msg))
+    /* A refused write is not a failed save on the server, and it already has its
+       own message: the badge says the change is not saved and the two buttons
+       ask which version wins. A toast on top of that was the first of three
+       stacked messages for one 409. */
+    if !conflict {
+      NotificationManager.dispatch({
+        id: "",
+        importance: Error,
+        context: Operation("sidebar_save_server"),
+        message: "Server save failed",
+        /* A sentence, not the machine string: the body, the status code and the
+           timestamp stay in the log. */
+        details: Some(ApiErrorMessage.toUserMessage(msg)),
+        action: None,
+        duration: NotificationTypes.defaultTimeoutMs(Error),
+        dismissible: true,
+        createdAt: Date.now(),
+      })
+    }
     false
   }
 }
