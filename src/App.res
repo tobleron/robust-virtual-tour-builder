@@ -15,6 +15,7 @@ module InnerApp = {
   @val external bootProjectData: option<JSON.t> = "window.__VTB_BOOT_PROJECT_DATA__"
   @val external bootProjectSessionId: option<string> = "window.__VTB_BOOT_PROJECT_SESSION_ID__"
   @val external bootProjectLabel: option<string> = "window.__VTB_BOOT_PROJECT_LABEL__"
+  @val external bootProjectUpdatedAt: option<string> = "window.__VTB_BOOT_PROJECT_UPDATED_AT__"
   @val external setTimeoutMs: (unit => unit, int) => int = "setTimeout"
   @val external clearTimeoutMs: int => unit = "clearTimeout"
   @val @scope("document") external documentVisibilityState: string = "visibilityState"
@@ -178,6 +179,7 @@ module InnerApp = {
       ~bootProjectData,
       ~bootProjectSessionId,
       ~bootProjectLabel,
+      ~bootProjectUpdatedAt,
       ~bootLastSyncAt=bootLastSyncAt.current,
       ~getContentSignature=() => ProjectContentSignature.compute(getState()),
       ~bootDraftSignature=bootDraftSignature.current,
