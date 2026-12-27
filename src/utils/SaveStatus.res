@@ -4,7 +4,7 @@
    twenty-four seconds a failing save spent retrying, which is how someone
    closes a tab believing their tour is stored. */
 
-type status = Saved | Saving | Failed(string) | Paused
+type status = Saved | Saving | Failed(string) | Paused | Conflict
 
 let current = ref(Saved)
 let listeners = ref([])
@@ -30,12 +30,22 @@ let label = (status: status) =>
   /* The server is not reachable at all: saying "retrying" over a loop that the
      circuit breaker is short-circuiting would be a promise the app cannot keep. */
   | Paused => "Not saved - server not responding"
+  /* A refused save is not a lost one: the edit is still on screen and still in
+     the draft. Saying only "not saved" would leave the person wondering whether
+     their work survived. */
+  | Conflict => "Not saved - this tour was changed somewhere else. Your edit was not written over it."
   }
 
 let isFailed = (status: status) =>
   switch status {
-  | Failed(_) | Paused => true
+  | Failed(_) | Paused | Conflict => true
   | Saved | Saving => false
+  }
+
+let isConflict = (status: status) =>
+  switch status {
+  | Conflict => true
+  | _ => false
   }
 
 /* A project that was opened with a newer local draft the app could not apply.

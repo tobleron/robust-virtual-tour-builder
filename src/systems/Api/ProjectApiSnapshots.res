@@ -75,6 +75,7 @@ let syncSnapshot = (
   ~sessionId: option<string>=?,
   ~projectData: JSON.t,
   ~origin: snapshotOrigin=Auto,
+  ~baseUpdatedAt: option<string>=?,
 ): Promise.t<apiResult<snapshotSyncResponse>> => {
   RequestQueue.schedule(() => {
     let body = JsonCombinators.Json.Encode.object([
@@ -86,6 +87,13 @@ let syncSnapshot = (
         },
       ),
       ("projectData", projectData),
+      (
+        "baseUpdatedAt",
+        switch baseUpdatedAt {
+        | Some(updatedAt) => JsonCombinators.Json.Encode.string(updatedAt)
+        | None => JsonCombinators.Json.Encode.null
+        },
+      ),
       (
         "saveOrigin",
         JsonCombinators.Json.Encode.string(

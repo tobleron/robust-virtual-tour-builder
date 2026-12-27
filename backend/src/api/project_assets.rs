@@ -326,8 +326,13 @@ pub(super) async fn load_dashboard_project(
         StorageManager::get_user_project_path(&user.id, &session_id).map_err(AppError::IoError)?;
     let project_data = project_snapshot::read_snapshot(&project_dir)?;
     repair_missing_project_assets(&user_root, &project_dir, &project_data)?;
+    /* The version this tab is now editing. Without it the first save from a
+       freshly opened tab has no baseline and is written unconditionally, which
+       is exactly how a second tab silently replaced the first. */
+    let updated_at = project_snapshot::current_updated_at(&project_dir);
     Ok(HttpResponse::Ok().json(json!({
         "sessionId": session_id,
-        "projectData": project_data
+        "projectData": project_data,
+        "updatedAt": updated_at
     })))
 }

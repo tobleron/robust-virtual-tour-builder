@@ -138,10 +138,17 @@ let useBootProject = (
       let _ = %raw(
         "((w) => { w.__VTB_BOOT_PROJECT_DATA__ = undefined; w.__VTB_BOOT_PROJECT_SESSION_ID__ = undefined; w.__VTB_BOOT_PROJECT_LABEL__ = undefined; })(window)"
       )
-      loadSavedProject(
-        ~sessionId,
-        ~projectData,
-        ~label=bootProjectLabel->Option.getOr("saved tour"),
+      /* The version is read before the project reaches the screen, so this
+         tab's first autosave already knows what it is based on. Fetching it at
+         save time instead would read the version somebody else just wrote, and
+         every save would look current. */
+      ServerVersionHydrate.hydrate(~sessionId)
+      ->Promise.then(_ =>
+        loadSavedProject(
+          ~sessionId,
+          ~projectData,
+          ~label=bootProjectLabel->Option.getOr("saved tour"),
+        )
       )
       ->Promise.then(_ => {
         clearBuilderBootState()

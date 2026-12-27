@@ -125,8 +125,15 @@ let useScheduledServerAutosave = (
           refs.syncInFlightRef.current = true
           SaveStatus.set(SaveStatus.Saving)
           let projectData = ProjectSystem.encodeProjectFromState(syncState)
+          let baseUpdatedAt = ServerVersion.forSession(~sessionId=syncState.sessionId)
           let syncPromise = switch syncState.sessionId {
-          | Some(id) => Api.ProjectApi.syncSnapshot(~sessionId=id, ~projectData, ~origin=Auto)
+          | Some(id) =>
+            Api.ProjectApi.syncSnapshot(
+              ~sessionId=id,
+              ~projectData,
+              ~origin=Auto,
+              ~baseUpdatedAt?,
+            )
           | None => Api.ProjectApi.syncSnapshot(~projectData, ~origin=Auto)
           }
           syncPromise
@@ -136,6 +143,10 @@ let useScheduledServerAutosave = (
               | Ok(syncResult) =>
                 refs.lastSnapshotRevisionRef.current = syncState.structuralRevision
                 refs.lastServerSyncAtMsRef.current = Date.now()
+                ServerVersion.record(
+                  ~sessionId=syncResult.sessionId,
+                  ~updatedAt=syncResult.updatedAt,
+                )
             LastServerSync.record(~sessionId=syncResult.sessionId)
                 LastServerSync.record(~sessionId=syncResult.sessionId)
                 refs.dirtySinceMsRef.current = 0.0
@@ -173,7 +184,14 @@ let useScheduledServerAutosave = (
                    tour unsaved and silent. Wait out the breaker's own cooldown
                    instead, and say what is actually happening. */
                 let breakerOpen = String.includes(msg, "CircuitOpen")
-                if breakerOpen {
+                /* A refused write is not a failure to retry: the server holds
+                   someone else's newer copy, and retrying the same base would
+                   be refused again. The edit stays on screen and in the draft
+                   until the person decides which version wins. */
+                let conflict = String.includes(msg, "Status 409")
+                if conflict {
+                  SaveStatus.set(SaveStatus.Conflict)
+                } else if breakerOpen {
                   SaveStatus.set(SaveStatus.Paused)
                 } else {
                   SaveStatus.set(SaveStatus.Failed(msg))
@@ -189,7 +207,7 @@ let useScheduledServerAutosave = (
                    there, and the count is capped only so a dead server is not
                    hammered forever - ten minutes of tries covers a normal
                    outage and the person still has Retry after that. */
-                if failureRetriesRef.current < maxAutomaticRetries {
+                if !conflict && failureRetriesRef.current < maxAutomaticRetries {
                   failureRetriesRef.current = failureRetriesRef.current + 1
                   let delayMs = if breakerOpen {
                     30000
@@ -308,8 +326,15 @@ let useFlushServerAutosave = (
         flushState.structuralRevision > refs.lastSnapshotRevisionRef.current
       ) {
         let projectData = ProjectSystem.encodeProjectFromState(flushState)
+        let baseUpdatedAt = ServerVersion.forSession(~sessionId=flushState.sessionId)
         let syncPromise = switch flushState.sessionId {
-        | Some(id) => Api.ProjectApi.syncSnapshot(~sessionId=id, ~projectData, ~origin=Auto)
+        | Some(id) =>
+          Api.ProjectApi.syncSnapshot(
+            ~sessionId=id,
+            ~projectData,
+            ~origin=Auto,
+            ~baseUpdatedAt?,
+          )
         | None => Api.ProjectApi.syncSnapshot(~projectData, ~origin=Auto)
         }
         refs.syncInFlightRef.current = true
@@ -320,6 +345,10 @@ let useFlushServerAutosave = (
           | Ok(syncResult) =>
             refs.lastSnapshotRevisionRef.current = flushState.structuralRevision
             refs.lastServerSyncAtMsRef.current = Date.now()
+            ServerVersion.record(
+              ~sessionId=syncResult.sessionId,
+              ~updatedAt=syncResult.updatedAt,
+            )
             LastServerSync.record(~sessionId=syncResult.sessionId)
             let assetSignature = localAssetSyncSignature(flushState)
             if assetSignature != "" && assetSignature != refs.lastAssetSyncSignatureRef.current {

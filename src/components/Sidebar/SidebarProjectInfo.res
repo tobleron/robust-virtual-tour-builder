@@ -40,12 +40,22 @@ let make = React.memo((~localTourName, ~onTourNameChange, ~onUploadClick, ~disab
         />
         <SaveStatusBadge
           onRetry={() => {
+            /* "Keep mine": the tab's own copy is what the person chose, so the
+               next save is sent without a base version and replaces what the
+               server holds. */
+            if SaveStatus.isConflict(SaveStatus.get()) {
+              switch AppStateBridge.getState().sessionId {
+              | Some(id) => ServerVersion.forget(~sessionId=id)
+              | None => ()
+              }
+            }
             PersistenceLayer.flushNow(
               ~state=AppStateBridge.getState(),
               ~reason="save-status-retry",
             )
             SaveStatus.requestRetry()
           }}
+          onLoadTheirs={() => UseSidebarProcessing.reloadPage()}
         />
       </div>
     </div>

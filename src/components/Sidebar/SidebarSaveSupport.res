@@ -17,8 +17,15 @@ let localAssetCount = (state: Types.state): int => {
 
 let saveToServerInner = async (~state, ~dispatch, ~onPhase: option<string => unit>=?) => {
   let projectData = ProjectSystem.encodeProjectFromState(state)
+  let baseUpdatedAt = ServerVersion.forSession(~sessionId=state.sessionId)
   let snapshotResult = switch state.sessionId {
-  | Some(id) => await Api.ProjectApi.syncSnapshot(~sessionId=id, ~projectData, ~origin=Manual)
+  | Some(id) =>
+    await Api.ProjectApi.syncSnapshot(
+      ~sessionId=id,
+      ~projectData,
+      ~origin=Manual,
+      ~baseUpdatedAt?,
+    )
   | None => await Api.ProjectApi.syncSnapshot(~projectData, ~origin=Manual)
   }
 
@@ -33,6 +40,7 @@ let saveToServerInner = async (~state, ~dispatch, ~onPhase: option<string => uni
        at risk when it is on the server. */
     SaveStatus.set(SaveStatus.Saved)
     LastServerSync.record(~sessionId=syncResult.sessionId)
+    ServerVersion.record(~sessionId=syncResult.sessionId, ~updatedAt=syncResult.updatedAt)
     let assetsToSync = localAssetCount(state)
     if assetsToSync > 0 {
       switch onPhase {
@@ -63,7 +71,9 @@ let saveToServerInner = async (~state, ~dispatch, ~onPhase: option<string => uni
       true
     }
   | Error(msg) =>
-    SaveStatus.set(SaveStatus.Failed(msg))
+    SaveStatus.set(
+      String.includes(msg, "Status 409") ? SaveStatus.Conflict : SaveStatus.Failed(msg),
+    )
     NotificationManager.dispatch({
       id: "",
       importance: Error,
