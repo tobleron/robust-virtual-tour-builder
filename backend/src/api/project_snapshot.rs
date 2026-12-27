@@ -419,9 +419,7 @@ mod tests {
         assert_eq!(first, retry, "a retried create must reuse its project");
         assert_ne!(first, other, "a different key must create a new project");
 
-        let _ = std::fs::remove_dir_all(
-            StorageManager::get_user_path(&user).expect("user path"),
-        );
+        let _ = std::fs::remove_dir_all(StorageManager::get_user_path(&user).expect("user path"));
     }
 
     /* The lock is per project: one user's save must not wait behind another
@@ -676,10 +674,7 @@ fn idempotency_key(req: &HttpRequest) -> Option<String> {
 /// with the same name in the dashboard. The first request claims the key by
 /// creating a file that holds the session id it minted; a retry finds that file
 /// and saves into the project that already exists.
-async fn resolve_created_session(
-    user_id: &str,
-    key: Option<&str>,
-) -> Result<String, AppError> {
+async fn resolve_created_session(user_id: &str, key: Option<&str>) -> Result<String, AppError> {
     let key = match key {
         Some(key) => key,
         None => return Ok(Uuid::new_v4().to_string()),
