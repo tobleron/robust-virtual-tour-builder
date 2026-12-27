@@ -17,6 +17,29 @@ let profileToKey = (profile: SidebarBase.SidebarTypes.publishProfile): string =>
    headline stays short so it is not cut off; the sentence goes in the details
    line, which has room for it. Raw server bodies and status codes stay in the
    log. */
+/* The headline already says "Export blocked", so the sentence underneath must
+   not say it again - the toast read "Export blocked / Export blocked: these
+   rooms...", which is the kind of repetition that makes a person stop reading. */
+let capitalizeFirst = (sentence: string) =>
+  switch String.length(sentence) {
+  | 0 => sentence
+  | n =>
+    String.toUpperCase(String.slice(sentence, ~start=0, ~end=1)) ++
+    String.slice(sentence, ~start=1, ~end=n)
+  }
+
+let dropLeadingLabel = (label: string, sentence: string) =>
+  if String.startsWith(sentence, label) {
+    let rest = String.slice(sentence, ~start=String.length(label), ~end=String.length(sentence))
+    let trimmed = rest->String.trim
+    switch trimmed {
+    | "" => sentence
+    | _ => capitalizeFirst(trimmed)
+    }
+  } else {
+    sentence
+  }
+
 let reportExportFailure = (~msg: string, ~dispatch) => {
   let sentence = ApiErrorMessage.toUserMessage(msg)
   let alreadyClear = String.startsWith(sentence, "Export blocked")
@@ -32,7 +55,11 @@ let reportExportFailure = (~msg: string, ~dispatch) => {
     } else {
       "Export failed"
     },
-    details: Some(sentence),
+    details: Some(if alreadyClear {
+      dropLeadingLabel("Export blocked:", sentence)
+    } else {
+      sentence
+    }),
     action: None,
     /* A failure that names what is missing is read twice: once when it appears,
        and again while fixing it. Eight seconds is not enough for either, so it
