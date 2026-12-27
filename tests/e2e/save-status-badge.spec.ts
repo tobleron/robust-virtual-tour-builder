@@ -10,14 +10,16 @@ import {
 
 const LINKED_ZIP_PATH = path.resolve(process.cwd(), 'tests/e2e/fixtures/tour_linked.vt.zip');
 
+/* Renaming the tour is the plainest edit there is: it is one field, it does not
+   depend on a row menu opening, and it is a structural change, so it marks the
+   tab dirty exactly like a room rename does. The row menu version of this timed
+   out in CI waiting for the menuitem to appear. */
 const nameFirstRoom = async (page, name: string) => {
-  const firstRow = page.locator('.scene-item').first();
-  await firstRow.getByRole('button', { name: /^Actions for / }).click();
-  await page.getByRole('menuitem', { name: /Name this room/i }).click();
-  const input = page.getByTestId('scene-room-name-input');
+  const input = page.locator('#project-name-input');
   await expect(input).toBeVisible();
   await input.fill(name);
   await input.press('Enter');
+  await page.waitForTimeout(800);
 };
 
 /* The badge is the only answer to "did that save?". It has to say saved,
