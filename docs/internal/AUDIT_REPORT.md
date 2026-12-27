@@ -233,6 +233,69 @@ The **Robust Virtual Tour Builder** is a **well-architected, production-ready ap
 
 The most critical finding is the `Simulation.res` error telemetry bug (`"TODO"` placeholder), which should be fixed immediately. The `%raw` hygiene and MAP.md drift are maintenance items that should be tracked but do not block production use.
 
+## 8. Resources Taken and Never Released — one failure class, four instances
+
+The failures of 2026-12-26/27 were not four unrelated bugs. Each was a resource
+claimed on a path that could return without giving it back, and each stayed
+invisible because the app degrades quietly instead of failing loudly: the badge
+keeps saying something, the retry keeps ticking, no request goes out, and
+nothing in the console says a resource is gone. The rule this section exists to
+enforce: **every acquire names its release, and the release is on every path out
+of the acquire, including the paths that give up.**
+
+### Instance 1 — The breaker state that never expired
+`CircuitBreaker.getState` reports only the stored state. The timeout that lets a
+request through again lives in `canExecute`, which nothing on the retry path
+called. A retry loop that asks `getState === Open` therefore waits out a cooldown
+that expired long ago, for ever, and the save never leaves the page.
+Fixed in 19614f75: the loop asks the stored state and the clock together
+(`cooldownElapsed`), which moves nothing and spends nothing.
+
+### Instance 2 — The bulkhead slot held by a hung fetch
+`perform` took a Project-domain bulkhead slot (limit 3) and then awaited
+`probeHealth`, whose own `GET /health` inherited only the request's signal and
+had no timeout. It never settled; the slot was never released; three of those and
+every later request was `BulkheadRejected` locally, with no request and no error
+the person could act on.
+Fixed in da92f94b: the probe races a 3s budget of its own. Measured through the
+fault proxy: zero snapshot requests during an outage before, eight after.
+
+### Instance 3 — The half-open probe claimed and never reported
+`canExecute` hands out exactly one probe when the cooldown ends, by setting
+`probing = true`. Only `recordSuccess` and `recordFailure` clear it. A probe that
+gave up - its budget expiring, or a fetch that never answered - recorded neither,
+so the breaker sat in HalfOpen holding the token and refused every attempt for
+the rest of the session. This is why recovery failed 5 times out of 5 when the
+fault cleared late.
+Fixed in 19614f75: the probe budget records the failure it saw, and the claimed
+probe expires on its own after 10s, returning the token and starting a fresh
+cooldown, so a probe path that forgets to report cannot strand the domain.
+
+### Instance 4 — The inventory emptied under the autosave
+The draft-restore path dispatched `LoadProject` with a payload it had not decoded
+the way the load flow decodes a project. The viewer kept showing the tour while
+the inventory came back with zero active scenes, and the autosave then had
+nothing to save and went quiet: the resource here is the save itself, taken by a
+restore that reported success. Documented on issue #402; the dispatch is disabled
+and must stay disabled until the payload is decoded properly.
+
+### Checked and sound
+- `syncInFlightRef` (AppAutosave): set in the scheduled path and in the page-hide
+  flush; cleared in the success branch, the error branch and the promise catch,
+  in both paths. No leak.
+- `RequestQueue` scope backoff: a timer-bounded wait, not a held token.
+- `snapshotTimeoutRef`: cleared before every reschedule and on the effect's
+  cleanup.
+- `toggleInFlightRef` (PreviewArrow): cleared by the last of three chained
+  timers; timers survive unmount, so it clears even then. Fragile in shape, not
+  in effect.
+
+### What to look for next
+A resource that is claimed before an `await` and released only in the success
+branch. The tell is a feature that works until one request fails and then never
+tries again. Any new acquire should land with a test that fails if its release
+path is skipped.
+
 **Revised Grade: A- (Production Ready)**
 
 | Dimension | Grade |
