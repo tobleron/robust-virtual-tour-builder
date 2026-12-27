@@ -68,4 +68,36 @@ describe("UrlUtils - Object URL Management", () => {
     let calls = %raw(`URL.revokeObjectURL.mock.calls.length`)
     t->expect(calls)->Expect.toBe(0)
   })
+
+  /* These are the functions the export uses to turn a room name into the file
+     name inside the package, and to read a name back out of a URL. The package
+     that 404'd every scene came from exactly this rule going uncovered. */
+  test("stripExtension drops only the last extension", t => {
+    t->expect(stripExtension("Scene 1.webp"))->Expect.toBe("Scene 1")
+    t->expect(stripExtension("noext"))->Expect.toBe("noext")
+    t->expect(stripExtension("a.b.webp"))->Expect.toBe("a.b")
+    t->expect(stripExtension(""))->Expect.toBe("")
+  })
+
+  test("getExtension reports the last extension and falls back to webp", t => {
+    t->expect(getExtension("Scene 1.webp"))->Expect.toBe("webp")
+    t->expect(getExtension("a.b.png"))->Expect.toBe("png")
+    t->expect(getExtension("noext"))->Expect.toBe("webp")
+  })
+
+  test("stripQuery and stripQueryAndFragment keep the path", t => {
+    t->expect(stripQuery("x.webp?a=1"))->Expect.toBe("x.webp")
+    t->expect(stripQuery("x.webp"))->Expect.toBe("x.webp")
+    t->expect(stripQueryAndFragment("x.webp?a=1#frag"))->Expect.toBe("x.webp")
+  })
+
+  test("decodeURIComponentSafely returns malformed input unchanged", t => {
+    t->expect(decodeURIComponentSafely("Scene%201.webp"))->Expect.toBe("Scene 1.webp")
+    t->expect(decodeURIComponentSafely("%E0%A4%A"))->Expect.toBe("%E0%A4%A")
+  })
+
+  test("getFileNameFromUrl takes the last segment and decodes it", t => {
+    t->expect(getFileNameFromUrl("https://h/a/Scene%201.webp?x=1"))->Expect.toBe("Scene 1.webp")
+    t->expect(getFileNameFromUrl("https://h/a/"))->Expect.toBe("")
+  })
 })
