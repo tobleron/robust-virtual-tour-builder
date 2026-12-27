@@ -224,7 +224,10 @@
 /* CUSTOM NOTIFICATION SYSTEM */
 
 #viewer-notifications-container {
-    position: absolute;
+    /* Fixed, not absolute: the builder's viewer pane can be wider than the
+       window, and an absolutely positioned toast then put its right edge past
+       the window - the words that say what is missing were the ones cut off. */
+    position: fixed;
     top: 24px;
     /* Standardized: top-6 */
     right: 24px;
