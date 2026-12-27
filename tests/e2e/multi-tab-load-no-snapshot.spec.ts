@@ -98,5 +98,22 @@ test('a tab that only opens the tour writes no snapshot', async ({ browser }) =>
   await owner.waitForTimeout(5000);
   const ownerBody = await owner.locator('body').innerText();
   expect(ownerBody).not.toContain('changed on the server');
+
+  /* And the flag is not stuck the other way: an edit in the second tab does
+     write. A tab that never saves would be just as wrong as one that always
+     does. */
+  await watcher.bringToFront();
+  await watcher.evaluate(() => {
+    Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true });
+  });
+  const firstWatcherRow = watcher.locator('.scene-item').first();
+  await firstWatcherRow.getByRole('button', { name: /^Actions for / }).click();
+  await watcher.getByRole('menuitem', { name: /Name this room/i }).click();
+  const watcherName = watcher.getByTestId('scene-room-name-input');
+  await expect(watcherName).toBeVisible();
+  await watcherName.fill('Watcher room');
+  await watcherName.press('Enter');
+  await watcher.waitForTimeout(12000);
+  expect(snapshotPosts.length, 'an edit in the second tab must still save').toBeGreaterThan(0);
   await context.close();
 });

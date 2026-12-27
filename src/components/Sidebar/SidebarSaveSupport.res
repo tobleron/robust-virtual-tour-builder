@@ -39,6 +39,9 @@ let saveToServerInner = async (~state, ~dispatch, ~onPhase: option<string => uni
        "Not saved" from an earlier failure, which reads as if the work is still
        at risk when it is on the server. */
     SaveStatus.set(SaveStatus.Saved)
+    /* A save the person asked for settles the intent flag as well, so the
+       autosave does not immediately write the same thing again. */
+    SaveIntent.clear()
     LastServerSync.record(~sessionId=syncResult.sessionId)
     ServerVersion.record(~sessionId=syncResult.sessionId, ~updatedAt=syncResult.updatedAt)
     let assetsToSync = localAssetCount(state)

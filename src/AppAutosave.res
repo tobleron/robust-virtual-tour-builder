@@ -154,16 +154,8 @@ let useScheduledServerAutosave = (
         let latestScenes = SceneInventory.getActiveScenes(syncState.inventory, syncState.sceneOrder)
         if refs.syncInFlightRef.current || Array.length(latestScenes) == 0 {
           ()
-        } else if syncState.structuralRevision > refs.lastSnapshotRevisionRef.current {
+        } else if SaveIntent.isDirty() {
           let projectData = ProjectSystem.encodeProjectFromState(syncState)
-          /* Nothing changed in what would be sent, so there is nothing to send.
-             The state churn that follows a load (an active scene being chosen,
-             a viewer settling) bumps the revision without changing the tour,
-             and posting it advanced the server's version and made the tab that
-             held the real edit stale. */
-          if refs.lastSentPayloadRef.current == Some(jsonStringify(projectData)) {
-            refs.lastSnapshotRevisionRef.current = syncState.structuralRevision
-          } else {
           refs.syncInFlightRef.current = true
           SaveStatus.set(SaveStatus.Saving)
           let baseUpdatedAt = ServerVersion.forSession(~sessionId=syncState.sessionId)
@@ -184,6 +176,7 @@ let useScheduledServerAutosave = (
               | Ok(syncResult) =>
                 refs.lastSnapshotRevisionRef.current = syncState.structuralRevision
                 refs.lastSentPayloadRef.current = Some(jsonStringify(projectData))
+                SaveIntent.clear()
                 refs.lastServerSyncAtMsRef.current = Date.now()
                 ServerVersion.record(
                   ~sessionId=syncResult.sessionId,
@@ -285,7 +278,6 @@ let useScheduledServerAutosave = (
             },
           )
           ->ignore
-          }
         }
       }, delayMs)
       refs.snapshotTimeoutRef.current = Some(timeoutId)
@@ -372,13 +364,9 @@ let useFlushServerAutosave = (
         !isProjectLoading &&
         !bootBlocked &&
         Array.length(activeScenes) > 0 &&
-        flushState.structuralRevision > refs.lastSnapshotRevisionRef.current
+        SaveIntent.isDirty()
       ) {
         let projectData = ProjectSystem.encodeProjectFromState(flushState)
-        /* Same rule as the scheduled save: identical payload, nothing to send. */
-        if refs.lastSentPayloadRef.current == Some(jsonStringify(projectData)) {
-          refs.lastSnapshotRevisionRef.current = flushState.structuralRevision
-        } else {
         let baseUpdatedAt = ServerVersion.forSession(~sessionId=flushState.sessionId)
         let syncPromise = switch flushState.sessionId {
         | Some(id) =>
@@ -398,6 +386,7 @@ let useFlushServerAutosave = (
           | Ok(syncResult) =>
             refs.lastSnapshotRevisionRef.current = flushState.structuralRevision
             refs.lastSentPayloadRef.current = Some(jsonStringify(projectData))
+            SaveIntent.clear()
             refs.lastServerSyncAtMsRef.current = Date.now()
             ServerVersion.record(
               ~sessionId=syncResult.sessionId,
@@ -436,7 +425,6 @@ let useFlushServerAutosave = (
           Promise.resolve()
         })
         ->ignore
-        }
       }
     }
 
