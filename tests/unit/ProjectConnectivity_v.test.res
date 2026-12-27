@@ -48,4 +48,17 @@ describe("ProjectConnectivity.validateTags", () => {
     | Error({message}) => t->expect(message)->Expect.toBe("no error")
     }
   })
+  /* The message used to say "Name the room with the # button on that scene",
+     and there was no such button anywhere in the builder. It now names the
+     control that exists: the scene row's ⋯ menu. */
+  test("points at the control that exists", t => {
+    let uploaded = labelled(~id="a", ~name="004_Untagged.webp", ~label="untagged")
+
+    switch ProjectConnectivity.validateTags([uploaded]) {
+    | Ok() => t->expect("Ok")->Expect.toBe("Error")
+    | Error({message}) =>
+      t->expect(message)->Expect.String.toContain("Name this room")
+      t->expect(String.includes(message, "# button"))->Expect.toBe(false)
+    }
+  })
 })

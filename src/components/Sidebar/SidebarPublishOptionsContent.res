@@ -69,7 +69,8 @@ let make = (~onOptionsChanged: SidebarBase.SidebarTypes.publishOptions => unit) 
             roomList ++
             (roomCount == 1
               ? " has"
-              : " have") ++ " no room name yet, and the export stops there. Use the # button on the scene to name its room, then publish.",
+              : " have") ++
+            " no room name yet, and the export stops there. Name the room from the ⋯ menu on the scene's row - Name this room - then publish.",
           )}
         </div>
       </div>
