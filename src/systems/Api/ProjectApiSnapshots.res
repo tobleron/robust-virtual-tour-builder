@@ -76,6 +76,8 @@ let syncSnapshot = (
   ~projectData: JSON.t,
   ~origin: snapshotOrigin=Auto,
   ~baseUpdatedAt: option<string>=?,
+  /* Set by the flush-on-hide path only: the write has to outlive the page. */
+  ~keepalive=false,
 ): Promise.t<apiResult<snapshotSyncResponse>> => {
   RequestQueue.schedule(() => {
     let body = JsonCombinators.Json.Encode.object([
@@ -109,6 +111,7 @@ let syncSnapshot = (
       Constants.backendUrl ++ "/api/project/snapshot/sync",
       ~method="POST",
       ~body=AuthenticatedClient.castBody(body),
+      ~keepalive,
       (),
     )
     ->Promise.then(resultResponse => {

@@ -17,6 +17,9 @@ let request = async (
   ~requestId: option<string>=?,
   ~operationId: option<string>=?,
   ~bypassOfflineGate=false,
+  /* Only the flush-on-hide save sets this. A tab that is closing gets one
+     chance to land its write, and a normal fetch is cancelled with the page. */
+  ~keepalive=false,
   (),
 ) => {
   let domain = CircuitBreakerRegistry.resolveDomainForUrl(url)
@@ -75,6 +78,7 @@ let request = async (
           "headers": headers,
           "body": bodyVal,
           "signal": Some(signalScope.signal),
+          "keepalive": keepalive,
         }
 
         await AuthenticatedClientRequestRuntime.perform(
