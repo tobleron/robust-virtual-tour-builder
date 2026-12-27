@@ -10,9 +10,12 @@ import {
   waitForSidebarInteractive,
 } from './e2e-helpers';
 
+/* Two distinct committed panoramas. The second one used to be a local rig
+   image that was never in the repo, so this spec died on ENOENT in CI before
+   it touched the app. */
 const IMAGES = [
   path.resolve(process.cwd(), 'tests/e2e/fixtures/image.jpg'),
-  path.resolve(process.cwd(), 'downloads-terrace.jpg'),
+  path.resolve(process.cwd(), 'tests/e2e/fixtures/image2.jpg'),
 ];
 
 const readState = (page: Page) =>
