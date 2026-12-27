@@ -145,6 +145,20 @@ describe("Reducer (Root Re-export)", () => {
     t->expect(Array.getUnsafe(state7Scenes, 0).id)->Expect.toEqual("p1")
   })
 
+  /* A payload the load path cannot decode must leave the tour on screen alone.
+     The recovery path that handed LoadProject a payload it had not decoded the
+     way a project is decoded is how a tour lost its scenes and stopped
+     autosaving (issue #402). */
+  test("LoadProject with an undecodable payload leaves the tour alone", t => {
+    let before = mockState(~scenes=[createScene("keep.webp")], ~activeIndex=0, ())
+    let broken = JSON.parseOrThrow(`{"scenes": "not an array"}`)
+    let after = Reducer.reducer(before, LoadProject(broken))
+    t->expect(after.tourName)->Expect.toEqual(before.tourName)
+    let scenes = SceneInventory.getActiveScenes(after.inventory, after.sceneOrder)
+    t->expect(Array.length(scenes))->Expect.toEqual(1)
+    t->expect(Array.getUnsafe(scenes, 0).id)->Expect.toEqual("keep.webp")
+  })
+
   test("SyncSceneNames", t => {
     let stateWithLabel = mockState(
       ~scenes=[{...createScene("scene1.webp"), label: "Living Room"}],
