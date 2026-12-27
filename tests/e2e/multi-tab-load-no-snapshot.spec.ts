@@ -1,0 +1,71 @@
+import { expect, test, Page, BrowserContext } from '@playwright/test';
+import path from 'path';
+import { setupAIObservability } from './ai-helper';
+import {
+  loadProjectZipAndWait,
+  resetClientState,
+  setupAuthentication,
+  waitForBuilderShellReady,
+} from './e2e-helpers';
+
+const LINKED_ZIP_PATH = path.resolve(process.cwd(), 'tests/e2e/fixtures/tour_linked.vt.zip');
+
+const sessionIdOf = (page: Page) =>
+  page.evaluate(() => ((window as any).__RE_STATE__?.sessionId ?? '') as string);
+
+const openAs = async (context: BrowserContext, projectId: string): Promise<Page> => {
+  const page = await context.newPage();
+  await setupAIObservability(page);
+  await setupAuthentication(page, 'dev-token');
+  await page.goto(`/builder?projectId=${projectId}`);
+  await waitForBuilderShellReady(page);
+  return page;
+};
+
+const nameFirstRoom = async (page: Page, name: string) => {
+  const firstRow = page.locator('.scene-item').first();
+  await firstRow.getByRole('button', { name: /^Actions for / }).click();
+  await page.getByRole('menuitem', { name: /Name this room/i }).click();
+  const input = page.getByTestId('scene-room-name-input');
+  await expect(input).toBeVisible();
+  await input.fill(name);
+  await input.press('Enter');
+  await page.waitForTimeout(1500);
+};
+
+/* Opening a tour in a second window is not an edit. It used to be treated as
+   one: the new tab took no baseline, considered the loaded state unsaved, and
+   posted a snapshot, which advanced the server's version and made the tab that
+   actually held the edit stale. "I opened it in another window to look" broke
+   the first tab's next save. */
+test('a tab that only opens the tour writes no snapshot', async ({ browser }) => {
+  test.setTimeout(300000);
+  const context = await browser.newContext();
+  const owner = await context.newPage();
+  await setupAIObservability(owner);
+  await setupAuthentication(owner, 'dev-token');
+  await resetClientState(owner, { authToken: 'dev-token' });
+  await waitForBuilderShellReady(owner);
+  await loadProjectZipAndWait(owner, LINKED_ZIP_PATH, 90000);
+
+  let sessionId = '';
+  await expect
+    .poll(async () => (sessionId = await sessionIdOf(owner)), { timeout: 120000 })
+    .not.toBe('');
+
+  const watcher = await context.newPage();
+  const snapshotPosts: string[] = [];
+  watcher.on('request', request => {
+    if (request.method() === 'POST' && /snapshot/i.test(request.url())) {
+      snapshotPosts.push(request.url());
+    }
+  });
+  await setupAIObservability(watcher);
+  await setupAuthentication(watcher, 'dev-token');
+  await watcher.goto(`/builder?projectId=${sessionId}`);
+  await waitForBuilderShellReady(watcher);
+  await watcher.waitForTimeout(9000);
+
+  expect(snapshotPosts, 'a load must not post a snapshot').toEqual([]);
+  await context.close();
+});
