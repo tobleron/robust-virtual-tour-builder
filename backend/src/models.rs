@@ -54,6 +54,10 @@ pub enum AppError {
     /// being asked to come back, and the client has to be able to say that
     /// instead of inventing a failure or, worse, a cancellation.
     ServiceBusy(String),
+    /// The write was based on a version the server no longer holds. Not a
+    /// failure of the request: the tour is fine, and the person needs to know
+    /// their edit was not written over somebody else's.
+    Conflict(String),
 }
 
 impl fmt::Display for AppError {
@@ -70,6 +74,7 @@ impl fmt::Display for AppError {
             AppError::ValidationError(e) => write!(f, "Validation Error: {}", e),
             AppError::Unauthorized(e) => write!(f, "Unauthorized: {}", e),
             AppError::ServiceBusy(e) => write!(f, "Server Busy: {}", e),
+            AppError::Conflict(e) => write!(f, "Conflict: {}", e),
         }
     }
 }
@@ -135,6 +140,11 @@ impl ResponseError for AppError {
             AppError::ServiceBusy(e) => (
                 actix_web::http::StatusCode::SERVICE_UNAVAILABLE,
                 "Server Busy",
+                Some(e.clone()),
+            ),
+            AppError::Conflict(e) => (
+                actix_web::http::StatusCode::CONFLICT,
+                "Conflict",
                 Some(e.clone()),
             ),
         };

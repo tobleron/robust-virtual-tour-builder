@@ -38,6 +38,10 @@ pub struct SnapshotSyncPayload {
     pub session_id: Option<String>,
     pub project_data: serde_json::Value,
     pub save_origin: Option<String>,
+    /// The version the tab had when it made this edit. Absent means "no
+    /// baseline" - a first save, or a client that does not track versions yet -
+    /// and the write is unconditional, as every write used to be.
+    pub base_updated_at: Option<String>,
 }
 
 #[derive(Serialize)]
@@ -731,7 +735,26 @@ pub(super) async fn sync_snapshot(
 
     let project_dir =
         StorageManager::ensure_project_dir(&user.id, &session_id).map_err(AppError::IoError)?;
+    let base_updated_at = payload.base_updated_at.clone();
     let history_entry = with_project_lock(&user.id, &session_id, async {
+        /* Two tabs on one tour: without this the second save silently replaced
+           the first, and both tabs said "All changes saved". */
+        if let Some(base) = base_updated_at
+            .as_deref()
+            .map(str::trim)
+            .filter(|base| !base.is_empty())
+        {
+            let current = load_snapshot_history(&project_dir)
+                .ok()
+                .and_then(|history| history.first().map(|entry| entry.created_at.clone()));
+            if let Some(current) = current.as_deref()
+                && current != base
+            {
+                return Err(AppError::Conflict(format!(
+                    "This tour was changed somewhere else. The version on screen was based on {base}, and the server holds {current}."
+                )));
+            }
+        }
         write_current_snapshot(&project_dir, &validated_project)?;
         persist_snapshot_history(
             &project_dir,
