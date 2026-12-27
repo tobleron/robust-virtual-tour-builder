@@ -205,9 +205,17 @@ let rec reduceWithDepth = (state: state, action: Actions.action, depth: int): st
          that saved on those advanced the server's version and made the tab
          holding the real edit stale. */
       switch action {
-      | Actions.LoadProject(_) | Actions.Reset => SaveIntent.clear()
+      | Actions.LoadProject(_) | Actions.Reset =>
+        SaveIntent.clear()
+        /* The project on screen is the one the server holds, until someone
+           changes it. */
+        SaveStatus.set(SaveStatus.Saved)
       | Actions.SyncSceneNames | Actions.SetExifReport(_) | Actions.PatchSceneThumbnail(_, _) => ()
-      | _ => SaveIntent.markDirty()
+      | _ =>
+        SaveIntent.markDirty()
+        /* An edit makes the work unsaved the moment it happens, not when the
+           next sync starts. */
+        SaveStatus.set(SaveStatus.Unsaved)
       }
       {...nextState, structuralRevision: nextState.structuralRevision + 1}
     } else {

@@ -38,6 +38,7 @@ let make = React.memo((~localTourName, ~onTourNameChange, ~onUploadClick, ~disab
           onChange={onTourNameChange}
           disabled={disabled}
         />
+        <SaveStatusBadge />
       </div>
     </div>
   </div>

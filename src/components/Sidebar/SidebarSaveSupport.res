@@ -27,6 +27,7 @@ let saveToServerInner = async (~state, ~dispatch, ~onPhase: option<string => uni
     /* A save the person asked for settles the intent flag as well, so the
        autosave does not immediately write the same thing again. */
     SaveIntent.clear()
+    SaveStatus.set(SaveStatus.Saved)
     if state.sessionId == None {
       dispatch(Actions.SetSessionId(syncResult.sessionId))
     }
@@ -48,7 +49,7 @@ let saveToServerInner = async (~state, ~dispatch, ~onPhase: option<string => uni
           importance: Error,
           context: Operation("sidebar_save_server"),
           message: "Server save failed while uploading assets",
-          details: Some(msg),
+          details: Some(ApiErrorMessage.toUserMessage(msg)),
           action: None,
           duration: NotificationTypes.defaultTimeoutMs(Error),
           dismissible: true,
@@ -60,12 +61,17 @@ let saveToServerInner = async (~state, ~dispatch, ~onPhase: option<string => uni
       true
     }
   | Error(msg) =>
+    /* The badge says it too, in one plain sentence, so a person who looked away
+       for the toast still sees that the work is not stored. */
+    SaveStatus.set(SaveStatus.Failed(msg))
     NotificationManager.dispatch({
       id: "",
       importance: Error,
       context: Operation("sidebar_save_server"),
       message: "Server save failed",
-      details: Some(msg),
+      /* A sentence, not the machine string: the body, the status code and the
+         timestamp stay in the log. */
+      details: Some(ApiErrorMessage.toUserMessage(msg)),
       action: None,
       duration: NotificationTypes.defaultTimeoutMs(Error),
       dismissible: true,

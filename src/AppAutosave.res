@@ -75,6 +75,7 @@ let useScheduledServerAutosave = (
           ()
         } else if SaveIntent.isDirty() {
           refs.syncInFlightRef.current = true
+          SaveStatus.set(SaveStatus.Saving)
           let projectData = ProjectSystem.encodeProjectFromState(syncState)
           let syncPromise = switch syncState.sessionId {
           | Some(id) => Api.ProjectApi.syncSnapshot(~sessionId=id, ~projectData, ~origin=Auto)
@@ -87,6 +88,7 @@ let useScheduledServerAutosave = (
               | Ok(syncResult) =>
                 refs.lastSnapshotRevisionRef.current = syncState.structuralRevision
                 SaveIntent.clear()
+                SaveStatus.set(SaveStatus.Saved)
                 refs.lastServerSyncAtMsRef.current = Date.now()
                 refs.dirtySinceMsRef.current = 0.0
                 refs.burstChangeCountRef.current = 0
@@ -113,7 +115,9 @@ let useScheduledServerAutosave = (
                 | Some(_) => ()
                 | None => dispatch(SetSessionId(syncResult.sessionId))
                 }
-              | Error(_) => ()
+              | Error(msg) =>
+                /* A save that did not land must not look like one that did. */
+                SaveStatus.set(SaveStatus.Failed(msg))
               }
               refs.syncInFlightRef.current = false
               Promise.resolve()
@@ -207,12 +211,14 @@ let useFlushServerAutosave = (
         | None => Api.ProjectApi.syncSnapshot(~projectData, ~origin=Auto)
         }
         refs.syncInFlightRef.current = true
+        SaveStatus.set(SaveStatus.Saving)
         syncPromise
         ->Promise.then(result => {
           switch result {
           | Ok(syncResult) =>
             refs.lastSnapshotRevisionRef.current = flushState.structuralRevision
             SaveIntent.clear()
+            SaveStatus.set(SaveStatus.Saved)
             refs.lastServerSyncAtMsRef.current = Date.now()
             let assetSignature = localAssetSyncSignature(flushState)
             if assetSignature != "" && assetSignature != refs.lastAssetSyncSignatureRef.current {
@@ -232,7 +238,7 @@ let useFlushServerAutosave = (
             | Some(_) => ()
             | None => dispatch(SetSessionId(syncResult.sessionId))
             }
-          | Error(_) => ()
+          | Error(msg) => SaveStatus.set(SaveStatus.Failed(msg))
           }
           refs.syncInFlightRef.current = false
           Promise.resolve()
