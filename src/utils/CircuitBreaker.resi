@@ -15,6 +15,7 @@ type t
 
 let make: (~config: config=?) => t
 let canExecute: t => bool
+let cooldownElapsed: t => bool
 let recordSuccess: t => unit
 let recordFailure: t => unit
 let getState: t => state

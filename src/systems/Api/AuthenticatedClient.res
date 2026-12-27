@@ -53,7 +53,15 @@ let requestWithRetry = (
         ),
       ~signal=resolvedSignal,
       ~config=Option.getOr(retryConfig, defaultRetryConfig),
-      ~isCircuitOpen=() => CircuitBreaker.getState(domainBreaker) === CircuitBreaker.Open,
+      /* "Am I still locked out?" - not "what was stored last time?". getState
+         only reports stored state, and the cooldown that lets a request through
+         again lives in the state machine, so reading it alone left the retry
+         loop short-circuiting for ever and the tour unsaved with no request.
+         This asks the stored state and the clock, and moves nothing: the probe
+         belongs to the attempt. */
+      ~isCircuitOpen=() =>
+        CircuitBreaker.getState(domainBreaker) === CircuitBreaker.Open &&
+        !CircuitBreaker.cooldownElapsed(domainBreaker),
       ~budgetKey="api:" ++ url,
       ~shouldRetry=error => {
         if (

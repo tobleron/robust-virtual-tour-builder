@@ -46,12 +46,24 @@ let probeHealth = async (~lastState, ~domainBreaker, ~signalScope: requestSignal
       }
     }
 
+    /* Whether the budget, not the probe, decided the outcome. A probe that never
+       answered proves nothing, but it must not leave the breaker holding a
+       half-open probe that no report will ever release: that is what kept a
+       domain refusing every request for the rest of the session. */
+    let ranOutOfBudget = ref(false)
     let budgetElapsed = () =>
       Promise.make((resolve, _reject) => {
-        let _ = ReBindings.Window.setTimeout(() => resolve(. false), probeBudgetMs)
+        let _ = ReBindings.Window.setTimeout(() => {
+          ranOutOfBudget := true
+          resolve(. false)
+        }, probeBudgetMs)
       })
 
-    await Promise.race([probe(), budgetElapsed()])
+    let allowed = await Promise.race([probe(), budgetElapsed()])
+    if !allowed && ranOutOfBudget.contents {
+      CircuitBreaker.recordFailure(domainBreaker)
+    }
+    allowed
   } else {
     true
   }
