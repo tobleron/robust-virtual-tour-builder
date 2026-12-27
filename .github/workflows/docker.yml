@@ -28,6 +28,10 @@ on:
   push:
     branches:
       - main
+      # The release line needs an image too: a stable cut with no artifact is a
+      # release the verifier cannot build, and that is how ef293835 shipped with
+      # nothing to pull until it was dispatched by hand.
+      - stable
     tags:
       - 'v*'
     paths: *image-paths
@@ -72,6 +76,9 @@ jobs:
             type=ref,event=tag
             type=raw,value=latest,enable={{is_default_branch}}
             type=sha,format=short,prefix=sha-
+            # One moving tag for the release line, so a stable cut is pullable
+            # without knowing its commit.
+            type=raw,value=stable,enable=${{ github.ref == 'refs/heads/stable' }}
 
       - name: Log in to GHCR
         if: github.event_name != 'pull_request'
