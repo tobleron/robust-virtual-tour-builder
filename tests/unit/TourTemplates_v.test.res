@@ -108,8 +108,11 @@ let _ = describe("TourTemplates", () => {
     t->expectToContain(html, "pannellum.js")
     t->expectToContain(html, "scene1")
     t->expectToContain(html, "scene2")
-    t->expectToContain(html, "assets/images/scene1")
-    t->expectToContain(html, "assets/images/scene2")
+    /* The panorama has to name the file the package carries, extension and all.
+       The bare-name assertion that used to sit here was a substring, so it also
+       passed on output that pointed every scene at a file that did not exist. */
+    t->expectToContain(html, "assets/images/scene1.webp")
+    t->expectToContain(html, "assets/images/scene2.webp")
     t->expectToContain(html, "assets/logo/logo.png")
     t->expectToContain(html, "id=\"export-watermark-image\"")
     t->expectToContain(html, "const LOGO_AREA_RATIO = 0.012;")
