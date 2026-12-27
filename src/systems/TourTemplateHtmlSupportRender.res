@@ -21,6 +21,22 @@ let generateTourHTML = (
   )
 
   let firstSceneName = scenes[0]->Option.map(s => s.name)->Option.getOr("unknown")
+  /* The name an image actually has inside the package. The archive writes each
+     room as "<room name without its extension>.webp" (ExporterPackagingAssets),
+     and the tour data used to point at the bare room name, so every panorama
+     asked for assets/images/4k/Scene 1 while the file was Scene 1.webp and the
+     whole tour 404'd scene after scene. A value that is already an image, the
+     data URI a blob package and the in-app preview carry, is used as it is. */
+  let exportImageReference = (~name: string, ~fallback: string): string =>
+    if String.startsWith(name, "data:") {
+      name
+    } else {
+      ExportNaming.imageName(~sceneName=name, ~fallback)
+    }
+  let firstSceneImageName =
+    scenes[0]
+    ->Option.map(s => exportImageReference(~name=s.name, ~fallback=s.id))
+    ->Option.getOr("unknown")
   let firstSceneId = scenes[0]->Option.map(s => s.id)->Option.getOr(firstSceneName)
   let rawScenesData = Dict.make()
   let entryByLinkId = Dict.make()
@@ -161,7 +177,7 @@ let generateTourHTML = (
       (
         {
           "name": s.name,
-          "panorama": `assets/images/${s.name}`,
+          "panorama": `assets/images/${exportImageReference(~name=s.name, ~fallback=s.id)}`,
           "autoLoad": true,
           "sceneNumber": sceneNumberBySceneId->Belt.Map.String.get(s.id)->Option.getOr(1),
           "floor": s.floor,
@@ -200,7 +216,7 @@ let generateTourHTML = (
   | _ => (90.0, 65.0, 90.0, 375, 640, true)
   }
   let exportTraversalMode = "canonical"
-  let css = TourStyles.generateCSS(firstSceneName, normalizedExportType, baseSize, logoSize)
+  let css = TourStyles.generateCSS(firstSceneImageName, normalizedExportType, baseSize, logoSize)
   let renderScript = TourScripts.generateRenderScript(
     baseSize,
     defaultHfov,
