@@ -124,4 +124,49 @@ describe("CircuitBreaker", () => {
 
     let _ = Vitest.Vi.useRealTimers()
   })
+  /* The belt. A probe is handed out once per cooldown; if the attempt that took
+     it never reports back, the breaker used to sit in HalfOpen for ever and
+     refuse every later request locally, with no request and no recovery. */
+  test("a probe that is never reported expires and starts a fresh cooldown", t => {
+    let _ = Vitest.Vi.useFakeTimers()
+    let cb = CircuitBreaker.make(
+      ~config=cfg(~failureThreshold=1, ~successThreshold=2, ~timeout=1000),
+    )
+    CircuitBreaker.recordFailure(cb)
+    t->expect(CircuitBreaker.getState(cb))->Expect.toBe(Open)
+
+    let _ = Vitest.Vi.advanceTimersByTime(1100)
+    // The cooldown has passed: this call claims the probe.
+    t->expect(CircuitBreaker.canExecute(cb))->Expect.toBe(true)
+    t->expect(CircuitBreaker.getState(cb))->Expect.toBe(HalfOpen)
+    // Nothing reports back. Another attempt in the same moment is refused.
+    t->expect(CircuitBreaker.canExecute(cb))->Expect.toBe(false)
+
+    // Past the probe's own deadline the token frees itself and the breaker
+    // starts a fresh cooldown rather than waiting for ever.
+    let _ = Vitest.Vi.advanceTimersByTime(11000)
+    t->expect(CircuitBreaker.canExecute(cb))->Expect.toBe(false)
+    t->expect(CircuitBreaker.getState(cb))->Expect.toBe(Open)
+
+    // And the domain is reachable again after that fresh cooldown.
+    let _ = Vitest.Vi.advanceTimersByTime(1100)
+    t->expect(CircuitBreaker.canExecute(cb))->Expect.toBe(true)
+    t->expect(CircuitBreaker.getState(cb))->Expect.toBe(HalfOpen)
+
+    let _ = Vitest.Vi.useRealTimers()
+  })
+
+  test("a reported probe releases the token", t => {
+    let _ = Vitest.Vi.useFakeTimers()
+    let cb = CircuitBreaker.make(
+      ~config=cfg(~failureThreshold=1, ~successThreshold=1, ~timeout=1000),
+    )
+    CircuitBreaker.recordFailure(cb)
+    let _ = Vitest.Vi.advanceTimersByTime(1100)
+    let _ = CircuitBreaker.canExecute(cb)
+    CircuitBreaker.recordSuccess(cb)
+    t->expect(CircuitBreaker.getState(cb))->Expect.toBe(Closed)
+    t->expect(CircuitBreaker.canExecute(cb))->Expect.toBe(true)
+    let _ = Vitest.Vi.useRealTimers()
+  })
 })
