@@ -165,9 +165,21 @@ let useBootProject = (
   }, (bootProjectData, bootProjectSessionId, bootProjectLabel))
 }
 
+/* The whole project state on window is a debug convenience, not something a
+   person's browser should carry: any script on the page can read every scene,
+   label and asset. Debug builds keep it, and so does a local run, because the
+   browser suite drives the app through it - a real host does not. */
+let stateExposureAllowed = () =>
+  Constants.enableStateInspector() ||
+  %raw(
+    `(() => { try { const h = window.location.hostname; return h === 'localhost' || h === '127.0.0.1' } catch (_) { return false } })()`
+  )
+
 let useExposeState = (~state: state) => {
   React.useEffect1(() => {
-    let _ = %raw("((s) => { window.__RE_STATE__ = s })(state)")
+    if stateExposureAllowed() {
+      let _ = %raw("((s) => { window.__RE_STATE__ = s })(state)")
+    }
     None
   }, [state])
 }
