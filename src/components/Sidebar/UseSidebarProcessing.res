@@ -2,6 +2,8 @@ open ReBindings
 
 @scope(("window", "location")) @val external reload: unit => unit = "reload"
 
+let reloadPage = () => reload()
+
 /* Which scenes are on screen, as one string: a different set of rooms means a
    different project arrived, however the slice was rebuilt. */
 let scenesKey = (sceneSlice: AppContext.sceneSlice): string =>

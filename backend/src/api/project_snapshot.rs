@@ -716,6 +716,15 @@ async fn resolve_created_session(user_id: &str, key: Option<&str>) -> Result<Str
     Ok(Uuid::new_v4().to_string())
 }
 
+/// The version of the project on disk, as the snapshot history records it.
+/// Empty when the project has no history yet.
+pub(super) fn current_updated_at(project_dir: &Path) -> String {
+    load_snapshot_history(project_dir)
+        .ok()
+        .and_then(|history| history.first().map(|entry| entry.created_at.clone()))
+        .unwrap_or_default()
+}
+
 pub(super) async fn sync_snapshot(
     req: HttpRequest,
     payload: web::Json<SnapshotSyncPayload>,
