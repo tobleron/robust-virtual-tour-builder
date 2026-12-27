@@ -209,6 +209,29 @@ let handleClearLinks = (~canMutateProject: bool, ~getState, ~dispatch, index) =>
   }
 }
 
+/* The publish gate refuses a tour whose scene has no room name, and its message
+   used to send people to a "# button" that does not exist anywhere in the
+   builder. The room is named here, from the scene row itself. */
+let handleRenameRoom = (~canMutateProject: bool, ~dispatch, index, name: string) => {
+  let trimmed = name->String.trim
+  if canMutateProject && trimmed != "" {
+    Logger.info(
+      ~module_="SceneList",
+      ~message="SCENE_ROOM_RENAMED",
+      ~data=Some({"index": index}),
+      (),
+    )
+    dispatch(Actions.ApplyLazyRename(index, trimmed))
+  } else if !canMutateProject {
+    Logger.warn(
+      ~module_="SceneList",
+      ~message="SCENE_ROOM_RENAME_REJECTED_LOCK_HELD",
+      ~data=Some({"index": index}),
+      (),
+    )
+  }
+}
+
 let handleDrop = (~canMutateProject: bool, ~dispatch, ~setDraggedIndex, targetIndex, e) => {
   JsxEvent.Mouse.preventDefault(e)
   setDraggedIndex(current => {
