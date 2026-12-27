@@ -148,7 +148,11 @@ let requestWithRetry = (
           importance: Error,
           context: Operation("api"),
           message: "Request failed.",
-          details: Some(error),
+          /* One sentence, never the body: the machine string carries JSON, a
+             status code and a timestamp that belong in the log. This is the
+             toast that put "HttpError: Status 500" and a JSON body on screen
+             over an honest "Not saved" badge. */
+          details: Some(ApiErrorMessage.toUserMessage(error)),
           action: None,
           duration: NotificationTypes.defaultTimeoutMs(Error),
           dismissible: true,

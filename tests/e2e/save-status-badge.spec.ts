@@ -59,4 +59,13 @@ test('the save badge says saved, unsaved, and not saved', async ({ page }) => {
   expect(badgeText).not.toContain('Http');
   expect(badgeText).not.toContain('500');
   expect(badgeText).not.toMatch(/\d{4}-\d{2}-\d{2}T/);
+
+  /* And nothing else on the page carries the machine string either: the toast
+     that used to print "HttpError: Status 500" and the JSON body sits next to
+     the badge. */
+  const pageText = await page.locator('body').innerText();
+  expect(pageText).not.toContain('HttpError');
+  expect(pageText).not.toContain('Status 500');
+  expect(pageText).not.toContain('{"error"');
+  expect(pageText).not.toMatch(/\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/);
 });
