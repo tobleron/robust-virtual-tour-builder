@@ -33,6 +33,28 @@ let resolveScenePanoramaFile = (scene: scene): Types.file => {
   }
 }
 
+/* The address the viewer is actually handed for this scene. */
+let panoramaSourceUrl = (scene: scene): string =>
+  SceneCache.getSourceUrl(scene.id, resolveScenePanoramaFile(scene))
+
+/* Only an address can be gone: a panorama held as a file or a blob is in
+   memory, so there is nothing for the network to fail at. */
+let panoramaProbeUrl = (scene: scene): option<string> =>
+  switch resolveScenePanoramaFile(scene) {
+  | Url(u) if u != "" => Some(SceneCache.getSourceUrl(scene.id, Url(u)))
+  | _ => None
+  }
+
+/* The address the load path should check before it starts a transition. None
+   when there is nothing to check: not an address, already known gone (the
+   config hands pannellum the blank panorama), or already seen to load. */
+let panoramaToProbe = (scene: scene): option<string> =>
+  switch panoramaProbeUrl(scene) {
+  | Some(url) if !ViewerMissingImages.isMissing(url) && !ViewerMissingImages.isVerified(url) =>
+    Some(url)
+  | _ => None
+  }
+
 let resolveArrivalView = (~state: state, ~scene: scene): option<viewFrame> => {
   switch state.navigationState.navigation {
   | Navigating(journey) =>
