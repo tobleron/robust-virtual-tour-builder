@@ -61,14 +61,3 @@ let draftProjectId = (): option<string> => {
   | _ => None
   }
 }
-
-/* Discarding a draft means forgetting it everywhere: the project it belonged to
-   and the signature the warning compares against. */
-let clearDraft = () => {
-  try {
-    Dom.Storage2.localStorage->Dom.Storage2.removeItem(draftProjectKey)
-    Dom.Storage2.localStorage->Dom.Storage2.removeItem(signatureKey)
-  } catch {
-  | _ => ()
-  }
-}
