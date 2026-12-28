@@ -90,6 +90,25 @@ let make = React.memo((~localTourName, ~onTourNameChange, ~onUploadClick, ~disab
             SaveStatus.requestRetry()
           }}
           onLoadTheirs={() => UseSidebarProcessing.reloadPage()}
+          onRestoreDraft={() => {
+            /* Stage the draft and reload: boot applies it through the same
+               normalization a saved tour gets. Nothing is dispatched at the live
+               builder, which is what once emptied the tour. */
+            switch AppStateBridge.getState().sessionId {
+            | Some(id) =>
+              PersistenceLayer.recovery()->Promise.then(recovery => {
+                switch recovery {
+                | Some(session) =>
+                  PendingDraftRestore.stage(~sessionId=id, ~projectData=session.projectData)
+                  UseSidebarProcessing.reloadPage()
+                | None => ()
+                }
+                Promise.resolve()
+              })->ignore
+            | None => ()
+            }
+          }}
+          onDiscardDraft={() => PendingDraftRestore.discard()}
         />
       </div>
     </div>

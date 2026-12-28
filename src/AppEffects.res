@@ -62,6 +62,9 @@ let bootNote = (row: string) => {
   Dict.set(bootWindowDict, "__BOOTDBG__", JSON.Array(rows))
 }
 
+let restoredDraft = (): bool =>
+  %raw(`typeof window !== 'undefined' && window.__VTB_RESTORED_DRAFT__ === true`)
+
 let restoreNewerLocalDraft = (
   ~sessionId: string,
   ~lastSync: option<float>,
@@ -113,8 +116,33 @@ let restoreNewerLocalDraft = (
         /* The draft exists, belongs to this project and is newer than what the
            server gave us - and it cannot be applied yet. Say so: the badge must
            not report a saved project over work that was left behind. */
-        SaveStatus.setDraftNotRestored(true)
-        bootNote("WOULD-RESTORE but the payload is not loadable - see #402")
+        if restoredDraft() {
+          /* The draft was applied on this boot through the load path, so the
+             notice has done its job: the work is in the tour. Clear both the
+             notice and the draft, or the next open warns about work that is
+             already on screen. */
+          SaveStatus.setDraftNotRestored(false)
+          PersistenceLayer.clearSession()
+          LastServerSync.clearDraft()
+          PendingDraftRestore.clearSlot()
+          /* The work is on screen but not on the server. Applying it through the
+             load path marked intent clean - that is the rule in SaveIntent - so
+             say it out loud here and push it, or the badge would call a restored
+             edit saved while a fresh tab still shows the server's older copy. */
+          SaveIntent.applyFromElsewhere()
+          /* flushNow writes the local copy; requestRetry wakes the server sync,
+             which sends because intent is dirty. Both, in that order: the device
+             keeps a copy and the server gets the work. */
+          PersistenceLayer.flushNow(
+            ~state=AppStateBridge.getState(),
+            ~reason="restored-draft",
+          )
+          SaveStatus.requestRetry()
+          bootNote("RESTORED the draft from this device and queued it to save")
+        } else {
+          SaveStatus.setDraftNotRestored(true)
+          bootNote("WOULD-RESTORE but the payload is not loadable - see #402")
+        }
       | _ => ()
       }
       Promise.resolve()
