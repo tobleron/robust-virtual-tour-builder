@@ -26,7 +26,7 @@ const SHOTS = '/downloads/broker-shots';
 /* Real 2:1 equirectangular photographs, downscaled copies kept in the
    repo so this spec runs on CI as well as on a workstation. Authors and
    licences: tests/e2e/fixtures/broker-panoramas/README.md */
-const PANORAMAS = path.resolve(__dirname, 'fixtures/broker-panoramas');
+const PANORAMAS = path.resolve(process.cwd(), 'tests/e2e/fixtures/broker-panoramas');
 const IMAGES = [
   path.join(PANORAMAS, 'Interior_of_Hallwylska_360_degree_23_1024.jpg'),
   path.join(PANORAMAS, 'Soissons_Cathedral_Interior_360x180__Picardy__France_-_Diliff_1024.jpg'),
