@@ -456,7 +456,16 @@ export async function loadDashboardProjects(page = dashboardPageState.currentPag
                 ${isSelected ? 'checked' : ''}
               />
             </td>
-            <td>${escapeHtml(projectName)}</td>
+            <td>
+              <div class="site-dashboard-project-cell">
+                ${
+                  project.coverUrl
+                    ? `<img class="site-dashboard-project-cover" src="${escapeHtml(project.coverUrl)}" alt="" loading="lazy" />`
+                    : '<span class="site-dashboard-project-cover site-dashboard-project-cover-empty" aria-hidden="true"></span>'
+                }
+                <span>${escapeHtml(projectName)}</span>
+              </div>
+            </td>
             <td>${scenes}</td>
             <td>${escapeHtml(updated)}</td>
             <td><span class="site-chip">Saved</span></td>

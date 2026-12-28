@@ -12,6 +12,7 @@ type dashboardProject = ProjectApiDashboard.dashboardProject = {
   updatedAt: string,
   sceneCount: int,
   hotspotCount: int,
+  coverUrl: option<string>,
 }
 
 let dashboardProjectDecoder = JsonCombinators.Json.Decode.object(field => {
@@ -20,6 +21,7 @@ let dashboardProjectDecoder = JsonCombinators.Json.Decode.object(field => {
   updatedAt: field.required("updatedAt", JsonCombinators.Json.Decode.string),
   sceneCount: field.required("sceneCount", JsonCombinators.Json.Decode.int),
   hotspotCount: field.required("hotspotCount", JsonCombinators.Json.Decode.int),
+  coverUrl: field.optional("coverUrl", JsonCombinators.Json.Decode.string),
 })
 
 type dashboardLoadResponse = ProjectApiDashboard.dashboardLoadResponse = {

@@ -59,9 +59,18 @@ pub fn generate_project_summary(project_data: &Value) -> Result<String, String> 
         0
     };
 
+    /* The dashboard shows a cover per tour. Carrying the first scene's image
+    filename here keeps a dashboard page from parsing every project's whole
+    snapshot just to find one string. */
+    let cover_image = scenes
+        .first()
+        .and_then(|scene| scene.get("name"))
+        .and_then(|value| value.as_str())
+        .unwrap_or("");
+
     Ok(format!(
         "====================================================\nVIRTUAL TOUR - PROJECT SUMMARY\n====================================================\n\n\
-        Project Name:      {}\nGenerated On:      {}\nApplication:       Robust Virtual Tour Builder v4.4.7\n\n--- SCENE ANALYSIS ---\n\
+        Project Name:      {}\nCover Image:       {}\nGenerated On:      {}\nApplication:       Robust Virtual Tour Builder v4.4.7\n\n--- SCENE ANALYSIS ---\n\
         Total Scenes:      {}\nTotal Hotspots:    {}\nVisual Groups:     {} (Identified via similarity clustering)\n{}\n--- QUALITY METRICS ---\n\
         Avg Quality Score: {:.1}/10.0\nAvg Luminance:     {} (Balanced range: 100-180)\n\n\
         Technical Checks Performed:\n- Luminance Analysis: Ensuring balanced exposure\n- Sharpness Variance: Detecting blur or soft focus\n\
@@ -69,6 +78,7 @@ pub fn generate_project_summary(project_data: &Value) -> Result<String, String> 
         WebP Quality:      {:.1}%\nMax Resolution:    {}x{} px\n\n--- VALIDATION ---\nStatus:            COMPLETED\n\n\
         ====================================================\n",
         tour_name,
+        cover_image,
         chrono::Local::now().format("%Y-%m-%d %H:%M:%S"),
         scenes.len(),
         total_hotspots,

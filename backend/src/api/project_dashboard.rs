@@ -17,6 +17,8 @@ pub struct DashboardProjectSummary {
     pub updated_at: String,
     pub scene_count: usize,
     pub hotspot_count: usize,
+    /// First scene's image, so a list of tours is not a list of names.
+    pub cover_url: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -47,13 +49,16 @@ fn parse_summary_count(line: &str, prefix: &str) -> Option<usize> {
         .and_then(|value| value.parse::<usize>().ok())
 }
 
-fn parse_project_summary_file(project_dir: &std::path::Path) -> Option<(String, usize, usize)> {
+fn parse_project_summary_file(
+    project_dir: &std::path::Path,
+) -> Option<(String, usize, usize, Option<String>)> {
     let summary_path = project_dir.join(SUMMARY_FILENAME);
     let raw = std::fs::read_to_string(summary_path).ok()?;
 
     let mut tour_name: Option<String> = None;
     let mut scene_count: Option<usize> = None;
     let mut hotspot_count: Option<usize> = None;
+    let mut cover_image: Option<String> = None;
 
     for line in raw.lines() {
         let trimmed = line.trim();
@@ -63,6 +68,16 @@ fn parse_project_summary_file(project_dir: &std::path::Path) -> Option<(String, 
             let parsed = value.trim();
             if !parsed.is_empty() {
                 tour_name = Some(parsed.to_string());
+            }
+            continue;
+        }
+
+        if cover_image.is_none()
+            && let Some(value) = trimmed.strip_prefix("Cover Image:")
+        {
+            let parsed = value.trim();
+            if !parsed.is_empty() {
+                cover_image = Some(parsed.to_string());
             }
             continue;
         }
@@ -80,7 +95,19 @@ fn parse_project_summary_file(project_dir: &std::path::Path) -> Option<(String, 
         tour_name.unwrap_or_else(|| "Untitled Tour".to_string()),
         scene_count.unwrap_or(0),
         hotspot_count.unwrap_or(0),
+        cover_image,
     ))
+}
+
+/// First scene's image filename, from a project snapshot.
+fn first_scene_image(project_data: &serde_json::Value) -> Option<String> {
+    project_data
+        .get("scenes")
+        .and_then(|scenes| scenes.as_array())
+        .and_then(|scenes| scenes.first())
+        .and_then(|scene| scene.get("name"))
+        .and_then(|value| value.as_str())
+        .map(|name| name.to_string())
 }
 
 fn normalize_dashboard_page(query: &DashboardProjectsQuery) -> (usize, usize) {
@@ -131,7 +158,7 @@ pub(super) async fn list_dashboard_projects(
             continue;
         }
 
-        let (tour_name, scene_count, hotspot_count) =
+        let (tour_name, scene_count, hotspot_count, cover_image) =
             if let Some(summary) = parse_project_summary_file(&project_dir) {
                 summary
             } else {
@@ -144,8 +171,20 @@ pub(super) async fn list_dashboard_projects(
                         .to_string(),
                     project_snapshot::scene_count(&project_data),
                     project_snapshot::count_hotspots(&project_data),
+                    first_scene_image(&project_data),
                 )
             };
+
+        /* A summary written before covers existed has no cover line. Read that
+        project's snapshot once here rather than on every page load, and the
+        next save writes the line. */
+        let cover_image = match cover_image {
+            Some(image) => Some(image),
+            None => {
+                let project_data = project_snapshot::read_snapshot(&project_dir)?;
+                first_scene_image(&project_data)
+            }
+        };
 
         let updated_at = std::fs::metadata(&snapshot_path)
             .and_then(|metadata| metadata.modified())
@@ -153,12 +192,17 @@ pub(super) async fn list_dashboard_projects(
             .map(|time| chrono::DateTime::<chrono::Utc>::from(time).to_rfc3339())
             .unwrap_or_else(|| chrono::Utc::now().to_rfc3339());
 
+        let cover_url = cover_image
+            .filter(|image| !image.trim().is_empty())
+            .map(|image| format!("/api/project/{}/file/{}", session_id, image));
+
         projects.push(DashboardProjectSummary {
             session_id,
             tour_name,
             updated_at,
             scene_count,
             hotspot_count,
+            cover_url,
         });
     }
 
