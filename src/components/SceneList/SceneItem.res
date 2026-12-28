@@ -193,11 +193,19 @@ let make = React.memo((
           /* An unnamed room blocks the export; mark the row so the broker can
              find it from the publish dialog's sentence. */
           {if Logic.hasNoRoomName(scene) {
-            <span
-              className="px-1 py-0.5 rounded-[3px] text-[8px] font-bold tracking-tight bg-amber-100 text-amber-700 border border-amber-300 shrink-0"
+            <button
+              type_="button"
+              ariaLabel={`Name the room for scene ${Int.toString(index + 1)}`}
+              title="Name this room"
+              className="px-1 py-0.5 rounded-[3px] text-[8px] font-bold tracking-tight bg-amber-100 text-amber-700 border border-amber-300 shrink-0 cursor-pointer hover:bg-amber-200 active:scale-95 focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
+              onClick={e => {
+                JsxEvent.Mouse.stopPropagation(e)
+                setNameDraft(_ => scene.label)
+                setRenaming(_ => true)
+              }}
             >
               {React.string("Needs a name")}
-            </span>
+            </button>
           } else {
             React.null
           }}
