@@ -53,7 +53,9 @@ let make = (~scene: option<Types.scene>) => {
           )}
         </p>
         <p className="mt-2 text-[12px] leading-relaxed text-slate-400">
-          {React.string("Re-import the panorama from the sidebar to bring it back.")}
+          {React.string(
+            "To bring it back, remove this scene from the list and import the panorama again.",
+          )}
         </p>
       </div>
     </div>
@@ -64,7 +66,11 @@ let make = (~scene: option<Types.scene>) => {
       ariaHidden=true
       className="hidden"
       dataTestId="viewer-image-probe"
-      onError={_ => setMissing(_ => true)}
+      onError={_ => {
+        ViewerMissingImages.mark(url)
+        setMissing(_ => true)
+      }}
+      onLoad={_ => ViewerMissingImages.clear(url)}
     />
   | (None, _) => React.null
   }

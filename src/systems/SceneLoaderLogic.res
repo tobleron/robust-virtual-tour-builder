@@ -58,7 +58,15 @@ let makeSceneConfig = (scene: scene, ~state, ~dispatch) => {
   let initialPitch = arrivalView->Option.map(v => v.pitch)->Option.getOr(state.activePitch)
   let initialHfov =
     arrivalView->Option.map(v => v.hfov)->Option.getOr(ViewerSystem.getCorrectHfov())
-  let panorama = if url == "" {
+  let panorama = if url != "" && ViewerMissingImages.isMissing(url) {
+    Logger.warn(
+      ~module_="SceneLoader",
+      ~message="MISSING_PANORAMA_SOURCE_SUBSTITUTED_BLANK",
+      ~data=Some({"id": scene.id}),
+      (),
+    )
+    blankPanorama
+  } else if url == "" {
     Logger.error(
       ~module_="SceneLoader",
       ~message="MISSING_PANORAMA_SOURCE_FALLBACK_BLANK",
