@@ -85,6 +85,64 @@ let read = (~projectId: string): option<t> =>
     readRaw(keyFor(~projectId))->Belt.Option.flatMap(decode)
   }
 
+/* One record per project means one per project ever opened, so they have to be
+   bounded or a busy browser slowly fills with drafts nobody will use again.
+   Keep the newest `maxRecords`, and drop anything older than a week whatever its
+   rank: a draft that old is not a draft, it is a leftover. */
+let maxRecords = 10
+let maxAgeMs = 7.0 *. 24.0 *. 60.0 *. 60.0 *. 1000.0
+
+let prune = () => {
+  try {
+    let store = Dom.Storage2.localStorage
+    let length = Dom.Storage2.length(store)
+    let entries = ref([])
+    for i in 0 to length - 1 {
+      switch Dom.Storage2.key(store, i) {
+      | Some(k) if String.startsWith(k, keyPrefix) =>
+        switch readRaw(k)->Belt.Option.flatMap(decode) {
+        | Some(r) => entries := [(k, r.savedAt), ...entries.contents]
+        | None => removeRaw(k)
+        }
+      | _ => ()
+      }
+    }
+    let now = Date.now()
+    let tooOld = ((_, savedAt)) => now -. savedAt > maxAgeMs
+    let oldest = items =>
+      items->Belt.Array.reduce(None, (acc, item) =>
+        switch acc {
+        | None => Some(item)
+        | Some(best) =>
+          let (_, at) = item
+          let (_, bestAt) = best
+          Some(at < bestAt ? item : best)
+        }
+      )
+    let items = ref(entries.contents)
+    items.contents->Belt.Array.forEach(item => {
+      let (k, _) = item
+      if tooOld(item) {
+        removeRaw(k)
+      }
+    })
+    items := items.contents->Belt.Array.keep(item => !tooOld(item))
+    while Array.length(items.contents) > maxRecords {
+      switch oldest(items.contents) {
+      | Some((k, _)) =>
+        removeRaw(k)
+        items := items.contents->Belt.Array.keep(item => {
+          let (key, _) = item
+          key != k
+        })
+      | None => items := []
+      }
+    }
+  } catch {
+  | _ => ()
+  }
+}
+
 let clear = (~projectId: string) => {
   if projectId != "" {
     removeRaw(keyFor(~projectId))
