@@ -13,6 +13,7 @@ import {
   waitForBuilderShellReady,
   loadProjectZipAndWait,
   setupAuthentication,
+  startPublishExport,
 } from './e2e-helpers';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -97,32 +98,19 @@ test.describe('Import/Export Edge Cases', () => {
     await waitForSidebarInteractive(page);
     await waitForNavigationStabilization(page);
 
-    const exportBtn = page.locator('button:has-text("Export"), button[aria-label*="Export"]');
-    if (await exportBtn.isVisible()) {
-      await expect(exportBtn).toBeEnabled({ timeout: 20000 });
-      await exportBtn.click();
+    /* The export starts from Publish Tour and its dialog. This used to guard on
+       a button labelled "Export", which does not exist, so the whole body was
+       skipped and the test passed while testing nothing. */
+    const download = await startPublishExport(page, 60000);
+    await page.waitForTimeout(2000);
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(1000);
 
-      const startExportBtn = page.locator('button:has-text("Export Tour"), button:has-text("Download")');
-      if (await startExportBtn.isVisible()) {
-        await startExportBtn.click();
-
-        await page.waitForTimeout(2000);
-
-        await page.keyboard.press('Escape');
-        await page.waitForTimeout(1000);
-
-        // Check if export stopped
-        const exportStillRunning = await page.locator('.export-progress, .export-spinner').isVisible();
-        if (!exportStillRunning) {
-        } else {
-
-          const cancelBtn = page.locator('button:has-text("Cancel"), button:has-text("Stop")');
-          if (await cancelBtn.isVisible()) {
-            await cancelBtn.click();
-          }
-        }
-      }
-    }
+    // Whatever the timing, the export must end - cancelled or delivered - and
+    // never leave a progress banner behind forever.
+    const exportStillRunning = await page.locator('.export-progress, .export-spinner').isVisible();
+    expect(exportStillRunning).toBe(false);
+    await download.catch(() => null);
   });
 
   test('should assign Floor G (Ground) by default to all scenes', async ({ page }) => {

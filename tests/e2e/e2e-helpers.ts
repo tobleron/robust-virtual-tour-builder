@@ -434,3 +434,27 @@ export async function selectFirstLinkTarget(page: Page) {
 
   await page.selectOption('#link-target', firstTargetValue);
 }
+
+/**
+ * Starts the tour's export through the controls the app actually has: the
+ * sidebar's Publish Tour button, then Publish in the dialog it opens. Specs used
+ * to wait for a button labelled "Export Tour" or "Download", which the sidebar
+ * has never had, so they timed out on a control that does not exist.
+ * Returns the download promise; await it to get the package.
+ */
+export async function startPublishExport(page: Page, timeoutMs = 90000) {
+  const downloadPromise = page.waitForEvent('download', { timeout: timeoutMs });
+  const dialog = page.locator('[role="dialog"]');
+  // A caller may have opened the publish dialog already to fill it in.
+  if (!(await dialog.isVisible().catch(() => false))) {
+    const publishBtn = page.getByRole('button', { name: 'Publish Tour' });
+    await expect(publishBtn).toBeVisible({ timeout: 20000 });
+    await expect(publishBtn).toBeEnabled({ timeout: 20000 });
+    await publishBtn.click();
+    await expect(dialog).toBeVisible({ timeout: 15000 });
+  }
+  const dialogPublish = dialog.getByRole('button', { name: /publish/i });
+  await expect(dialogPublish).toBeEnabled({ timeout: 15000 });
+  await dialogPublish.click();
+  return downloadPromise;
+}
