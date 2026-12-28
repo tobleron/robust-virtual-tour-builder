@@ -25,11 +25,19 @@ let prepareIncrementalSave = (
        keeps a draft from speaking for another project; whether the work is
        worth announcing is the decision's question (newer than this device's
        last sync and different from the server copy), not the record's. */
-    DraftRecord.write(
-      ~projectId=id,
-      ~signature,
-      ~baseVersion=ServerVersion.forSession(~sessionId=Some(id))->Option.getOr(""),
-    )
+    /* A record claims this device holds work the server does not. Writing one
+       for a save that carries exactly what the server already accepted is how
+       every reopened project came back saying its changes had not been
+       restored. */
+    switch LastServerSync.readServerSignature(~sessionId=id) {
+    | Some(accepted) if accepted == signature => ()
+    | _ =>
+      DraftRecord.write(
+        ~projectId=id,
+        ~signature,
+        ~baseVersion=ServerVersion.forSession(~sessionId=Some(id))->Option.getOr(""),
+      )
+    }
   | None => ()
   }
   let projectData = PersistenceLayerPayload.buildProjectData(state)

@@ -28,13 +28,27 @@ test('a badge that says saved means a rename gets sent', async ({ page }) => {
   await page.reload();
   await waitForBuilderShellReady(page);
   await expect(page.locator('.scene-item')).toHaveCount(2, { timeout: 30000 });
-  await expect(badge).toHaveText('All changes saved', { timeout: 30000 });
+
+  const bootNote = async () =>
+    await page.evaluate(() => (window as any).__BOOTDBG__ ?? null);
+  try {
+    await expect(badge).toHaveText('All changes saved', { timeout: 30000 });
+  } catch (error) {
+    throw new Error(
+      `After a reload the badge said "${(await badge.textContent()) ?? ''}". ` +
+        `Boot note: ${JSON.stringify(await bootNote())}. Original: ${String(error)}`,
+    );
+  }
 
   const syncs: string[] = [];
   page.on('request', r => {
     if (r.method() === 'POST' && r.url().includes('/api/project/snapshot/sync')) syncs.push(r.url());
   });
   const nameInput = page.locator('#project-name-input');
+  // The name arrives with the load; typing before it lands is not this test.
+  await expect
+    .poll(async () => (await nameInput.inputValue()).length, { timeout: 30000 })
+    .toBeGreaterThan(0);
   const before = await nameInput.inputValue();
   await nameInput.fill(`${before} renamed`);
   await nameInput.blur();
@@ -47,6 +61,7 @@ test('a badge that says saved means a rename gets sent', async ({ page }) => {
     throw new Error(
       `The badge said "${await badge.textContent()}" and the rename produced no sync. ` +
         `Gate inputs at the end: ${JSON.stringify(await gate())}. ` +
+        `Boot note: ${JSON.stringify(await bootNote())}. ` +
         `Field now reads "${await nameInput.inputValue()}". Original: ${String(error)}`,
     );
   }
