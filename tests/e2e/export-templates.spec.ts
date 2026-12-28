@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { setupAIObservability } from './ai-helper';
-import { loadProjectZipAndWait, resetClientState, waitForBuilderShellReady, setupAuthentication, startPublishExport } from './e2e-helpers';
+import { createHotspotAtViewerCenter, loadProjectZipAndWait, resetClientState, waitForBuilderShellReady, setupAuthentication, startPublishExport } from './e2e-helpers';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -150,8 +150,11 @@ test.describe('Export Templates', () => {
 
     const addLinkBtn = page.locator('#viewer-utility-bar button[aria-label="Add Link"]');
     if (await addLinkBtn.isVisible()) {
+      // The link dialog opens on an Alt+click on the viewer
+      // (createHotspotAtViewerCenter); clicking Add Link and then the stage on its
+      // own never opened it.
       await addLinkBtn.click();
-      await page.locator('#viewer-stage').click({ position: { x: 400, y: 300 } });
+      await createHotspotAtViewerCenter(page);
       
       await expect(page.locator('[role="dialog"]')).toBeVisible({ timeout: 15000 });
       await page.selectOption('#link-target', { index: 1 });
