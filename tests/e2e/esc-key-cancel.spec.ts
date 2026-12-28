@@ -2,7 +2,7 @@ import { test, expect, Page } from '@playwright/test';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { setupAIObservability } from './ai-helper';
-import { resetClientState, uploadImageAndWaitForSceneCount, waitForBuilderShellReady, waitForNavigationStabilization, setupAuthentication, startPublishExport } from './e2e-helpers';
+import { nameAllRooms, resetClientState, uploadImageAndWaitForSceneCount, waitForBuilderShellReady, waitForNavigationStabilization, setupAuthentication, startPublishExport } from './e2e-helpers';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -19,6 +19,9 @@ async function startWithTwoScenes(page: Page) {
   await waitForNavigationStabilization(page);
   await uploadImageAndWaitForSceneCount(page, IMAGE_PATH_2, 2);
   await waitForNavigationStabilization(page);
+  // Publish stays disabled until every room has a name, so name them the way a
+  // person does - from the scene row - before any test tries to export.
+  await nameAllRooms(page);
 }
 
 async function openLinkModalAt(page: Page, x = 430, y = 290) {
