@@ -66,7 +66,7 @@ let restoreNewerLocalDraft = (
   ~sessionId: string,
   ~lastSync: option<float>,
   ~getContentSignature: unit => string,
-  ~draftSignature: option<string>,
+  ~_draftSignature: option<string>,
   ~dispatch,
 ) => {
   let _ = ignore(dispatch)
@@ -76,6 +76,10 @@ let restoreNewerLocalDraft = (
       | Some(s) => Belt.Float.toString(s.timestamp)
       | None => "none"
       }
+      let recordMs = switch DraftRecord.read(~projectId=sessionId) {
+      | Some(r) => Belt.Float.toString(r.savedAt) ++ "/" ++ r.projectId
+      | None => "no-record"
+      }
       bootNote(
         "sync=" ++
         (switch lastSync {
@@ -83,7 +87,7 @@ let restoreNewerLocalDraft = (
         | None => "none"
         }) ++
         " draft=" ++ draftMs ++
-        " proj=" ++ LastServerSync.draftProjectId()->Option.getOr("none") ++
+        " record=" ++ recordMs ++
         " boot=" ++ sessionId,
       )
       switch (recovery, lastSync) {
@@ -94,13 +98,10 @@ let restoreNewerLocalDraft = (
          newer: opening a project writes a draft, so the timestamp alone is
          always newer and would cry wolf on every clean load. It has to hold
          different work than what the server returned. */
-      | (Some(session), _)
+      | (Some(_session), _)
         if DraftRestoreDecision.shouldWarn(
-          ~lastSync,
-          ~draftTimestamp=session.timestamp,
-          ~draftProjectId=LastServerSync.draftProjectId(),
+          ~record=DraftRecord.read(~projectId=sessionId),
           ~sessionId,
-          ~draftSignature,
           ~currentSignature=getContentSignature(),
         ) =>
         /* DISABLED - the payload from checkRecovery does not reconstruct into
@@ -158,7 +159,7 @@ let useBootProject = (
           ~sessionId,
           ~lastSync=bootLastSyncAt,
           ~getContentSignature,
-          ~draftSignature=bootDraftSignature,
+          ~_draftSignature=bootDraftSignature,
           ~dispatch,
         )
         Promise.resolve()

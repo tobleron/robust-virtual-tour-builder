@@ -1,31 +1,23 @@
 /* src/utils/DraftRestoreDecision.res
 
-   When a local draft is left over from a previous session, the badge may only
-   say that changes were not restored if the draft really holds work the server
-   copy does not. Merely being newer proves nothing: opening a project writes a
-   draft, so every clean load has a draft that is newer than the last sync. */
+   When a draft is left over from a previous session, the badge may only say
+   that changes were not restored if a draft record exists for THIS project and
+   holds work the server copy does not.
+
+   It used to compare a timestamp and a signature against one slot shared by
+   every project on the origin, which is how a draft belonging to project A put
+   a notice on project B and then overwrote it. The record carries the project
+   id next to the work, so the comparison cannot be made without it. No record
+   for this project means there is no draft to mention: the project opens
+   silently. */
 
 let shouldWarn = (
-  ~lastSync: option<float>,
-  ~draftTimestamp: float,
-  ~draftProjectId: option<string>,
+  ~record: option<DraftRecord.t>,
   ~sessionId: string,
-  ~draftSignature: option<string>,
   ~currentSignature: string,
 ): bool =>
-  switch draftProjectId {
-  | Some(id) if id == sessionId =>
-    let isNewer = switch lastSync {
-    | Some(syncAt) => draftTimestamp > syncAt
-    | None => true
-    }
-    /* Without a recorded signature there is nothing to compare against, so the
-       honest answer is "this is not provably different work" and the badge
-       stays quiet. */
-    let differs = switch draftSignature {
-    | Some(stored) => stored != currentSignature
-    | None => false
-    }
-    isNewer && differs
+  switch record {
+  | Some(r) if r.projectId == sessionId && r.signature != "" && r.signature != currentSignature =>
+    true
   | _ => false
   }
