@@ -43,6 +43,7 @@ let saveToServerInner = async (~state, ~dispatch, ~onPhase: option<string => uni
        autosave does not immediately write the same thing again. */
     SaveIntent.clear()
     DraftRecord.clear(~projectId=syncResult.sessionId)
+                SaveStatus.setRestoredWork(false)
     LastServerSync.record(~sessionId=syncResult.sessionId)
     ServerVersion.record(~sessionId=syncResult.sessionId, ~updatedAt=syncResult.updatedAt)
     let assetsToSync = localAssetCount(state)

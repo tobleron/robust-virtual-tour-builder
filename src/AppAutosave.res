@@ -205,6 +205,7 @@ let useScheduledServerAutosave = (
                 refs.lastSentPayloadRef.current = Some(jsonStringify(projectData))
                 SaveIntent.clear()
                 DraftRecord.clear(~projectId=syncResult.sessionId)
+                SaveStatus.setRestoredWork(false)
                 refs.lastServerSyncAtMsRef.current = Date.now()
                 ServerVersion.record(
                   ~sessionId=syncResult.sessionId,
@@ -419,6 +420,7 @@ let useFlushServerAutosave = (
             refs.lastSentPayloadRef.current = Some(jsonStringify(projectData))
             SaveIntent.clear()
             DraftRecord.clear(~projectId=syncResult.sessionId)
+                SaveStatus.setRestoredWork(false)
             refs.lastServerSyncAtMsRef.current = Date.now()
             ServerVersion.record(
               ~sessionId=syncResult.sessionId,

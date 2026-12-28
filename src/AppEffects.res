@@ -101,7 +101,7 @@ let restoreNewerLocalDraft = (
          newer: opening a project writes a draft, so the timestamp alone is
          always newer and would cry wolf on every clean load. It has to hold
          different work than what the server returned. */
-      | (Some(_session), _)
+      | (Some(session), _)
         if DraftRestoreDecision.shouldWarn(
           ~record=bootDraftRecord,
           ~lastSync,
@@ -118,8 +118,41 @@ let restoreNewerLocalDraft = (
         /* The draft exists, belongs to this project and is newer than what the
            server gave us - and it cannot be applied yet. Say so: the badge must
            not report a saved project over work that was left behind. */
-        SaveStatus.setDraftNotRestored(true)
-        bootNote("WOULD-RESTORE but the payload is not loadable - see #402")
+        /* Three conditions decide whether this can be put back without asking:
+           the record belongs to this project, the base version it was written
+           against is still the version the server has (nothing else moved, so
+           this copy is the only copy of the work), and every image it refers to
+           resolves as an image. Anything else keeps the notice and the person's
+           choice, which is where this started. */
+        let currentVersion = ServerVersion.get(~sessionId)
+        switch bootDraftRecord {
+        | Some(record)
+          if record.baseVersion != "" &&
+            (switch currentVersion {
+            | Some(version) => version == record.baseVersion
+            | None => false
+            }) =>
+          PendingDraftRestore.assetsResolve(~sessionId, ~projectData=session.projectData)
+          ->Promise.then(ok => {
+            if ok {
+              PendingDraftRestore.stage(
+                ~projectId=sessionId,
+                ~baseVersion=record.baseVersion,
+                ~projectData=session.projectData,
+              )
+              bootNote("RESTORE staged: same base, assets resolve")
+              PendingDraftRestore.reload()
+            } else {
+              SaveStatus.setDraftNotRestored(true)
+              bootNote("draft kept: its images do not resolve")
+            }
+            Promise.resolve()
+          })
+          ->ignore
+        | _ =>
+          SaveStatus.setDraftNotRestored(true)
+          bootNote("draft kept: the server moved past the draft's base")
+        }
       | _ => ()
       }
       Promise.resolve()
@@ -160,6 +193,15 @@ let useBootProject = (
       )
       ->Promise.then(_ => {
         clearBuilderBootState()
+        /* Work that came back from this device is work the server does not have
+           yet: mark it unsaved through the guarded door and wake the save, so it
+           is pushed rather than only displayed. */
+        if PendingDraftRestore.restoredWorkFlag() {
+          SaveIntent.applyFromElsewhere()
+          SaveStatus.setRestoredWork(true)
+          SaveStatus.requestRetry()
+          bootNote("restored work marked unsaved and the save woken")
+        }
         restoreNewerLocalDraft(
           ~sessionId,
           ~lastSync=bootLastSyncAt,
