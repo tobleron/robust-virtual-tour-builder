@@ -2,7 +2,7 @@ import { test, expect, Page } from '@playwright/test';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { setupAIObservability } from './ai-helper';
-import { resetClientState, uploadImageAndWaitForSceneCount, waitForBuilderShellReady, waitForNavigationStabilization, setupAuthentication } from './e2e-helpers';
+import { resetClientState, uploadImageAndWaitForSceneCount, waitForBuilderShellReady, waitForNavigationStabilization, setupAuthentication, startPublishExport } from './e2e-helpers';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -68,17 +68,16 @@ test.describe('ESC Key Universal Cancel', () => {
     await expect(page.locator('[role="dialog"]')).toBeHidden({ timeout: 10000 });
   });
 
+  /* The export flow starts from the control the app actually has: the sidebar's
+     Publish Tour button, then Publish in its dialog. The spec used to wait for a
+     button labelled "Export", which has never existed in the sidebar, so it was
+     timing out on a control that does not exist rather than testing ESC. */
   test('ESC cancels active export flow', async ({ page }) => {
-    const exportBtn = page.locator('button:has-text("Export"), button[aria-label*="Export"]').first();
-    await exportBtn.click();
-
-    const startExportBtn = page.locator('button:has-text("Export Tour"), button:has-text("Download")').first();
-    await expect(startExportBtn).toBeVisible({ timeout: 10000 });
-    await startExportBtn.click();
-
+    const download = await startPublishExport(page, 60000);
     await page.waitForTimeout(300);
     await page.keyboard.press('Escape');
-    await expect(page.getByText(/cancelled|canceled/i)).toBeVisible({ timeout: 5000 });
+    await expect(page.getByText(/cancelled|canceled/i)).toBeVisible({ timeout: 8000 });
+    await download.catch(() => null);
   });
 
   test('ESC stops simulation', async ({ page }) => {
