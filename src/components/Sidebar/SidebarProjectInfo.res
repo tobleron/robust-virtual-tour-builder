@@ -17,6 +17,7 @@ let make = React.memo((~localTourName, ~onTourNameChange, ~onUploadClick, ~disab
     | Some(scene) => SceneItemDisplay.getThumbUrl(scene)
     | None => ""
     }
+  let (coverFailed, setCoverFailed) = React.useState(() => false)
 
   <div className="flex flex-col bg-white border-b border-slate-200 shrink-0 z-20">
     <div className="flex items-stretch gap-3 p-4 pb-2">
@@ -25,15 +26,19 @@ let make = React.memo((~localTourName, ~onTourNameChange, ~onUploadClick, ~disab
         onClick={_ => onUploadClick()}
         disabled={disabled}
       >
-        {if coverUrl != "" {
+        {if coverUrl != "" && !coverFailed {
           <img
             src={coverUrl}
-            alt="First panorama of this tour"
+            alt=""
             dataTestId="project-cover"
             className="absolute inset-0 w-full h-full object-cover"
+            onError={_ => setCoverFailed(_ => true)}
           />
         } else {
-          React.null
+          <div
+            dataTestId="project-cover-missing"
+            className="absolute inset-0 bg-slate-700/60 flex items-center justify-center"
+          />
         }}
         <div
           className="absolute inset-0 bg-gradient-to-b from-transparent via-white/10 to-transparent translate-x-[-150%] translate-y-[-150%] rotate-45 group-hover:translate-x-[150%] group-hover:translate-y-[150%] transition-transform duration-1000"
