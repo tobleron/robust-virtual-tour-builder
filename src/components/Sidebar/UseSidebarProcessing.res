@@ -74,10 +74,16 @@ let useTourNameSync = (sceneSlice: AppContext.sceneSlice, dispatch: AppContext.d
 
   React.useEffect1(() => {
     let timerId = ReBindings.Window.setTimeout(() => {
-      /* Only push a name the person typed into the project that is on screen:
-         if the project changed under the field, that edit belongs to a project
-         that is no longer open. */
-      if localTourName != sceneSlice.tourName && sceneSlice.tourName == lastStateTourName.current {
+      /* Only push a name the person typed into the project that is on screen.
+         A project that arrives under the field is caught above, where a changed
+         set of rooms resets the field and clears this flag - so the flag, not a
+         comparison against the last name the project reported, is what says the
+         typing belongs to the project now open. The comparison dropped real
+         edits: a restored boot reports the draft's name and then the server's,
+         the field follows to the server's name, and every later keystroke was
+         discarded as belonging to a project that had left. Nothing was saved,
+         and the badge still said "All changes saved". */
+      if localTourName != sceneSlice.tourName && dirty.current {
         expectedTourName.current = localTourName
         dispatch(Actions.SetTourName(localTourName))
       }
