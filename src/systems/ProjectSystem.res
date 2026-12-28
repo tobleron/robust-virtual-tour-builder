@@ -174,6 +174,12 @@ let loadProjectZip = (
   ->Promise.then(resultRes => {
     switch resultRes {
     | Ok(response) =>
+      /* The version this import created, so the tab knows which copy it is
+         editing before it writes its first draft. Without it the first save had
+         no base to send and any draft written meanwhile carried none. */
+      if response.updatedAt != "" {
+        ServerVersion.record(~sessionId=response.sessionId, ~updatedAt=response.updatedAt)
+      }
       OperationLifecycle.progress(
         opId,
         50.0,

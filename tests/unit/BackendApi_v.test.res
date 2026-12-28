@@ -21,6 +21,7 @@ describe("BackendApi Facade", () => {
     let _: Api.importResponse = {
       sessionId: "test",
       projectData: JSON.Encode.object(Dict.make()),
+      updatedAt: "",
     }
     t->expect(true)->Expect.toBe(true)
   })
