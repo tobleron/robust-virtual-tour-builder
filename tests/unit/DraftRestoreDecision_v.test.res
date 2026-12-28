@@ -14,8 +14,8 @@ open Vitest
 let record = (~projectId="proj-1", ~signature="Other tour|") =>
   Some({DraftRecord.projectId, signature, savedAt: 2000.0, baseVersion: "2026-12-28T12:00:00Z", tabId: "tab-1"})
 
-let decide = (~record, ~currentSignature="Tour|a:Scene 1") =>
-  DraftRestoreDecision.shouldWarn(~record, ~sessionId="proj-1", ~currentSignature)
+let decide = (~record, ~lastSync=Some(1000.0), ~currentSignature="Tour|a:Scene 1") =>
+  DraftRestoreDecision.shouldWarn(~record, ~lastSync, ~sessionId="proj-1", ~currentSignature)
 
 describe("DraftRestoreDecision", () => {
   test("an identical draft is not a loss, so the badge says saved", t => {
@@ -39,6 +39,12 @@ describe("DraftRestoreDecision", () => {
   test("another project's record never speaks for this one", t => {
     t
     ->expect(decide(~record=record(~projectId="proj-2")))
+    ->Expect.toBe(false)
+  })
+
+  test("an older record is not a loss even if it differs", t => {
+    t
+    ->expect(decide(~record=record(), ~lastSync=Some(3000.0)))
     ->Expect.toBe(false)
   })
 
