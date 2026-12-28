@@ -432,7 +432,7 @@ describe("Sidebar", () => {
     let scene: Types.scene = {
       id: "s1",
       name: "Scene 1",
-      label: "",
+      label: "Living room",
       file: Url(""),
       tinyFile: None,
       originalFile: None,
@@ -487,6 +487,99 @@ describe("Sidebar", () => {
 
     let called = %raw(`globalThis.exporterMock.exportTour.mock.calls.length > 0`)
     t->expect(called)->Expect.toBe(true)
+
+    unmountRoot(root)
+    Dom.removeElement(container)
+  })
+
+  testAsync("does not publish while a scene has no room name", async t => {
+    let container = Dom.createElement("div")
+    Dom.appendChild(Dom.documentBody, container)
+
+    let hotspot: Types.hotspot = {
+      linkId: "h1",
+      yaw: 0.0,
+      pitch: 0.0,
+      target: "s2",
+      targetSceneId: None,
+      targetYaw: None,
+      targetPitch: None,
+      targetHfov: None,
+      startYaw: None,
+      startPitch: None,
+      startHfov: None,
+      viewFrame: None,
+      waypoints: None,
+      displayPitch: None,
+      transition: None,
+      duration: None,
+      isAutoForward: None,
+      sequenceOrder: None,
+    }
+
+    let scene: Types.scene = {
+      id: "s1",
+      name: "Scene 1",
+      label: "",
+      file: Url(""),
+      tinyFile: None,
+      originalFile: None,
+      hotspots: [hotspot],
+      category: "",
+      floor: "",
+      quality: None,
+      colorGroup: None,
+      categorySet: false,
+      labelSet: false,
+      _metadataSource: "user",
+      isAutoForward: false,
+      sequenceId: 0,
+    }
+
+    let mockState = TestUtils.createMockState(
+      ~scenes=[scene],
+      ~appMode=Interactive({uiMode: Viewing, navigation: IdleFsm, backgroundTask: None}),
+      (),
+    )
+    let mockDispatch = _ => ()
+    AppStateBridge.registerDispatch(mockDispatch)
+    AppStateBridge.updateState(mockState)
+    let sidebarCmp = await loadSidebar()
+
+    let root = ReactDOMClient.createRoot(container)
+    ReactDOMClient.Root.render(
+      root,
+      <WrappedSidebar mockState mockDispatch>
+        {React.createElement(sidebarCmp, Object.make())}
+      </WrappedSidebar>,
+    )
+
+    await wait(100)
+
+    let publishBtn = Dom.querySelector(container, "button[aria-label='Publish Tour']")
+    switch Nullable.toOption(publishBtn) {
+    | Some(btn) => Dom.click(btn)
+    | None => t->expect(false)->Expect.toBe(true)
+    }
+
+    await wait(80)
+
+    let modalPublishBtn = %raw(`Array.from(document.querySelectorAll('button')).find(btn => btn.textContent?.trim() === 'Publish' && !btn.getAttribute('aria-label'))`)
+
+    /* The mock counts calls across the file, so compare against the count
+       taken before this click rather than against zero. */
+    let before = %raw(`globalThis.exporterMock.exportTour.mock.calls.length`)
+    switch Nullable.toOption(modalPublishBtn) {
+    | Some(btn) =>
+      t->expect(%raw(`modalPublishBtn.disabled === true`))->Expect.toBe(true)
+      Dom.click(btn)
+    | None => t->expect(false)->Expect.toBe(true)
+    }
+
+    await wait(80)
+
+    let after = %raw(`globalThis.exporterMock.exportTour.mock.calls.length`)
+    t->expect(after - before)->Expect.toBe(0)
 
     unmountRoot(root)
     Dom.removeElement(container)
