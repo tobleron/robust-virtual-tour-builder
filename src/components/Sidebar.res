@@ -34,7 +34,11 @@ let make = React.memo(() => {
   let totalHotspots =
     sceneSlice.scenes->Belt.Array.reduce(0, (acc, s) => acc + Array.length(s.hotspots))
   let teaserReady = totalHotspots >= 3
-  let exportReady = totalHotspots > 0
+  /* A tour needs rooms to publish, not links between them. Requiring a hotspot
+     left a one-room tour permanently unpublishable: the Publish button never
+     opened the dialog that explains what is missing. A single named room is a
+     real tour; an empty project still is not. */
+  let exportReady = Array.length(sceneSlice.scenes) > 0
   /* A scene with no room name stops the export. The publish dialog says so and
      disables its button, so the broker never clicks into a refusal. */
   let roomsUnnamed =

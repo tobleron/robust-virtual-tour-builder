@@ -57,6 +57,10 @@ let make = React.memo((
      the publish gate tells them a scene has no room name. */
   let (isRenaming, setRenaming) = React.useState(() => false)
   let (nameDraft, setNameDraft) = React.useState(() => scene.label)
+  /* A tour can outlive the file it points at. When the image is gone the row
+     shows a neutral cell; a broken-image icon with alt text spilling across the
+     row tells nobody anything. */
+  let (thumbFailed, setThumbFailed) = React.useState(() => false)
 
   let commitRoomName = () => {
     let trimmed = nameDraft->String.trim
@@ -149,15 +153,20 @@ let make = React.memo((
 
     <div className="flex flex-col gap-0 h-full p-1">
       <div className="w-20 h-full relative bg-slate-900 overflow-hidden cursor-pointer rounded-md">
-        {if thumbUrl != "" {
+        {if thumbUrl != "" && !thumbFailed {
           <img
             src={thumbUrl}
-            alt={`Thumbnail of ${scene.name}`}
+            alt=""
+            dataTestId="scene-thumb"
             className="w-full h-full object-cover transition-all duration-700 group-hover:scale-110 opacity-100 group-hover:brightness-[1.3]"
             loading=#lazy
+            onError={_ => setThumbFailed(_ => true)}
           />
         } else {
-          React.null
+          <div
+            dataTestId="scene-thumb-missing"
+            className="w-full h-full bg-slate-700/60"
+          />
         }}
         <div className="absolute inset-0 bg-transparent" />
       </div>
