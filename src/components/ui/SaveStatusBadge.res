@@ -30,7 +30,13 @@ let make = (~onRetry: unit => unit, ~onLoadTheirs: unit => unit) => {
       </span>
     } else {
       <span className={"text-[11px] font-medium " ++ tone}>
-        {React.string(SaveStatus.label(status))}
+        {React.string(
+          if SaveStatus.getRestoredWork() {
+            SaveStatus.restoredWorkLabel
+          } else {
+            SaveStatus.label(status)
+          },
+        )}
       </span>
     }}
     {if SaveStatus.isConflict(status) {

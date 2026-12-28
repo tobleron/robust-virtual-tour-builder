@@ -35,6 +35,24 @@ function authHeaderValue() {
   return null;
 }
 
+/* One use only, and only for the project it was staged for. */
+function takePendingRestore(projectId) {
+  try {
+    const store = window.localStorage;
+    if (!store || !projectId) return null;
+    const key = `vtb_pending_restore:${projectId}`;
+    const raw = store.getItem(key);
+    if (!raw) return null;
+    store.removeItem(key);
+    const parsed = JSON.parse(raw);
+    if (!parsed || !parsed.projectData) return null;
+    if (parsed.projectId && parsed.projectId !== projectId) return null;
+    return parsed;
+  } catch (_error) {
+    return null;
+  }
+}
+
 async function preloadDashboardProjectIfRequested() {
   const params = new URLSearchParams(window.location.search || '');
   const snapshotId = params.get('snapshotId');
@@ -49,6 +67,26 @@ async function preloadDashboardProjectIfRequested() {
     return;
   }
   const restoringStoredProject = !requestedInUrl;
+
+  /* A draft the app decided to put back: same project, same base version as the
+     server, and its images still resolve (AppEffects decides). It is applied as
+     the tour being edited, carrying the version it was written against, so the
+     next save is checked by the server instead of assumed. */
+  const restored = takePendingRestore(projectId);
+  if (restored && restored.projectData) {
+    const restoredLabel =
+      (restored.projectData && typeof restored.projectData.tourName === 'string' && restored.projectData.tourName.trim()) ||
+      'your unsaved work';
+    window.__VTB_BOOT_PROJECT_DATA__ = normalizeProjectDataForBuilder(projectId, restored.projectData);
+    window.__VTB_BOOT_PROJECT_SESSION_ID__ = projectId;
+    window.__VTB_BOOT_PROJECT_UPDATED_AT__ = restored.baseVersion || undefined;
+    window.__VTB_BOOT_PROJECT_LABEL__ = restoredLabel;
+    window.__VTB_RESTORED_WORK__ = true;
+    remember(projectId, restoredLabel);
+    syncUrl(projectId);
+    setBuilderBootState(true, 'Restoring your unsaved work...');
+    return;
+  }
 
   const auth = authHeaderValue();
   setBuilderBootState(

@@ -72,6 +72,13 @@ let subscribeDraftNotRestored = (listener: bool => unit) => {
 
 let draftNotRestoredLabel = "Not saved - last session's changes were not restored"
 
+/* The work was put back from this device and is on its way to the server. The
+   line goes when a save lands, because then it is saved like anything else. */
+let restoredWork = ref(false)
+let getRestoredWork = () => restoredWork.contents
+let setRestoredWork = (value: bool) => restoredWork := value
+let restoredWorkLabel = "Your unsaved work was restored from this device"
+
 /* A retry the person asked for. The autosave hook listens for it and runs a
    sync on the next tick instead of waiting out its cadence. */
 let retryListeners = ref([])
