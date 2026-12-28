@@ -13,8 +13,27 @@
    both check it, so a tab that has not been touched cannot write, whatever the
    state does underneath it. */
 
+/* THE RULE, so it is not re-learned by whoever edits this next:
+
+   "Clean" may only ever mean *this tab holds no change a person made*. Nothing
+   else may set it. Any path that puts work from elsewhere into the tour - a
+   draft restored from this device, a snapshot, an import - ends by marking
+   intent dirty, because the work on screen is not yet on the server and the
+   badge must not call it saved. The load path is the only thing allowed to
+   clear it, and only for the copy the server just handed over.
+
+   Three separate defects have come from breaking this: the dashboard wrote a
+   snapshot on load, a publish gate bypassed normalization, and a restored draft
+   was applied and reported as saved while the server still held the old copy.
+   If you are adding a caller that applies work, call applyFromElsewhere below
+   rather than setting the flag yourself. */
 let dirty: ref<bool> = ref(false)
 
 let markDirty = () => dirty := true
 let clear = () => dirty := false
 let isDirty = () => dirty.contents
+
+/* The guarded door for anything that applies work the server did not hand over in
+   this load. It marks the tour unsaved on purpose: the caller cannot get this
+   wrong by forgetting, which is the point. */
+let applyFromElsewhere = () => dirty := true
