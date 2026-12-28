@@ -209,8 +209,16 @@ let make = React.memo((
               className="px-1 py-0.5 rounded-[3px] text-[8px] font-bold tracking-tight bg-amber-100 text-amber-700 border border-amber-300 shrink-0 cursor-pointer hover:bg-amber-200 active:scale-95 focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
               onClick={e => {
                 JsxEvent.Mouse.stopPropagation(e)
-                setNameDraft(_ => scene.label)
-                setRenaming(_ => true)
+                /* A click on a row switches to that room. The chip sits in the
+                   row, so it must not swallow that click for a room that is not
+                   on screen yet - it opens the naming field only for the room
+                   the viewer is already showing. */
+                if isActive {
+                  setNameDraft(_ => scene.label)
+                  setRenaming(_ => true)
+                } else {
+                  handleSceneClick()->Promise.catch(_ => Promise.resolve())->ignore
+                }
               }}
             >
               {React.string("Needs a name")}
