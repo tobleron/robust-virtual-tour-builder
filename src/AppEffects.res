@@ -70,6 +70,8 @@ let restoreNewerLocalDraft = (
   ~dispatch,
 ) => {
   let _ = ignore(dispatch)
+  /* Boot is the one moment the records can be swept without racing a write. */
+  DraftRecord.prune()
   let _ =
     PersistenceLayer.recovery()->Promise.then(recovery => {
       let draftMs = switch recovery {
