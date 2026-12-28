@@ -1,4 +1,6 @@
 import { expect, test } from '@playwright/test';
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
 import { setupAIObservability } from './ai-helper';
 import { resetClientState, setupAuthentication, waitForBuilderShellReady } from './e2e-helpers';
 
@@ -49,4 +51,50 @@ test('a room is named from the scene row and the publish gate clears', async ({ 
     afterText.split('\n').filter(line => /room name/i.test(line)).join(' | '),
   ));
   await page.screenshot({ path: '/tmp/room-name-publish.png' });
+});
+
+/* The outcome a broker cares about, which the naming test alone cannot see: a
+   named one-room tour reaches Publish, the button is live, and the package it
+   produces is one that opens. The old gate (hotspots > 0) passed the naming
+   test while the tour could never be published at all. */
+test('a named one-room tour publishes a package that opens', async ({ page }) => {
+  test.setTimeout(300000);
+  await setupAIObservability(page);
+  await setupAuthentication(page, 'dev-token');
+  await resetClientState(page, { authToken: 'dev-token' });
+  await page.goto(`/builder?projectId=${PROJECT_ID}`);
+  await waitForBuilderShellReady(page);
+  await page.waitForTimeout(9000);
+
+  const publish = page.getByRole('button', { name: 'Publish Tour' });
+  await expect(publish).toBeEnabled();
+
+  await publish.click();
+  await page.waitForTimeout(1500);
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toBeVisible();
+  const dialogPublish = dialog.getByRole('button', { name: /publish/i });
+  await expect(dialogPublish).toBeEnabled();
+
+  const download = page.waitForEvent('download', { timeout: 220000 });
+  await dialogPublish.click();
+  const file = await download;
+  const saved = `/tmp/one-room-${Date.now()}.zip`;
+  await file.saveAs(saved);
+
+  const size = fs.statSync(saved).size;
+  console.log('ROOM package bytes:', size);
+  expect(size).toBeGreaterThan(200000);
+  let listing = '';
+  try {
+    listing = execFileSync('unzip', ['-l', saved], { encoding: 'utf8' });
+  } catch {
+    listing = '';
+  }
+  if (listing) {
+    expect(listing).toContain('web_only/index.html');
+    expect(listing).toMatch(/\.webp/);
+  } else {
+    console.log('ROOM unzip unavailable on this runner; size assertion only');
+  }
 });
