@@ -157,6 +157,28 @@ let useScheduledServerAutosave = (
       !isProjectLoading &&
       !bootBlocked
 
+    /* The badge and this gate have to agree: a badge that says "saved" over a
+       gate that is shut is a tab that cannot save and does not say so. Record
+       the gate's inputs on every run so a spec can read why nothing was sent,
+       instead of guessing from a count of requests. Bounded, and cheap. */
+    let _ = %raw(`(function (g) {
+      try {
+        var w = window;
+        var h = w.__VTB_SAVE_GATE__ || (w.__VTB_SAVE_GATE__ = []);
+        h.push(g);
+        if (h.length > 200) h.shift();
+      } catch (e) {}
+      return 0;
+    })`)({
+      "autosaveMode": canUseServerAutosave,
+      "canSyncToServer": canSyncToServer(),
+      "activeScenes": Array.length(activeScenes),
+      "isProjectLoading": isProjectLoading,
+      "bootBlocked": bootBlocked,
+      "shouldSync": shouldSync,
+      "dirty": SaveIntent.isDirty(),
+      "sessionId": state.sessionId->Option.getOr(""),
+    })
 
     /* An edit makes the work unsaved the moment it happens, not when the next
        sync starts. Without this the badge said "All changes saved" over a
