@@ -23,11 +23,14 @@ import {
    for a broker's room shots; the point of the run is the app, not the pictures. */
 
 const SHOTS = '/downloads/broker-shots';
-const PANORAMAS = '/downloads/broker-panoramas';
+/* Real 2:1 equirectangular photographs, downscaled copies kept in the
+   repo so this spec runs on CI as well as on a workstation. Authors and
+   licences: tests/e2e/fixtures/broker-panoramas/README.md */
+const PANORAMAS = path.resolve(__dirname, 'fixtures/broker-panoramas');
 const IMAGES = [
-  path.join(PANORAMAS, 'Interior_of_Hallwylska_360_degree_23_2048.jpg'),
-  path.join(PANORAMAS, 'Soissons_Cathedral_Interior_360x180__Picardy__France_-_Diliff_2048.jpg'),
-  path.join(PANORAMAS, 'Laon_Cathedral_Interior_360x180__Picardy__France_-_Diliff_2048.jpg'),
+  path.join(PANORAMAS, 'Interior_of_Hallwylska_360_degree_23_1024.jpg'),
+  path.join(PANORAMAS, 'Soissons_Cathedral_Interior_360x180__Picardy__France_-_Diliff_1024.jpg'),
+  path.join(PANORAMAS, 'Laon_Cathedral_Interior_360x180__Picardy__France_-_Diliff_1024.jpg'),
 ];
 const SESSION_FILE = '/tmp/broker-session.txt';
 const EXPORT_ZIP = '/downloads/broker-export.zip';
