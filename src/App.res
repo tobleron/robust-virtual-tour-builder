@@ -277,6 +277,11 @@ module InnerApp = {
 
             <div id="cursor-guide" ariaHidden=true />
 
+            <ViewerMissingImage scene={Belt.Array.get(
+              SceneInventory.getActiveScenes(state.inventory, state.sceneOrder),
+              state.activeIndex,
+            )} />
+
             <div id="viewer-scene-elements-layer">
               <ViewerSceneElements />
             </div>
