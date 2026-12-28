@@ -458,3 +458,31 @@ export async function startPublishExport(page: Page, timeoutMs = 90000) {
   await dialogPublish.click();
   return downloadPromise;
 }
+
+/**
+ * The publish dialog keeps Publish disabled while any room has no name, and its
+ * own notice says where to fix it: the row's menu, "Name this room". Rows that
+ * already have a name have no such menu item, so they are skipped.
+ */
+export async function nameAllRooms(page: Page, names?: string[]) {
+  const rows = page.locator('.scene-item');
+  const count = await rows.count();
+  const field = page.getByTestId('scene-room-name-input');
+  for (let i = 0; i < count; i++) {
+    const row = rows.nth(i);
+    const actions = row.getByRole('button', { name: /^Actions for / });
+    if ((await actions.count()) === 0) continue;
+    await actions.click();
+    const nameItem = page.getByRole('menuitem', { name: /Name this room/i });
+    if ((await nameItem.count()) === 0) {
+      await page.keyboard.press('Escape');
+      continue;
+    }
+    await nameItem.click();
+    await expect(field).toBeVisible({ timeout: 10000 });
+    await field.fill(names?.[i] ?? `Room ${i + 1}`);
+    await field.press('Enter');
+    await expect(field).toBeHidden({ timeout: 10000 });
+    await page.waitForTimeout(500);
+  }
+}
