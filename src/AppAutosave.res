@@ -76,6 +76,7 @@ let useScheduledServerAutosave = (
   })
 
   let (retryAfterFailureTick, setRetryAfterFailureTick) = React.useState(() => 0)
+  let failureRetriesRef = React.useRef(0)
 
   React.useEffect0(() => {
     let retryNow = (_event: Dom.event) => {
@@ -140,6 +141,7 @@ let useScheduledServerAutosave = (
               | Ok(syncResult) =>
                 refs.lastSnapshotRevisionRef.current = syncState.structuralRevision
                 SaveIntent.clear()
+                failureRetriesRef.current = 0
                 SaveStatus.set(SaveStatus.Saved)
                 refs.lastServerSyncAtMsRef.current = Date.now()
                 refs.dirtySinceMsRef.current = 0.0
@@ -170,6 +172,26 @@ let useScheduledServerAutosave = (
               | Error(msg) =>
                 /* A save that did not land must not look like one that did. */
                 SaveStatus.set(SaveStatus.Failed(msg))
+                /* And it has to try again on its own. The badge says "Not
+                   saved" over a save nobody retries, which is the state a broker
+                   closes the tab in: the wifi comes back while the tab sits
+                   there and nothing asks the server again. Two automatic retries
+                   with a pause between them, backing off, then the person's
+                   Retry button; a successful save clears the count. */
+                if failureRetriesRef.current < maxAutomaticRetries {
+                  failureRetriesRef.current = failureRetriesRef.current + 1
+                  let delayMs = switch failureRetriesRef.current {
+                  | 1 => 5000
+                  | 2 => 10000
+                  | 3 => 20000
+                  | _ => 30000
+                  }
+                  let _ = setTimeoutMs(
+                    () => setRetryAfterFailureTick(tick => tick + 1),
+                    delayMs,
+                  )
+                  ()
+                }
               }
               refs.syncInFlightRef.current = false
               Promise.resolve()
