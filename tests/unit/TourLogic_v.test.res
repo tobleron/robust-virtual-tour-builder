@@ -58,7 +58,7 @@ describe("TourLogic", () => {
   })
 
   test(
-    "formatDisplayLabel applies underscore display formatting consistently with persistence naming",
+    "formatDisplayLabel shows a typed room name as typed, and keeps underscores only in the file name",
     t => {
       let labeledScene: Types.scene = {
         id: "s1",
@@ -86,7 +86,7 @@ describe("TourLogic", () => {
         sequenceId: 0,
       }
 
-      t->expect(formatDisplayLabel(labeledScene))->Expect.toBe("001_Living_Room_Main")
+      t->expect(formatDisplayLabel(labeledScene))->Expect.toBe("001 living room_main")
       t->expect(formatDisplayLabel(unnamedScene))->Expect.toBe("032_Untagged")
       t
       ->expect(computeSceneFilename(1, "living room_main", "ignored"))

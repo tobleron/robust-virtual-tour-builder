@@ -6,6 +6,11 @@ module Logic = {
   let getThumbUrl = (scene: Types.scene) => {
     SceneItemDisplay.getThumbUrl(scene)
   }
+
+  let hasNoRoomName = (scene: Types.scene) => {
+    let label = scene.label->String.trim
+    label == "" || String.toLowerCase(label) == "untagged"
+  }
 }
 
 @react.component
@@ -185,6 +190,17 @@ let make = React.memo((
         </div>
 
         <div className="flex items-center gap-2 mt-1">
+          /* An unnamed room blocks the export; mark the row so the broker can
+             find it from the publish dialog's sentence. */
+          {if Logic.hasNoRoomName(scene) {
+            <span
+              className="px-1 py-0.5 rounded-[3px] text-[8px] font-bold tracking-tight bg-amber-100 text-amber-700 border border-amber-300 shrink-0"
+            >
+              {React.string("Needs a name")}
+            </span>
+          } else {
+            React.null
+          }}
           /* Format & Technical Meta */
           {<div className="flex items-center gap-1.5 shrink-0">
             <span

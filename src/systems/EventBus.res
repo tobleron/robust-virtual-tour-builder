@@ -14,6 +14,8 @@ type button = {
   class_: string,
   onClick: unit => unit,
   autoClose: option<bool>,
+  /* Defaults to enabled when a caller omits it. */
+  disabled: option<bool>,
 }
 
 type modalConfig = {

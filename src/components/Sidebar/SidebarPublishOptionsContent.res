@@ -17,6 +17,18 @@ let make = (~onOptionsChanged: SidebarBase.SidebarTypes.publishOptions => unit) 
   })
   let roomCount = Belt.Array.length(scenesWithoutRoom)
   let roomList = scenesWithoutRoom->Array.joinUnsafe(", ")
+  /* The first unnamed room by its row title, so the broker can find the row
+     instead of hunting for "scene 2". */
+  let firstUnnamedRow =
+    scenes->Belt.Array.reduce("", (acc, scene) => {
+      let label = scene.label->String.trim
+      let hasNoRoom = label == "" || String.toLowerCase(label) == "untagged"
+      if acc != "" || !hasNoRoom {
+        acc
+      } else {
+        TourLogic.formatDisplayLabel(scene)
+      }
+    })
 
   let buildSelectedProfiles = (~includeWebPackageValue, ~includeStandalone2kValue) => {
     let acc = ref([])
@@ -70,7 +82,11 @@ let make = (~onOptionsChanged: SidebarBase.SidebarTypes.publishOptions => unit) 
             (roomCount == 1
               ? " has"
               : " have") ++
-            " no room name yet, and the export stops there. Name the room from the ⋯ menu on the scene's row - Name this room - then publish.",
+            " no room name yet, and the export stops there. " ++
+            (firstUnnamedRow == ""
+              ? ""
+              : "Start with " ++ firstUnnamedRow ++ ", marked Needs a name in the scene list. ") ++
+            "Name the room from the ⋯ menu on the scene's row - Name this room - then publish.",
           )}
         </div>
       </div>
