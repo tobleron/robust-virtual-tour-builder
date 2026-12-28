@@ -113,21 +113,24 @@ jobs:
         # them, and the other five skip this step rather than run the same list
         # again. Job-level conditions cannot see the matrix, so it sits here.
         if: ${{ github.event_name != 'workflow_dispatch' || inputs.specs == '' || matrix.shard == 1 }}
-        # No retries and a failure cap while the suite is being brought up: with
-        # two retries and a 120 second per-test timeout, one hanging spec costs
-        # six minutes and hides the next twenty failures behind it. This reports
-        # what is broken quickly; retries come back once the suite is green.
+        # No retries: with two retries and a 120 second per-test timeout, one
+        # hanging spec costs six minutes and hides the next twenty failures
+        # behind it. Retries come back once the suite is green.
         #
-        # A shard stops at ten failures, so specs late in the file order can be
-        # skipped entirely by a run whose earlier specs are known red - which is
-        # why a dispatch can name the specs it wants instead.
+        # No failure cap either. A shard used to stop at ten failures, and a run
+        # whose early specs were known red then skipped the specs later in the
+        # file order without saying so - the save specs among them. A number that
+        # looks like a complete answer and is not is worse than a slower red run.
+        # The job's 45 minute timeout is the backstop a cap was standing in for,
+        # and a shard that hits it is visible as a cancelled job rather than as
+        # a shorter list of failures that reads like good news.
         env:
           E2E_SPECS: ${{ inputs.specs }}
         run: |
           if [ -n "$E2E_SPECS" ]; then
-            npx playwright test --project=chromium --retries=0 --max-failures=10 $E2E_SPECS
+            npx playwright test --project=chromium --retries=0 $E2E_SPECS
           else
-            npx playwright test --project=chromium --shard=${{ matrix.shard }}/6 --retries=0 --max-failures=10
+            npx playwright test --project=chromium --shard=${{ matrix.shard }}/6 --retries=0
           fi
 
       - name: Show the backend's own log
