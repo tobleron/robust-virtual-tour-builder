@@ -64,7 +64,44 @@ let useScheduledServerAutosave = (
   ~canSyncToServer: unit => bool,
   ~localAssetSyncSignature: state => string,
 ) => {
-  React.useEffect3(() => {
+  /* A save that failed has to be able to come back on its own. The sync effect
+     below is keyed on these counters, so bumping one re-runs it and the save is
+     attempted again; the events that mean "the connection is back" or "the
+     person is looking again" bump the second one, which is the common case:
+     the wifi returns while nobody is typing. */
+  let (retryTick, setRetryTick) = React.useState(() => 0)
+  React.useEffect0(() => {
+    let unsubscribe = SaveStatus.subscribeRetry(() => setRetryTick(tick => tick + 1))
+    Some(unsubscribe)
+  })
+
+  let (retryAfterFailureTick, setRetryAfterFailureTick) = React.useState(() => 0)
+
+  React.useEffect0(() => {
+    let retryNow = (_event: Dom.event) => {
+      if SaveStatus.isFailed(SaveStatus.get()) {
+        setRetryAfterFailureTick(tick => tick + 1)
+      }
+    }
+    let onOnline = (event: Dom.event) => retryNow(event)
+    let onVisibility = (event: Dom.event) => {
+      if documentVisibilityState == "visible" {
+        retryNow(event)
+      }
+    }
+    DomBindings.Window.addEventListener("online", onOnline)
+    DomBindings.Window.addEventListener("focus", retryNow)
+    DomBindings.Window.addEventListener("visibilitychange", onVisibility)
+    Some(
+      () => {
+        DomBindings.Window.removeEventListener("online", onOnline)
+        DomBindings.Window.removeEventListener("focus", retryNow)
+        DomBindings.Window.removeEventListener("visibilitychange", onVisibility)
+      },
+    )
+  })
+
+  React.useEffect5(() => {
     let prefs = PersistencePreferences.get()
     let activeScenes = SceneInventory.getActiveScenes(state.inventory, state.sceneOrder)
     let canUseServerAutosave = switch prefs.autosaveMode {
@@ -191,7 +228,7 @@ let useScheduledServerAutosave = (
       scheduleSync(finalDelay)
       Some(() => ())
     }
-  }, (state.structuralRevision, isProjectLoading, bootBlocked))
+  }, (state.structuralRevision, isProjectLoading, bootBlocked, retryTick, retryAfterFailureTick))
 }
 
 let useFlushServerAutosave = (

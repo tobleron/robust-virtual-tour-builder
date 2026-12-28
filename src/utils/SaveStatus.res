@@ -41,3 +41,17 @@ let isFailed = (status: status) =>
   | Failed(_) => true
   | Saved | Unsaved | Saving => false
   }
+
+/* A retry the person asked for, or one an event asked for. The autosave hook
+   listens for it and runs a sync on the next tick instead of waiting out its
+   cadence - without it a save that failed during an outage never recovers, even
+   once the connection is back. */
+let retryListeners = ref([])
+
+let subscribeRetry = (listener: unit => unit) => {
+  retryListeners := Belt.Array.concat(retryListeners.contents, [listener])
+  () =>
+    retryListeners := retryListeners.contents->Belt.Array.keep(existing => existing !== listener)
+}
+
+let requestRetry = () => retryListeners.contents->Belt.Array.forEach(listener => listener())
