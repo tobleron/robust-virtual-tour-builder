@@ -35,7 +35,67 @@ let attachReusableLoadListeners = (~inst, ~safetyTimeoutId, ~onReady: unit => un
   inst->ViewerSystem.Adapter.on("load", _ => settle())
 }
 
-let loadReusableScene = (
+let probeTimeoutMs = 6000
+
+/* A transition must not start for a scene whose panorama is already gone.
+   Pannellum never fires load for an image it cannot fetch, the navigation task
+   that was waiting for it never completes, and the tour is then locked out of
+   navigation - one broken room strands every healthy one behind it.
+
+   So the load path checks the address before it starts anything: an address that
+   fails is marked, which makes makeSceneConfig hand pannellum the blank panorama
+   instead, so the load completes and the navigation task clears. An address that
+   loads is remembered, so a room change does not pay for the check twice. A check
+   that neither loads nor fails in time is left unknown and the load goes ahead
+   unchanged. */
+let whenPanoramaAvailable = (
+  ~targetScene: scene,
+  ~taskId: option<string>,
+  ~signal: option<BrowserBindings.AbortSignal.t>,
+  ~proceed: unit => unit,
+) =>
+  switch SceneLoaderLogic.panoramaToProbe(targetScene) {
+  | None => proceed()
+  | Some(url) =>
+    let settled = ref(false)
+    let timer: ref<option<timeoutId>> = ref(None)
+    let settle = (~result: option<bool>) => {
+      if !settled.contents {
+        settled := true
+        timer.contents->Option.forEach(clearTimeout)
+        timer := None
+        switch result {
+        | Some(true) => ViewerMissingImages.markVerified(url)
+        | Some(false) =>
+          ViewerMissingImages.mark(url)
+          Logger.warn(
+            ~module_="SceneLoader",
+            ~message="PANORAMA_PROBE_FAILED_BLANK_SUBSTITUTED",
+            ~data=Some({"scene": targetScene.id, "url": url}),
+            (),
+          )
+        | None => ()
+        }
+        if SceneLoaderLogic.isStaleTask(~taskId?, ~signal?) {
+          Logger.debug(
+            ~module_="SceneLoader",
+            ~message="STALE_PANORAMA_PROBE_IGNORED",
+            ~data=Some({"scene": targetScene.id}),
+            (),
+          )
+        } else {
+          proceed()
+        }
+      }
+    }
+    timer := Some(setTimeout(() => settle(~result=None), probeTimeoutMs))
+    let probe = ReBindings.Dom.createElement("img")
+    ReBindings.Dom.addEventListenerNoEv(probe, "load", () => settle(~result=Some(true)))
+    ReBindings.Dom.addEventListenerNoEv(probe, "error", () => settle(~result=Some(false)))
+    ReBindings.Dom.setAttribute(probe, "src", url)
+  }
+
+let loadReusableSceneInner = (
   ~inst,
   ~targetScene: scene,
   ~state: state,
@@ -87,7 +147,19 @@ let loadReusableScene = (
   }
 }
 
-let loadFreshScene = (
+let loadReusableScene = (
+  ~inst,
+  ~targetScene: scene,
+  ~state: state,
+  ~dispatch,
+  ~taskId: option<string>,
+  ~signal: option<BrowserBindings.AbortSignal.t>,
+) =>
+  whenPanoramaAvailable(~targetScene, ~taskId, ~signal, ~proceed=() =>
+    loadReusableSceneInner(~inst, ~targetScene, ~state, ~dispatch, ~taskId, ~signal)
+  )
+
+let loadFreshSceneInner = (
   ~viewport: viewport,
   ~targetScene: scene,
   ~state: state,
@@ -222,3 +294,31 @@ let loadFreshScene = (
     }
   }
 }
+
+/* The first scene of a project comes through here, so the check has to live
+   here too: this is the load that used to leave a Navigation operation open for
+   the whole session. */
+let loadFreshScene = (
+  ~viewport: viewport,
+  ~targetScene: scene,
+  ~state: state,
+  ~dispatch,
+  ~taskId: option<string>,
+  ~signal: option<BrowserBindings.AbortSignal.t>,
+  ~setCurrentLoadTimeout: option<timeoutId> => unit,
+  ~cleanupLoadTimeout: unit => unit,
+  ~ensureBackgroundViewer: unit => unit,
+) =>
+  whenPanoramaAvailable(~targetScene, ~taskId, ~signal, ~proceed=() =>
+    loadFreshSceneInner(
+      ~viewport,
+      ~targetScene,
+      ~state,
+      ~dispatch,
+      ~taskId,
+      ~signal,
+      ~setCurrentLoadTimeout,
+      ~cleanupLoadTimeout,
+      ~ensureBackgroundViewer,
+    )
+  )
