@@ -318,12 +318,16 @@ pub(super) async fn duplicate_dashboard_project(
         "duplicate",
     )?;
 
+    let cover_url = first_scene_image(&duplicate_project_data)
+        .map(|image| format!("/api/project/{}/file/{}", duplicate_session_id, image));
+
     Ok(HttpResponse::Ok().json(DashboardProjectSummary {
         session_id: duplicate_session_id,
         tour_name: project_snapshot::project_tour_name(&duplicate_project_data),
         updated_at: history_entry.created_at,
         scene_count: project_snapshot::scene_count(&duplicate_project_data),
         hotspot_count: project_snapshot::count_hotspots(&duplicate_project_data),
+        cover_url,
     }))
 }
 
