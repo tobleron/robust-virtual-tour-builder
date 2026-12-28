@@ -79,7 +79,10 @@ test.describe('Multi-Floor Management', () => {
         const state = window.__RE_STATE__;
         if (!state) return null;
         return state.sceneOrder.map((id: string) => {
-          const entry = state.inventory.get(id);
+          // __RE_STATE__ publishes inventory as a plain object once serialized, so a
+          // Map's .get is not always there.
+          const inv: any = state.inventory;
+          const entry = typeof inv.get === 'function' ? inv.get(id) : inv[id];
           return entry && entry.scene ? entry.scene.floor : null;
         });
       });

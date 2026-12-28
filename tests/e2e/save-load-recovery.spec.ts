@@ -130,8 +130,10 @@ test.describe('Project Persistence: Save -> Load Recovery', () => {
     });
 
     if (state && state.inventory && state.sceneOrder) {
+      // inventory is a plain object once serialized, so a Map's .get may not exist.
+      const inv: any = state.inventory;
       const scenes = state.sceneOrder
-        .map((id: string) => state.inventory.get(id))
+        .map((id: string) => (typeof inv.get === 'function' ? inv.get(id) : inv[id]))
         .filter(Boolean)
         .map((entry: any) => entry.scene)
         .filter(scene => scene);
