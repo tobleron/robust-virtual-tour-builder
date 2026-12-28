@@ -2,6 +2,11 @@ name: CI
 
 on:
   workflow_dispatch:
+    inputs:
+      specs:
+        description: 'Optional: space-separated spec paths to run instead of the whole suite (one shard).'
+        required: false
+        default: ''
   # stable is the release line: it is the branch a freeze ships from, so a push
   # to it has to be tested on its own. Until this ran, the only check a stable
   # push got was the image build, and its green history was inherited from the
@@ -26,6 +31,10 @@ jobs:
     # of a shard's wall time, and six identical compiles per push. The dev stack
     # runs a prebuilt binary when E2E_BACKEND_PREBUILT is set, which it is.
     needs: backend-binary
+    # A dispatch that names specific specs is a focused run: it takes one shard
+    # instead of six, so a question about a handful of specs is answered in
+    # minutes rather than six parallel copies of the same run.
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.specs == '' || matrix.shard == 1 }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -108,7 +117,18 @@ jobs:
         # two retries and a 120 second per-test timeout, one hanging spec costs
         # six minutes and hides the next twenty failures behind it. This reports
         # what is broken quickly; retries come back once the suite is green.
-        run: npx playwright test --project=chromium --shard=${{ matrix.shard }}/6 --retries=0 --max-failures=10
+        #
+        # A shard stops at ten failures, so specs late in the file order can be
+        # skipped entirely by a run whose earlier specs are known red - which is
+        # why a dispatch can name the specs it wants instead.
+        env:
+          E2E_SPECS: ${{ inputs.specs }}
+        run: |
+          if [ -n "$E2E_SPECS" ]; then
+            npx playwright test --project=chromium --retries=0 --max-failures=10 $E2E_SPECS
+          else
+            npx playwright test --project=chromium --shard=${{ matrix.shard }}/6 --retries=0 --max-failures=10
+          fi
 
       - name: Show the backend's own log
         # The dev stack writes its tracing to logs/, not to stdout, so a failing
