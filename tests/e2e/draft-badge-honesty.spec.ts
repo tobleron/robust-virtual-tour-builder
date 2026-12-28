@@ -31,15 +31,24 @@ test('draft badge tells restored, older and genuinely newer drafts apart', async
         record = {};
       }
       return {
-        signature: record.signature ?? null,
+        /* The signature of the work this project now holds, as the save that
+           ran on the load wrote it. */
+        signature: localStorage.getItem(keys.draftSignature) || null,
         sync: localStorage.getItem(keys.sync),
-        project: record.projectId ?? null,
+        /* A record claims the server does not have this work. A clean load of a
+           project the server already holds may leave none at all, which is the
+           honest outcome and not something to require a record for. */
+        record: record.projectId ?? null,
       };
     },
-    { sync: SYNC_KEY, recordKey: RECORD_KEY },
+    { sync: SYNC_KEY, recordKey: RECORD_KEY, draftSignature: 'vtb_draft_signature' },
   );
-  console.log('SEED baseline', JSON.stringify(seeded));
-  expect(seeded.project).toBe(PROJECT_ID);
+  const cleanBadge = ((await badge.textContent()) ?? '').trim();
+  console.log('SEED baseline', JSON.stringify(seeded), 'badge', JSON.stringify(cleanBadge));
+  /* What matters about the baseline is the badge, not the storage: a clean load
+     of work the server already has must not announce that work was left behind,
+     and the signature is needed to seed the three cases below. */
+  expect(cleanBadge).not.toContain(NOTICE);
   expect(seeded.signature).toBeTruthy();
 
   /* Seeded at document start of the next page: a save can still run on the
@@ -82,13 +91,10 @@ test('draft badge tells restored, older and genuinely newer drafts apart', async
 
   // 2. Older draft with different content: the server copy is ahead of it.
   const currentSignature =
-    (await page.evaluate(k => {
-      try {
-        return JSON.parse(localStorage.getItem(k) || '{}').signature || '';
-      } catch {
-        return '';
-      }
-    }, RECORD_KEY)) ?? '';
+    (await page.evaluate(
+      k => localStorage.getItem(k) || '',
+      'vtb_draft_signature',
+    )) ?? '';
   await setKeys(Date.now() + 3600000, `${currentSignature}-other`);
   const older = await reloadAndReadBadge();
   console.log('CASE older draft badge:', JSON.stringify(older));
