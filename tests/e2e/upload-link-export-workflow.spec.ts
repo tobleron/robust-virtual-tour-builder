@@ -85,8 +85,15 @@ test.describe('Full Workflow: Upload -> Link -> Export', () => {
     const publishBtn = page.getByLabel('Publish Tour');
     await expect(publishBtn).toBeEnabled({ timeout: 30000 });
     await publishBtn.click();
-    await page.getByRole('button', { name: 'Publish', exact: true }).click();
-    await expect(page.getByText(/no room name yet/i)).toBeVisible({ timeout: 60000 });
+    // The gate disables Publish and says why in the dialog itself
+    // (SidebarActionsSupport: disabled = roomsUnnamed), so the refusal is visible
+    // before anyone clicks - it is not a toast after a click.
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toBeVisible({ timeout: 15000 });
+    await expect(dialog.getByRole('button', { name: 'Publish', exact: true })).toBeDisabled({
+      timeout: 30000,
+    });
+    await expect(dialog.getByText(/no room name yet/i)).toBeVisible({ timeout: 30000 });
 
     // 4. Export a tour that passes the same gate: the labelled fixture has room
     // names on both scenes and a link in each direction.
