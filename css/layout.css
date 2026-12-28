@@ -38,6 +38,19 @@
 
 #viewer-stage {
     z-index: 1;
+    /* The authoring canvas is a fixed 1024x640 stage, capped by the window's
+       height but not by its width. Once the window narrowed to roughly 1250px
+       the stage was wider than the space beside the sidebar; #viewer-container
+       centres its child, so the extra width went out to the LEFT, under the
+       sidebar, and every control anchored to the stage's left edge - the
+       Add Link / Tour Preview rail at left: 20px, and the floor rail - landed on
+       the sidebar's own hit area and stopped being clickable. A narrow window
+       could not link rooms, and export refuses an unlinked room, so it could not
+       publish at all. The width cap below is the fix: the stage may never be
+       wider than the space it is given, so it shrinks with the window instead of
+       sliding under the sidebar. No breakpoint, and it holds at any size. */
+    min-width: 0;
+    min-height: 0;
 }
 
 #viewer-container::-webkit-scrollbar {
@@ -47,7 +60,9 @@
 #viewer-stage {
     position: relative;
     width: 1024px;
-    max-width: calc((90dvh - 80px) * 16 / 10);
+    /* 100% is the container's content box: the sidebar and the stage padding are
+       already taken out of it, so this needs no magic sidebar width. */
+    max-width: min(calc((90dvh - 80px) * 16 / 10), 100%);
     height: auto;
     aspect-ratio: 16 / 10;
     max-height: 90vh;
