@@ -37,7 +37,7 @@ describe("modal focus", () => {
             label: "OK",
             class_: "",
             onClick: () => (),
-            autoClose: Some(true),
+            autoClose: Some(true), disabled: None,
           },
         ],
         allowClose: Some(true),

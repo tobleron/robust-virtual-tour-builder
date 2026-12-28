@@ -52,7 +52,7 @@ let make = (~hotspot: hotspot, ~index: int, ~onClose: unit => unit) => {
               label: "Cancel",
               class_: "bg-slate-100/10 text-white hover:bg-white/20",
               onClick: () => (),
-              autoClose: Some(true),
+              autoClose: Some(true), disabled: None,
             },
             {
               label: "Delete",
@@ -71,7 +71,7 @@ let make = (~hotspot: hotspot, ~index: int, ~onClose: unit => unit) => {
                   createdAt: Date.now(),
                 })
               },
-              autoClose: Some(true),
+              autoClose: Some(true), disabled: None,
             },
           ],
         }),

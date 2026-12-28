@@ -25,6 +25,7 @@ let make = React.memo((
   ~exportReady: bool,
   ~teaserReady: bool,
   ~isLinking: bool,
+  ~roomsUnnamed: bool,
 ) => {
   let isPermitted = Hooks.useIsInteractionPermitted()
   let (preferredSaveTarget, setPreferredSaveTarget) = React.useState(_ =>
@@ -208,6 +209,7 @@ let make = React.memo((
           EventBus.dispatch(
             ShowModal(
               SidebarActionsSupport.publishModalConfig(
+                ~roomsUnnamed,
                 ~onOptionsChanged={opts => publishOptionsRef.current = opts},
                 ~onPublish={
                   () => {

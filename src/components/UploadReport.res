@@ -33,7 +33,7 @@ let show = (
           label: "Close",
           class_: "btn-secondary",
           onClick: () => dispatch(DispatchAppFsmEvent(CloseSummary)),
-          autoClose: Some(true),
+          autoClose: Some(true), disabled: None,
         },
       ],
       onClose: Some(() => dispatch(DispatchAppFsmEvent(CloseSummary))),
@@ -76,7 +76,7 @@ let show = (
           })
         }
       },
-      autoClose: Some(false),
+      autoClose: Some(false), disabled: None,
     }
 
     let btnStart: EventBus.button = {
@@ -92,7 +92,7 @@ let show = (
           dispatch(Actions.SetActiveScene(0, 0.0, 0.0, None))
         }
       },
-      autoClose: Some(true),
+      autoClose: Some(true), disabled: None,
     }
 
     let options: EventBus.modalConfig = {
@@ -126,7 +126,7 @@ let showValidationSummary = (
         label: "Continue",
         class_: "bg-blue-500/20 text-white hover:bg-blue-500/40",
         onClick: () => dispatch(DispatchAppFsmEvent(CloseSummary)),
-        autoClose: Some(true),
+        autoClose: Some(true), disabled: None,
       },
     ],
     onClose: Some(() => dispatch(DispatchAppFsmEvent(CloseSummary))),

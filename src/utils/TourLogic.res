@@ -235,7 +235,10 @@ let formatDisplayLabel = (scene: Types.scene) => {
   }
   if scene.label != "" {
     let seq = normalizeSequenceId(scene.sequenceId)
-    sequencePrefix(seq) ++ "_" ++ toUnderscoreDisplayName(label)
+    /* The row is a label a person reads and typed: "002 Dining room", not
+       "002_Dining_Room". The exported file name keeps its underscores
+       (computeSceneFilename). */
+    sequencePrefix(seq) ++ " " ++ label
   } else {
     toUnderscoreDisplayName(label)
   }

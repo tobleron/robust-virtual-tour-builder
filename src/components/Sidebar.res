@@ -40,6 +40,13 @@ let make = React.memo(() => {
      A single room is a real tour, and the validators below it say what is
      missing when something is. */
   let exportReady = Array.length(sceneSlice.scenes) > 0
+  /* A scene with no room name stops the export. The publish dialog says so and
+     disables its button, so the broker never clicks into a refusal. */
+  let roomsUnnamed =
+    sceneSlice.scenes->Belt.Array.some(scene => {
+      let label = scene.label->String.trim
+      label == "" || String.toLowerCase(label) == "untagged"
+    })
 
   <div
     id="sidebar"
@@ -50,6 +57,7 @@ let make = React.memo(() => {
 
       <SidebarActions
         exportReady
+        roomsUnnamed
         teaserReady
         isLinking={uiSlice.isLinking}
         onNew={() => {
@@ -70,13 +78,13 @@ let make = React.memo(() => {
                     label: "Cancel",
                     class_: "bg-slate-100/10 text-white hover:bg-white/20",
                     onClick: () => (),
-                    autoClose: Some(true),
+                    autoClose: Some(true), disabled: None,
                   },
                   {
                     label: "Discard & New",
                     class_: "bg-red-500/20 text-white hover:bg-red-500/40",
                     onClick: resetAndStartNewProject,
-                    autoClose: Some(true),
+                    autoClose: Some(true), disabled: None,
                   },
                 ],
               }),
@@ -112,7 +120,7 @@ let make = React.memo(() => {
                   label: "Cancel",
                   class_: "bg-slate-100/10 text-white hover:bg-white/20",
                   onClick: () => (),
-                  autoClose: Some(true),
+                  autoClose: Some(true), disabled: None,
                 },
                 {
                   label: "Open Saved Tour",
@@ -122,13 +130,13 @@ let make = React.memo(() => {
                     | Some(openSavedTours) => openSavedTours()
                     | None => openLocalFile()
                     },
-                  autoClose: Some(true),
+                  autoClose: Some(true), disabled: None,
                 },
                 {
                   label: "Import .vt.zip",
                   class_: "bg-white/10 text-white hover:bg-white/20",
                   onClick: () => openLocalFile(),
-                  autoClose: Some(true),
+                  autoClose: Some(true), disabled: None,
                 },
               ],
             }),

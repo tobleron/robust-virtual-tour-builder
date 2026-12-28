@@ -256,7 +256,7 @@ let init = async () => {
                     createdAt: Date.now(),
                   })
                 },
-                autoClose: Some(true),
+                autoClose: Some(true), disabled: None,
               },
               {
                 label: "Discard",
@@ -275,7 +275,7 @@ let init = async () => {
                     createdAt: Date.now(),
                   })
                 },
-                autoClose: Some(true),
+                autoClose: Some(true), disabled: None,
               },
             ],
           }),
