@@ -4,7 +4,7 @@ use actix_multipart::Multipart;
 use actix_web::{HttpMessage, HttpRequest, HttpResponse, web};
 use serde::{Deserialize, Serialize};
 
-use crate::api::{project_logic, project_multipart};
+use crate::api::{project_logic, project_multipart, project_snapshot};
 use crate::models::{AppError, User};
 use crate::services::media::StorageManager;
 use crate::services::project::{self, ChunkedProjectImportManager};
@@ -15,6 +15,12 @@ use uuid::Uuid;
 pub struct ImportResponse {
     pub session_id: String,
     pub project_data: serde_json::Value,
+    /* The version this import created. A project's version comes from its
+       snapshot history, so an import that wrote no snapshot left the new tour as
+       the only project that could not say what version it was on - which the
+       save path then had to guess at. The snapshot is written here, after the
+       project itself exists, so a failed import leaves neither. */
+    pub updated_at: String,
 }
 
 #[derive(Deserialize)]
@@ -154,9 +160,17 @@ pub(crate) async fn import_project_from_zip_path(
     .await
     .map_err(|e| AppError::InternalError(e.to_string()))??;
 
+    /* The first snapshot, written last: everything above this line can fail and
+       leave nothing behind, so a failed import cannot hand the next attempt a
+       version that describes a project which was never created. */
+    project_snapshot::write_current_snapshot(&project_dir, &validated_project)?;
+    let history_entry =
+        project_snapshot::persist_snapshot_history(&project_dir, &validated_project, "import")?;
+
     Ok(ImportResponse {
         session_id: project_id,
         project_data: validated_project,
+        updated_at: history_entry.created_at,
     })
 }
 

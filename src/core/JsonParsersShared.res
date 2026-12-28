@@ -140,5 +140,6 @@ let importResponse = object(field => {
   {
     SharedTypes.sessionId: field.required("sessionId", string),
     projectData: field.required("projectData", id),
+    updatedAt: field.optional("updatedAt", string)->Option.getOr(""),
   }
 })

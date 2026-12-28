@@ -125,6 +125,10 @@ type geocodeResponse = {address: string}
 type importResponse = {
   sessionId: string,
   projectData: JSON.t,
+  /* The version the import created. Absent means empty, which is exactly the
+     behaviour before the backend returned it: a frontend that lands first, or a
+     rollback, keeps working instead of failing to import. */
+  updatedAt: string,
 }
 
 /* --- Structured Application Errors --- */
