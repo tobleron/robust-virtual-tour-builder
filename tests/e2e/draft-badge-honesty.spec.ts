@@ -1,26 +1,41 @@
 import { expect, test } from '@playwright/test';
+import path from 'path';
 import { setupAIObservability } from './ai-helper';
-import { resetClientState, setupAuthentication, waitForBuilderShellReady } from './e2e-helpers';
+import {
+  loadProjectZipAndWait,
+  resetClientState,
+  setupAuthentication,
+  waitForBuilderShellReady,
+} from './e2e-helpers';
 
-const PROJECT_ID = 'test-tour-linked';
-const SYNC_KEY = `vtb_last_server_sync_at:${PROJECT_ID}`;
-const RECORD_KEY = `vtb_draft:${PROJECT_ID}`;
+const LINKED_ZIP = path.resolve(process.cwd(), 'tests/e2e/fixtures/tour_linked.vt.zip');
 const NOTICE = "last session's changes were not restored";
 
 /* The badge may only say a draft was not restored when the draft really holds
    work the server copy does not. Opening a project writes a draft, so every
    clean load has a draft that is newer than the last sync; f74d1887 announced
-   that as lost work. These three cases pin the condition down. */
+   that as lost work. These three cases pin the condition down.
+
+   The project is made here rather than assumed: this used to open a fixed id
+   and rely on some earlier spec in the shard having created it, so on its own -
+   and in any run where the spec order changed - it opened a project the server
+   did not have, the builder blocked saving, and the baseline had nothing to
+   read. */
 test('draft badge tells restored, older and genuinely newer drafts apart', async ({ page }) => {
   test.setTimeout(280000);
   await setupAIObservability(page);
   await setupAuthentication(page, 'dev-token');
   await resetClientState(page, { authToken: 'dev-token' });
-  await page.goto(`/builder?projectId=${PROJECT_ID}`);
   await waitForBuilderShellReady(page);
-  await page.waitForTimeout(9000);
+  await loadProjectZipAndWait(page, LINKED_ZIP, 90000);
 
   const badge = page.getByTestId('save-status');
+  await expect(badge).toHaveText('All changes saved', { timeout: 30000 });
+
+  const projectId = new URL(page.url()).searchParams.get('projectId') ?? '';
+  expect(projectId).toBeTruthy();
+  const SYNC_KEY = `vtb_last_server_sync_at:${projectId}`;
+  const RECORD_KEY = `vtb_draft:${projectId}`;
 
   const seeded = await page.evaluate(
     keys => {
@@ -72,7 +87,7 @@ test('draft badge tells restored, older and genuinely newer drafts apart', async
           })
         );
       },
-      { syncKey: SYNC_KEY, recordKey: RECORD_KEY, syncAt, signature, draftSavedAt: draftSavedAt ?? Date.now(), projectId: PROJECT_ID },
+      { syncKey: SYNC_KEY, recordKey: RECORD_KEY, syncAt, signature, draftSavedAt: draftSavedAt ?? Date.now(), projectId },
     );
   };
 
