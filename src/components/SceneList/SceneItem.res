@@ -26,6 +26,7 @@ let make = React.memo((
   ~onItemRequestReorder: int => unit,
   ~onItemDelete: int => unit,
   ~onItemClearLinks: int => unit,
+  ~onItemRename: (int, string) => unit,
 ) => {
   let (handleSceneClick, _, wasThrottled) = UseInteraction.useInteraction(
     ~id="scene_navigation",
@@ -51,6 +52,19 @@ let make = React.memo((
     throttleClasses,
     isBusy,
   ) = SceneItemHooks.useMenuFeedback(~wasThrottled, ~index, ~onItemClearLinks, ~onItemDelete)
+
+  /* Naming the room happens here because this row is where a person looks when
+     the publish gate tells them a scene has no room name. */
+  let (isRenaming, setRenaming) = React.useState(() => false)
+  let (nameDraft, setNameDraft) = React.useState(() => scene.label)
+
+  let commitRoomName = () => {
+    let trimmed = nameDraft->String.trim
+    if trimmed != "" {
+      onItemRename(index, trimmed)
+    }
+    setRenaming(_ => false)
+  }
 
   let activeClasses = isActive
     ? "active border-slate-200 ring-0 bg-slate-50/50"
@@ -83,6 +97,41 @@ let make = React.memo((
     ariaLabel={`Select scene ${scene.name}`}
     ariaBusy=isBusy
   >
+    {if isRenaming {
+      <div className="absolute inset-0 z-20 flex items-center gap-2 bg-white px-2 border border-primary rounded-lg shadow-sm">
+        <input
+          autoFocus=true
+          value=nameDraft
+          dataTestId="scene-room-name-input"
+          ariaLabel={`Room name for scene ${Int.toString(index + 1)}`}
+          placeholder="Room name, e.g. Kitchen"
+          className="flex-1 min-w-0 h-8 px-2 text-[12px] font-medium text-slate-700 border border-slate-300 rounded focus:outline-none focus:ring-2 focus:ring-primary"
+          onClick={e => JsxEvent.Mouse.stopPropagation(e)}
+          onChange={e => setNameDraft(_ => JsxEvent.Form.target(e)["value"])}
+          onKeyDown={e => {
+            let key = JsxEvent.Keyboard.key(e)
+            if key == "Enter" {
+              JsxEvent.Keyboard.preventDefault(e)
+              commitRoomName()
+            } else if key == "Escape" {
+              JsxEvent.Keyboard.preventDefault(e)
+              setRenaming(_ => false)
+            }
+          }}
+          onBlur={_ => {
+            if isRenaming {
+              commitRoomName()
+            }
+          }}
+        />
+        <span className="text-[9px] font-semibold uppercase tracking-wide text-slate-400 shrink-0">
+          {React.string("Enter")}
+        </span>
+      </div>
+    } else {
+      React.null
+    }}
+
     <div
       className="scene-item-dragger flex flex-col items-center justify-center gap-1 w-8 text-slate-300 hover:text-slate-500 cursor-grab active:cursor-grabbing transition-colors self-stretch"
       onDoubleClick={e => {
@@ -144,11 +193,19 @@ let make = React.memo((
           /* An unnamed room blocks the export; mark the row so the broker can
              find it from the publish dialog's sentence. */
           {if Logic.hasNoRoomName(scene) {
-            <span
-              className="px-1 py-0.5 rounded-[3px] text-[8px] font-bold tracking-tight bg-amber-100 text-amber-700 border border-amber-300 shrink-0"
+            <button
+              type_="button"
+              ariaLabel={`Name the room for scene ${Int.toString(index + 1)}`}
+              title="Name this room"
+              className="px-1 py-0.5 rounded-[3px] text-[8px] font-bold tracking-tight bg-amber-100 text-amber-700 border border-amber-300 shrink-0 cursor-pointer hover:bg-amber-200 active:scale-95 focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
+              onClick={e => {
+                JsxEvent.Mouse.stopPropagation(e)
+                setNameDraft(_ => scene.label)
+                setRenaming(_ => true)
+              }}
             >
               {React.string("Needs a name")}
-            </span>
+            </button>
           } else {
             React.null
           }}
@@ -218,6 +275,16 @@ let make = React.memo((
           >
             {React.string("Scene Actions")}
           </Shadcn.DropdownMenu.Label>
+
+          <Shadcn.DropdownMenu.Item
+            onClick={_ => {
+              setNameDraft(_ => scene.label)
+              setRenaming(_ => true)
+            }}
+            className="px-2 py-1.5 text-[10px] font-semibold uppercase tracking-wide cursor-pointer text-slate-600">
+            <LucideIcons.Hash className="text-lg mr-2 text-primary" />
+            <span> {React.string("Name this room")} </span>
+          </Shadcn.DropdownMenu.Item>
 
           <Shadcn.DropdownMenu.Item
             onClick={handleClearClick}

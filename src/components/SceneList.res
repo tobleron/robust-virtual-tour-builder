@@ -133,6 +133,13 @@ let make = React.memo(() => {
     (canMutateProject, dispatch, sceneSlice.scenes),
   )
 
+  let handleRenameRoom = React.useMemo1(
+    () =>
+      (index, name) =>
+        SceneListSupport.handleRenameRoom(~canMutateProject, ~dispatch, index, name),
+    [canMutateProject],
+  )
+
   let handleClearLinks = React.useMemo1(
     () =>
       index => SceneListSupport.handleClearLinks(~canMutateProject, ~getState, ~dispatch, index),
@@ -212,6 +219,7 @@ let make = React.memo(() => {
               onItemRequestReorder={openReorderDialog}
               onItemDelete={handleDelete}
               onItemClearLinks={handleClearLinks}
+              onItemRename={handleRenameRoom}
             />
           </div>
         })

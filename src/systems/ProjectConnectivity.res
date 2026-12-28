@@ -56,9 +56,13 @@ let validateTags = (scenes: array<scene>): result<unit, validationError> => {
   if count > 0 {
     let shown = truncateSceneList(positions)
     let msg = if count == 1 {
-      "Scene " ++ shown ++ " has no room name yet. Name the room with the # button on that scene."
+      "Scene " ++
+      shown ++
+      " has no room name yet. Name the room from the ⋯ menu on that scene's row - Name this room."
     } else {
-      "Scenes " ++ shown ++ " have no room name yet. Name each room with the # button on the scene."
+      "Scenes " ++
+      shown ++
+      " have no room name yet. Name each room from the ⋯ menu on its scene row - Name this room."
     }
     Error({message: msg, scenes: shown, count})
   } else {

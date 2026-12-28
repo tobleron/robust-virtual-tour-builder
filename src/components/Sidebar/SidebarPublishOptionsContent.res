@@ -86,7 +86,7 @@ let make = (~onOptionsChanged: SidebarBase.SidebarTypes.publishOptions => unit) 
             (firstUnnamedRow == ""
               ? ""
               : "Start with " ++ firstUnnamedRow ++ ", marked Needs a name in the scene list. ") ++
-            "Use the # button on the scene to name its room, then publish.",
+            "Name the room from the ⋯ menu on the scene's row - Name this room - then publish.",
           )}
         </div>
       </div>
