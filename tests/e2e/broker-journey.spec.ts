@@ -22,7 +22,9 @@ import {
    Soissons and Laon cathedral interiors by Diliff (CC BY-SA 3.0). They stand in
    for a broker's room shots; the point of the run is the app, not the pictures. */
 
-const SHOTS = '/downloads/broker-shots';
+/* Screenshots land beside the test artifacts, not in a workstation-only path:
+   /downloads does not exist on CI and the run died on mkdir. */
+const SHOTS = process.env.BROKER_SHOTS_DIR ?? path.resolve(process.cwd(), 'test-results/broker-shots');
 /* Real 2:1 equirectangular photographs, downscaled copies kept in the
    repo so this spec runs on CI as well as on a workstation. Authors and
    licences: tests/e2e/fixtures/broker-panoramas/README.md */
@@ -32,7 +34,7 @@ const IMAGES = [
   path.join(PANORAMAS, 'Soissons_Cathedral_Interior_360x180__Picardy__France_-_Diliff_1024.jpg'),
   path.join(PANORAMAS, 'Laon_Cathedral_Interior_360x180__Picardy__France_-_Diliff_1024.jpg'),
 ];
-const SESSION_FILE = '/tmp/broker-session.txt';
+const SESSION_FILE = process.env.BROKER_SESSION_FILE ?? path.resolve(process.cwd(), 'test-results/broker-session.txt');
 const EXPORT_ZIP = '/downloads/broker-export.zip';
 const EXPORT_DIR = '/downloads/broker-export';
 const SERVE_PORT = 3010;
@@ -119,6 +121,7 @@ test('A broker imports three rooms and names the tour', async ({ page }) => {
       { timeout: 120000 },
     )
     .not.toBe('');
+  fs.mkdirSync(path.dirname(SESSION_FILE), { recursive: true });
   fs.writeFileSync(SESSION_FILE, sessionId);
   console.log('SESSION', sessionId);
 });
