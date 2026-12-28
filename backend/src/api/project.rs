@@ -38,6 +38,24 @@ pub use project_snapshot::{
 #[allow(unused_imports)]
 pub use project_validation::ValidatePayload;
 
+/// Records the first snapshot of a project that was just created by an import,
+/// and returns the version it created.
+///
+/// A project's version comes from its snapshot history, and the import path
+/// wrote project.json without writing one, so an imported tour was the only kind
+/// of project that could not say what version it was on. Writing the snapshot
+/// here - after the project exists - keeps a failed import from leaving a
+/// version that describes a project which was never created.
+pub fn record_import_snapshot(
+    project_dir: &std::path::Path,
+    project_data: &serde_json::Value,
+) -> Result<String, AppError> {
+    project_snapshot::write_current_snapshot(project_dir, project_data)?;
+    let history_entry =
+        project_snapshot::persist_snapshot_history(project_dir, project_data, "import")?;
+    Ok(history_entry.created_at)
+}
+
 const SNAPSHOT_FILENAME: &str = "project_snapshot.json";
 const SNAPSHOT_HISTORY_DIR: &str = "snapshots";
 const MAX_PROJECT_SNAPSHOTS: usize = 9;

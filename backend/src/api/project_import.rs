@@ -4,7 +4,7 @@ use actix_multipart::Multipart;
 use actix_web::{HttpMessage, HttpRequest, HttpResponse, web};
 use serde::{Deserialize, Serialize};
 
-use crate::api::{project_logic, project_multipart, project_snapshot};
+use crate::api::{project as api_project, project_logic, project_multipart};
 use crate::models::{AppError, User};
 use crate::services::media::StorageManager;
 use crate::services::project::{self, ChunkedProjectImportManager};
@@ -163,14 +163,12 @@ pub(crate) async fn import_project_from_zip_path(
     /* The first snapshot, written last: everything above this line can fail and
     leave nothing behind, so a failed import cannot hand the next attempt a
     version that describes a project which was never created. */
-    project_snapshot::write_current_snapshot(&project_dir, &validated_project)?;
-    let history_entry =
-        project_snapshot::persist_snapshot_history(&project_dir, &validated_project, "import")?;
+    let updated_at = api_project::record_import_snapshot(&project_dir, &validated_project)?;
 
     Ok(ImportResponse {
         session_id: project_id,
         project_data: validated_project,
-        updated_at: history_entry.created_at,
+        updated_at,
     })
 }
 
