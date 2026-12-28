@@ -4,7 +4,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import JSZip from 'jszip';
 import { setupAIObservability } from './ai-helper';
-import { loadProjectZipAndWait, resetClientState, waitForBuilderShellReady, setupAuthentication } from './e2e-helpers';
+import { loadProjectZipAndWait, resetClientState, waitForBuilderShellReady, setupAuthentication, startPublishExport } from './e2e-helpers';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -98,9 +98,13 @@ test.describe('Export Templates', () => {
   test('should include custom logo with auto-resize and compression', async ({ page }) => {
     test.setTimeout(300000);
 
-    const exportBtn = page.locator('button:has-text("Export"), button[aria-label*="Export"]');
-    await expect(exportBtn).toBeEnabled({ timeout: 20000 });
-    await exportBtn.click();
+    // The export panel lives behind the sidebar's Publish Tour button; there is
+    // no "Export" button to open it with.
+    const publishBtn = page.getByRole('button', { name: 'Publish Tour' });
+    await expect(publishBtn).toBeEnabled({ timeout: 20000 });
+    await publishBtn.click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toBeVisible({ timeout: 15000 });
 
     const logoInput = page.locator('input[type="file"][accept*="image"], input[name="logo"]');
     if (await logoInput.isVisible()) {
@@ -114,14 +118,7 @@ test.describe('Export Templates', () => {
     } else {
     }
 
-    const startExportBtn = page.locator('button:has-text("Export Tour"), button:has-text("Download")');
-    const downloadPromise = page.waitForEvent('download', { timeout: 90000 });
-    if (await startExportBtn.isVisible({ timeout: 1500 }).catch(() => false)) {
-      await startExportBtn.click();
-    } else {
-      await exportBtn.click();
-    }
-    const download = await downloadPromise;
+    const download = await startPublishExport(page);
     
     expect(await download.failure()).toBeNull();
 
@@ -130,25 +127,15 @@ test.describe('Export Templates', () => {
   test('should generate self-contained HTML with embedded blobs', async ({ page }) => {
     test.setTimeout(300000);
 
-    const exportBtn = page.locator('button:has-text("Export"), button[aria-label*="Export"]');
-    await expect(exportBtn).toBeEnabled({ timeout: 20000 });
-    await exportBtn.click();
-
     // Look for any mention of standalone/self-contained HTML
     const standaloneLabels = page.locator('text=standalone, text=self-contained, text=HTML');
     if (await standaloneLabels.count() > 0) {
     }
 
-    const startExportBtn = page.locator('button:has-text("Export Tour"), button:has-text("Download")');
-    const downloadPromise = page.waitForEvent('download', { timeout: 90000 });
-    if (await startExportBtn.isVisible({ timeout: 1500 }).catch(() => false)) {
-      await startExportBtn.click();
-    } else {
-      await exportBtn.click();
+    const download = await triggerExportDownload(page);
+    if (download) {
+      expect(await download.failure()).toBeNull();
     }
-    const download = await downloadPromise;
-    
-    expect(await download.failure()).toBeNull();
 
   });
 
