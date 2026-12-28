@@ -196,3 +196,25 @@
   color: #fff;
   text-decoration: underline;
 }
+
+/* A dashboard of tours is a list of places, not a list of names: each row
+   carries the tour's first scene as a small cover. */
+.site-dashboard-project-cell {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.site-dashboard-project-cover {
+  width: 56px;
+  height: 32px;
+  flex: 0 0 auto;
+  object-fit: cover;
+  border-radius: 6px;
+  background: #e2e8f0;
+  display: block;
+}
+
+.site-dashboard-project-cover-empty {
+  border: 1px dashed #cbd5e1;
+}
