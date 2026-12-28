@@ -53,6 +53,12 @@ let useInitComplete = (~dispatch: action => unit) => {
 
 @val external bootWindowDict: Dict.t<JSON.t> = "window"
 
+/* The boot note is read by a person and by a spec; sixty characters of a
+   signature is enough to say "same work" or "different work". */
+let shortSig: string => string = %raw(`function (s) {
+  return typeof s === 'string' ? s.slice(0, 60) : '';
+}`)
+
 let bootNote = (row: string) => {
   let rows = switch Dict.get(bootWindowDict, "__BOOTDBG__") {
   | Some(JSON.Array(items)) => items
@@ -83,7 +89,13 @@ let restoreNewerLocalDraft = (
       | Some(r) => Belt.Float.toString(r.savedAt) ++ "/" ++ r.projectId
       | None => "no-record"
       }
+      let recordSig = switch bootDraftRecord {
+      | Some(r) => shortSig(r.signature)
+      | None => "no-record"
+      }
+      let currentSig = shortSig(getContentSignature())
       bootNote(
+        "recordSig=" ++ recordSig ++ " currentSig=" ++ currentSig ++ " " ++
         "sync=" ++
         (switch lastSync {
         | Some(v) => Belt.Float.toString(v)

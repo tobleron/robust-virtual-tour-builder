@@ -61,3 +61,36 @@ let draftProjectId = (): option<string> => {
   | _ => None
   }
 }
+
+let serverSignatureKey = "vtb_server_signature"
+
+/* The signature of the work the server last accepted for this project. A local
+   save compares against it to decide whether this device holds anything the
+   server does not: a save that carries exactly what was already sent is not a
+   draft, and recording one made every reopened project claim that changes had
+   been left behind. */
+let serverSignatureKeyFor = (~sessionId: string) => serverSignatureKey ++ ":" ++ sessionId
+
+let recordServerSignature = (~sessionId: string, ~signature: string) => {
+  if sessionId != "" && signature != "" {
+    try {
+      Dom.Storage2.localStorage->Dom.Storage2.setItem(
+        serverSignatureKeyFor(~sessionId),
+        signature,
+      )
+    } catch {
+    | _ => ()
+    }
+  }
+}
+
+let readServerSignature = (~sessionId: string): option<string> => {
+  try {
+    switch Dom.Storage2.localStorage->Dom.Storage2.getItem(serverSignatureKeyFor(~sessionId)) {
+    | Some(value) if value != "" => Some(value)
+    | _ => None
+    }
+  } catch {
+  | _ => None
+  }
+}

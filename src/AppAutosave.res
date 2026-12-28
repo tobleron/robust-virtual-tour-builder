@@ -232,6 +232,10 @@ let useScheduledServerAutosave = (
                   ),
                 )
                 DraftRecord.clear(~projectId=syncResult.sessionId)
+                LastServerSync.recordServerSignature(
+                  ~sessionId=syncResult.sessionId,
+                  ~signature=ProjectContentSignature.compute(syncState),
+                )
                 SaveStatus.setRestoredWork(false)
                 refs.lastServerSyncAtMsRef.current = Date.now()
                 ServerVersion.record(
@@ -452,7 +456,11 @@ let useFlushServerAutosave = (
               ),
             )
             DraftRecord.clear(~projectId=syncResult.sessionId)
-                SaveStatus.setRestoredWork(false)
+            LastServerSync.recordServerSignature(
+              ~sessionId=syncResult.sessionId,
+              ~signature=ProjectContentSignature.compute(flushState),
+            )
+            SaveStatus.setRestoredWork(false)
             refs.lastServerSyncAtMsRef.current = Date.now()
             ServerVersion.record(
               ~sessionId=syncResult.sessionId,
