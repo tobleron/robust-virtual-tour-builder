@@ -115,7 +115,14 @@ let useScheduledServerAutosave = (
      its baseline on arrival instead, and sends nothing until something changes.
      Work that has no session yet keeps creating one on its first autosave,
      which is how a fresh import reaches the server at all. */
-  React.useEffect2(() => {
+  /* The baseline has to be taken when the tour is actually on screen, not when
+     the session id changes. A tab that opens an existing tour learns its session
+     before its scenes land, so an effect keyed on the session alone ran on an
+     empty tour, took no baseline, and never ran again: the tab then compared the
+     loaded revision against a baseline it never had, set Saving, and sat on
+     "Unsaved changes" forever while sending nothing. The scene count is part of
+     the trigger so the baseline lands with the scenes. */
+  React.useEffect3(() => {
     if !isProjectLoading && refs.lastSnapshotRevisionRef.current < 0 {
       switch state.sessionId {
       | Some(_)
@@ -130,7 +137,11 @@ let useScheduledServerAutosave = (
       }
     }
     None
-  }, (state.sessionId, isProjectLoading))
+  }, (
+    state.sessionId,
+    isProjectLoading,
+    Array.length(SceneInventory.getActiveScenes(state.inventory, state.sceneOrder)),
+  ))
 
   React.useEffect5(() => {
     let prefs = PersistencePreferences.get()
@@ -149,8 +160,14 @@ let useScheduledServerAutosave = (
 
     /* An edit makes the work unsaved the moment it happens, not when the next
        sync starts. Without this the badge said "All changes saved" over a
-       change that had not been sent yet. */
-    if shouldSync && state.structuralRevision > refs.lastSnapshotRevisionRef.current {
+       change that had not been sent yet.
+       It has to ask intent, not the revision. Loading a tour moves the revision
+       on its own - a scene activates, room names are normalised, a draft comes
+       back - and a tab that had written nothing then sat on "Unsaved changes"
+       forever, because the write path correctly sends nothing for a tab nobody
+       touched. That is the badge telling a person their tour is at risk when it
+       is not. */
+    if shouldSync && SaveIntent.isDirty() {
       SaveStatus.set(SaveStatus.Saving)
     }
 

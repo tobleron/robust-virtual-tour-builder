@@ -79,6 +79,13 @@ test('a tab that only opens the tour writes no snapshot', async ({ browser }) =>
   await watcher.waitForTimeout(9000);
 
   expect(snapshotPosts, 'a load must not post a snapshot').toEqual([]);
+  /* And the badge has to agree with that: a tab that has written nothing is not
+     "Unsaved changes". Loading a tour moves the structural revision on its own,
+     so the badge used to say the tour was at risk while the write path correctly
+     sent nothing. */
+  await expect(watcher.getByTestId('save-status')).toContainText('All changes saved', {
+    timeout: 20000,
+  });
 
   /* The flush-on-hide path takes the same rule. Hiding a tab that changed
      nothing is not an edit either, and it used to be the other place a load
