@@ -30,6 +30,25 @@
 let dirty: ref<bool> = ref(false)
 
 let markDirty = () => dirty := true
+
+/* The only way a save may clear intent: for the payload it actually sent.
+   If the person changed something while the request was in flight, the copy on
+   screen is no longer the copy that was sent, so the tab stays dirty and the
+   next save takes the difference. Clearing unconditionally here is how an edit
+   made during a save was marked clean and never sent - and that needs no draft
+   and no restore, just a slow connection and a person typing.
+
+   An empty signature means the caller could not say what it sent, and an
+   unprovable clear is not a clear. */
+let clearIfUnchanged = (~sentSignature: string, ~currentSignature: string) => {
+  if sentSignature != "" && sentSignature == currentSignature {
+    dirty := false
+  }
+}
+
+/* The load path's clear: the copy the server just handed over. It is the only
+   caller allowed to clear without proving anything, because there is nothing on
+   screen that the server did not send. */
 let clear = () => dirty := false
 let isDirty = () => dirty.contents
 

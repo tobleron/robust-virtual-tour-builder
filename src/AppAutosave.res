@@ -203,7 +203,12 @@ let useScheduledServerAutosave = (
               | Ok(syncResult) =>
                 refs.lastSnapshotRevisionRef.current = syncState.structuralRevision
                 refs.lastSentPayloadRef.current = Some(jsonStringify(projectData))
-                SaveIntent.clear()
+                SaveIntent.clearIfUnchanged(
+                  ~sentSignature=jsonStringify(projectData),
+                  ~currentSignature=jsonStringify(
+                    ProjectSystem.encodeProjectFromState(refs.latestStateRef.current),
+                  ),
+                )
                 DraftRecord.clear(~projectId=syncResult.sessionId)
                 SaveStatus.setRestoredWork(false)
                 refs.lastServerSyncAtMsRef.current = Date.now()
@@ -418,7 +423,12 @@ let useFlushServerAutosave = (
           | Ok(syncResult) =>
             refs.lastSnapshotRevisionRef.current = flushState.structuralRevision
             refs.lastSentPayloadRef.current = Some(jsonStringify(projectData))
-            SaveIntent.clear()
+            SaveIntent.clearIfUnchanged(
+              ~sentSignature=jsonStringify(projectData),
+              ~currentSignature=jsonStringify(
+                ProjectSystem.encodeProjectFromState(refs.latestStateRef.current),
+              ),
+            )
             DraftRecord.clear(~projectId=syncResult.sessionId)
                 SaveStatus.setRestoredWork(false)
             refs.lastServerSyncAtMsRef.current = Date.now()
