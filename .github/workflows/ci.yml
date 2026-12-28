@@ -31,10 +31,6 @@ jobs:
     # of a shard's wall time, and six identical compiles per push. The dev stack
     # runs a prebuilt binary when E2E_BACKEND_PREBUILT is set, which it is.
     needs: backend-binary
-    # A dispatch that names specific specs is a focused run: it takes one shard
-    # instead of six, so a question about a handful of specs is answered in
-    # minutes rather than six parallel copies of the same run.
-    if: ${{ github.event_name != 'workflow_dispatch' || inputs.specs == '' || matrix.shard == 1 }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -113,6 +109,10 @@ jobs:
         run: npx playwright install --with-deps chromium
 
       - name: Run the browser suite
+        # A dispatch that names specific specs is a focused run: one shard runs
+        # them, and the other five skip this step rather than run the same list
+        # again. Job-level conditions cannot see the matrix, so it sits here.
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.specs == '' || matrix.shard == 1 }}
         # No retries and a failure cap while the suite is being brought up: with
         # two retries and a 120 second per-test timeout, one hanging spec costs
         # six minutes and hides the next twenty failures behind it. This reports
