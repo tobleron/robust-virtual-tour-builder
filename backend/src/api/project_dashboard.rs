@@ -192,8 +192,12 @@ pub(super) async fn list_dashboard_projects(
             .map(|time| chrono::DateTime::<chrono::Utc>::from(time).to_rfc3339())
             .unwrap_or_else(|| chrono::Utc::now().to_rfc3339());
 
+        /* Only a cover whose file is really there: a scene imported without a
+        stored image carries a placeholder name, and pointing the row at it
+        renders a broken image instead of nothing. */
         let cover_url = cover_image
             .filter(|image| !image.trim().is_empty())
+            .filter(|image| project_dir.join("images").join(image).exists())
             .map(|image| format!("/api/project/{}/file/{}", session_id, image));
 
         projects.push(DashboardProjectSummary {
