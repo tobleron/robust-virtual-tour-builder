@@ -179,6 +179,16 @@ module InnerApp = {
        rewrites the draft signature with what is on screen, so the leftover
        draft's own signature has to be read before any of that runs. */
     let bootDraftSignature = React.useRef(LastServerSync.readDraftSignature())
+    /* And the record for this project, for the same reason: opening the project
+       writes a draft - and therefore a record - so a record read after the load
+       would describe the copy the server just handed over instead of the work
+       left behind on this device. */
+    let bootDraftRecord = React.useRef(
+      switch bootProjectSessionId {
+      | Some(id) => DraftRecord.read(~projectId=id)
+      | None => None
+      },
+    )
     AppEffects.useBootProject(
       ~bootProjectData,
       ~bootProjectSessionId,
@@ -187,6 +197,7 @@ module InnerApp = {
       ~bootLastSyncAt=bootLastSyncAt.current,
       ~getContentSignature=() => ProjectContentSignature.compute(getState()),
       ~bootDraftSignature=bootDraftSignature.current,
+      ~bootDraftRecord=bootDraftRecord.current,
       ~loadSavedProject,
       ~dispatch,
     )

@@ -67,6 +67,7 @@ let restoreNewerLocalDraft = (
   ~lastSync: option<float>,
   ~getContentSignature: unit => string,
   ~_draftSignature: option<string>,
+  ~bootDraftRecord: option<DraftRecord.t>,
   ~dispatch,
 ) => {
   let _ = ignore(dispatch)
@@ -78,7 +79,7 @@ let restoreNewerLocalDraft = (
       | Some(s) => Belt.Float.toString(s.timestamp)
       | None => "none"
       }
-      let recordMs = switch DraftRecord.read(~projectId=sessionId) {
+      let recordMs = switch bootDraftRecord {
       | Some(r) => Belt.Float.toString(r.savedAt) ++ "/" ++ r.projectId
       | None => "no-record"
       }
@@ -102,7 +103,7 @@ let restoreNewerLocalDraft = (
          different work than what the server returned. */
       | (Some(_session), _)
         if DraftRestoreDecision.shouldWarn(
-          ~record=DraftRecord.read(~projectId=sessionId),
+          ~record=bootDraftRecord,
           ~lastSync,
           ~sessionId,
           ~currentSignature=getContentSignature(),
@@ -135,6 +136,7 @@ let useBootProject = (
   ~bootLastSyncAt: option<float>,
   ~getContentSignature: unit => string,
   ~bootDraftSignature: option<string>,
+  ~bootDraftRecord: option<DraftRecord.t>,
   ~dispatch: Actions.action => unit,
 ) => {
   React.useEffect3(() => {
@@ -163,6 +165,7 @@ let useBootProject = (
           ~lastSync=bootLastSyncAt,
           ~getContentSignature,
           ~_draftSignature=bootDraftSignature,
+          ~bootDraftRecord,
           ~dispatch,
         )
         Promise.resolve()
