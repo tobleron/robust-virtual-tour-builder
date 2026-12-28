@@ -7,6 +7,17 @@ let make = React.memo((~localTourName, ~onTourNameChange, ~onUploadClick, ~disab
     None
   })
 
+  /* The tile is the one place a broker recognises a tour at a glance, so it
+     shows the tour's own first panorama. Derived from state on every render,
+     so reordering, deleting the first scene or loading another tour updates it
+     with no extra bookkeeping. */
+  let scenes = AppContext.useSceneSlice().scenes
+  let coverUrl =
+    switch Belt.Array.get(scenes, 0) {
+    | Some(scene) => SceneItemDisplay.getThumbUrl(scene)
+    | None => ""
+    }
+
   <div className="flex flex-col bg-white border-b border-slate-200 shrink-0 z-20">
     <div className="flex items-stretch gap-3 p-4 pb-2">
       <button
@@ -14,10 +25,28 @@ let make = React.memo((~localTourName, ~onTourNameChange, ~onUploadClick, ~disab
         onClick={_ => onUploadClick()}
         disabled={disabled}
       >
+        {if coverUrl != "" {
+          <img
+            src={coverUrl}
+            alt="First panorama of this tour"
+            dataTestId="project-cover"
+            className="absolute inset-0 w-full h-full object-cover"
+          />
+        } else {
+          React.null
+        }}
         <div
           className="absolute inset-0 bg-gradient-to-b from-transparent via-white/10 to-transparent translate-x-[-150%] translate-y-[-150%] rotate-45 group-hover:translate-x-[150%] group-hover:translate-y-[150%] transition-transform duration-1000"
         />
-        <LucideIcons.Camera className="text-white" size=24 strokeWidth=2.0 />
+        {if coverUrl != "" {
+          <span
+            className="absolute bottom-0.5 right-0.5 rounded-md bg-black/55 p-0.5 text-white"
+          >
+            <LucideIcons.Camera size=11 strokeWidth=2.5 />
+          </span>
+        } else {
+          <LucideIcons.Camera className="text-white" size=24 strokeWidth=2.0 />
+        }}
         <span
           className="text-[10px] font-semibold tracking-widest uppercase writing-vertical-lr hidden"
         >
