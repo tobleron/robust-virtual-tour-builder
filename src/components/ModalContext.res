@@ -98,9 +98,11 @@ let make = () => {
           switch Belt.Array.get(config.buttons, 0) {
           | Some(primaryBtn) =>
             Dom.preventDefault(e)
-            primaryBtn.onClick()
-            if Belt.Option.getWithDefault(primaryBtn.autoClose, true) {
-              EventBus.dispatch(CloseModal)
+            if !Belt.Option.getWithDefault(primaryBtn.disabled, false) {
+              primaryBtn.onClick()
+              if Belt.Option.getWithDefault(primaryBtn.autoClose, true) {
+                EventBus.dispatch(CloseModal)
+              }
             }
           | None => ()
           }
@@ -200,11 +202,21 @@ let make = () => {
           ->Belt.Array.mapWithIndex((i, btn) => {
             <button
               key={Belt.Int.toString(i)}
-              className={`modal-btn-premium modal-btn-full ${btn.class_}`}
+              className={`modal-btn-premium modal-btn-full ${btn.class_} ${if Belt.Option.getWithDefault(
+                btn.disabled,
+                false,
+              ) {
+                "opacity-50 cursor-not-allowed"
+              } else {
+                ""
+              }}`}
+              disabled={Belt.Option.getWithDefault(btn.disabled, false)}
               onClick={_ => {
-                btn.onClick()
-                if Belt.Option.getWithDefault(btn.autoClose, true) {
-                  EventBus.dispatch(CloseModal)
+                if !Belt.Option.getWithDefault(btn.disabled, false) {
+                  btn.onClick()
+                  if Belt.Option.getWithDefault(btn.autoClose, true) {
+                    EventBus.dispatch(CloseModal)
+                  }
                 }
               }}
             >

@@ -30,7 +30,7 @@ let make = () => {
                 label: "Reload Application",
                 class_: "btn-danger",
                 onClick: handleReset,
-                autoClose: Some(true),
+                autoClose: Some(true), disabled: None,
               },
             ],
             onClose: None,

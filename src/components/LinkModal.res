@@ -353,7 +353,7 @@ let showLinkModal = (
           label: "Save Link",
           class_: "modal-link-btn-primary",
           onClick: onSave,
-          autoClose: Some(false),
+          autoClose: Some(false), disabled: None,
         },
         {
           label: "Cancel",
@@ -364,7 +364,7 @@ let showLinkModal = (
             SvgManager.hide("link_draft_yellow")
             EventBus.dispatch(CloseModal)
           },
-          autoClose: Some(false),
+          autoClose: Some(false), disabled: None,
         },
       ],
     }),

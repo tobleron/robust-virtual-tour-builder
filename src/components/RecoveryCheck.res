@@ -53,7 +53,7 @@ let make = () => {
               },
               class_: "btn-primary",
               onClick: () => retryAll(resumable),
-              autoClose: Some(false),
+              autoClose: Some(false), disabled: None,
             },
           ]
         } else {
@@ -87,7 +87,7 @@ let make = () => {
                     label: "Discard",
                     class_: "btn-secondary",
                     onClick: () => clearInterrupted(),
-                    autoClose: Some(false),
+                    autoClose: Some(false), disabled: None,
                   },
                 ],
               ),

@@ -45,7 +45,7 @@ let saveModalConfig = (
         label: "Cancel",
         class_: "bg-slate-100/10 text-white hover:bg-white/20",
         onClick: () => (),
-        autoClose: Some(true),
+        autoClose: Some(true), disabled: None,
       },
       {
         label: preferredLabel(
@@ -55,7 +55,7 @@ let saveModalConfig = (
         ),
         class_: "bg-blue-500/20 text-white hover:bg-blue-500/35",
         onClick: () => runSaveForTarget(PersistencePreferences.Server),
-        autoClose: Some(true),
+        autoClose: Some(true), disabled: None,
       },
       {
         label: preferredLabel(
@@ -65,13 +65,13 @@ let saveModalConfig = (
         ),
         class_: "bg-white/10 text-white hover:bg-white/20",
         onClick: () => runSaveForTarget(PersistencePreferences.Offline),
-        autoClose: Some(true),
+        autoClose: Some(true), disabled: None,
       },
       {
         label: preferredLabel(PersistencePreferences.Both, "Save Both (Default)", "Save Both"),
         class_: "bg-emerald-500/20 text-white hover:bg-emerald-500/35",
         onClick: () => runSaveForTarget(PersistencePreferences.Both),
-        autoClose: Some(true),
+        autoClose: Some(true), disabled: None,
       },
     ],
   }
@@ -86,6 +86,7 @@ let resetPublishOptions = (): SidebarTypes.publishOptions => {
 let publishModalConfig = (
   ~onOptionsChanged: SidebarTypes.publishOptions => unit,
   ~onPublish: unit => unit,
+  ~roomsUnnamed: bool,
 ): EventBus.modalConfig => {
   title: "Publish Tour",
   description: Some("Choose the production web package and optional standalone test export."),
@@ -99,13 +100,16 @@ let publishModalConfig = (
       label: "Cancel",
       class_: "bg-slate-100/10 text-white hover:bg-white/20",
       onClick: () => (),
-      autoClose: Some(true),
+      autoClose: Some(true), disabled: None,
     },
     {
       label: "Publish",
       class_: "bg-blue-500/20 text-white hover:bg-blue-500/40",
       onClick: onPublish,
       autoClose: Some(true),
+      /* The exporter refuses while a scene has no room name; say so on the
+         button instead of letting the click bounce off a red toast. */
+      disabled: Some(roomsUnnamed),
     },
   ],
 }
@@ -265,13 +269,13 @@ let teaserModalConfig = (
         label: "Generate Teaser",
         class_: "bg-blue-500/20 text-white hover:bg-blue-500/35",
         onClick: onSelect,
-        autoClose: Some(true),
+        autoClose: Some(true), disabled: None,
       },
       {
         label: "Cancel",
         class_: "bg-slate-100/10 text-white hover:bg-white/20",
         onClick: () => (),
-        autoClose: Some(true),
+        autoClose: Some(true), disabled: None,
       },
     ],
   }
