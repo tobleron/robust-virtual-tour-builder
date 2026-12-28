@@ -21,16 +21,15 @@ let prepareIncrementalSave = (
     let signature = ProjectContentSignature.compute(state)
     LastServerSync.recordDraftProject(~sessionId=id)
     LastServerSync.recordDraftSignature(~signature)
-    /* A record only exists when this tab holds a change a person made. Every
-       load writes a draft for the project it opens; recording that would put a
-       notice about work nobody did on every project. */
-    if SaveIntent.isDirty() {
-      DraftRecord.write(
-        ~projectId=id,
-        ~signature,
-        ~baseVersion=ServerVersion.forSession(~sessionId=Some(id))->Option.getOr(""),
-      )
-    }
+    /* Every draft write records itself under its own project. That is what
+       keeps a draft from speaking for another project; whether the work is
+       worth announcing is the decision's question (newer than this device's
+       last sync and different from the server copy), not the record's. */
+    DraftRecord.write(
+      ~projectId=id,
+      ~signature,
+      ~baseVersion=ServerVersion.forSession(~sessionId=Some(id))->Option.getOr(""),
+    )
   | None => ()
   }
   let projectData = PersistenceLayerPayload.buildProjectData(state)

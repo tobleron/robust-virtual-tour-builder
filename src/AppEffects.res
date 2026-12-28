@@ -101,6 +101,7 @@ let restoreNewerLocalDraft = (
       | (Some(_session), _)
         if DraftRestoreDecision.shouldWarn(
           ~record=DraftRecord.read(~projectId=sessionId),
+          ~lastSync,
           ~sessionId,
           ~currentSignature=getContentSignature(),
         ) =>

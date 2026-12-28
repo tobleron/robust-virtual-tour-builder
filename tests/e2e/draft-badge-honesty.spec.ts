@@ -4,6 +4,7 @@ import { resetClientState, setupAuthentication, waitForBuilderShellReady } from 
 
 const PROJECT_ID = 'test-tour-linked';
 const SYNC_KEY = `vtb_last_server_sync_at:${PROJECT_ID}`;
+const RECORD_KEY = `vtb_draft:${PROJECT_ID}`;
 const NOTICE = "last session's changes were not restored";
 
 /* The badge may only say a draft was not restored when the draft really holds
@@ -22,12 +23,20 @@ test('draft badge tells restored, older and genuinely newer drafts apart', async
   const badge = page.getByTestId('save-status');
 
   const seeded = await page.evaluate(
-    keys => ({
-      signature: localStorage.getItem('vtb_draft_signature'),
-      sync: localStorage.getItem(keys.sync),
-      project: localStorage.getItem('vtb_draft_project_id'),
-    }),
-    { sync: SYNC_KEY },
+    keys => {
+      let record: any = {};
+      try {
+        record = JSON.parse(localStorage.getItem(keys.recordKey) || '{}');
+      } catch {
+        record = {};
+      }
+      return {
+        signature: record.signature ?? null,
+        sync: localStorage.getItem(keys.sync),
+        project: record.projectId ?? null,
+      };
+    },
+    { sync: SYNC_KEY, recordKey: RECORD_KEY },
   );
   console.log('SEED baseline', JSON.stringify(seeded));
   expect(seeded.project).toBe(PROJECT_ID);
@@ -36,14 +45,25 @@ test('draft badge tells restored, older and genuinely newer drafts apart', async
   /* Seeded at document start of the next page: a save can still run on the
      page being left behind (the app flushes on hide), and it would rewrite the
      draft and its signature between the seed and the reload. */
-  const setKeys = async (syncAt: number, signature: string) => {
+  /* The draft record carries the project id next to the work, so this seeds the
+     record for this project rather than the three keys that used to be shared by
+     every project on the origin. */
+  const setKeys = async (syncAt: number, signature: string, draftSavedAt?: number) => {
     await page.addInitScript(
       args => {
         localStorage.setItem(args.syncKey, String(args.syncAt));
-        localStorage.setItem('vtb_draft_signature', args.signature);
-        localStorage.setItem('vtb_draft_project_id', args.projectId);
+        localStorage.setItem(
+          args.recordKey,
+          JSON.stringify({
+            projectId: args.projectId,
+            signature: args.signature,
+            savedAt: args.draftSavedAt,
+            baseVersion: '',
+            tabId: 'test-tab',
+          })
+        );
       },
-      { syncKey: SYNC_KEY, syncAt, signature, projectId: PROJECT_ID },
+      { syncKey: SYNC_KEY, recordKey: RECORD_KEY, syncAt, signature, draftSavedAt: draftSavedAt ?? Date.now(), projectId: PROJECT_ID },
     );
   };
 
@@ -61,7 +81,14 @@ test('draft badge tells restored, older and genuinely newer drafts apart', async
   expect(identical).not.toContain(NOTICE);
 
   // 2. Older draft with different content: the server copy is ahead of it.
-  const currentSignature = (await page.evaluate(() => localStorage.getItem('vtb_draft_signature'))) ?? '';
+  const currentSignature =
+    (await page.evaluate(k => {
+      try {
+        return JSON.parse(localStorage.getItem(k) || '{}').signature || '';
+      } catch {
+        return '';
+      }
+    }, RECORD_KEY)) ?? '';
   await setKeys(Date.now() + 3600000, `${currentSignature}-other`);
   const older = await reloadAndReadBadge();
   console.log('CASE older draft badge:', JSON.stringify(older));
