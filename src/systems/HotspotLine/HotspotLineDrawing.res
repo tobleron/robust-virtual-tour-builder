@@ -43,8 +43,18 @@ let drawSingleHotspotLine = (
   rect,
   currentFrameIds,
   _simulationStatus: Types.simulationStatus,
+  ~arrivalFor=?,
+  (),
 ) => {
-  HotspotLineDrawingSupport.drawSingleHotspotLine(h, cam, rect, currentFrameIds, _simulationStatus)
+  HotspotLineDrawingSupport.drawSingleHotspotLine(
+    h,
+    cam,
+    rect,
+    currentFrameIds,
+    _simulationStatus,
+    ~arrivalFor?,
+    (),
+  )
 }
 
 let drawPersistentLines = (
@@ -53,10 +63,12 @@ let drawPersistentLines = (
   hotspots: array<Types.hotspot>,
   currentFrameIds,
   _simulationStatus: Types.simulationStatus,
+  ~arrivalFor=?,
+  (),
 ) => {
   for i in 0 to Array.length(hotspots) - 1 {
     switch Belt.Array.get(hotspots, i) {
-    | Some(h) => drawSingleHotspotLine(h, cam, rect, currentFrameIds, _simulationStatus)
+    | Some(h) => drawSingleHotspotLine(h, cam, rect, currentFrameIds, _simulationStatus, ~arrivalFor?, ())
     | None => ()
     }
   }
