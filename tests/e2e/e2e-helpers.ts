@@ -343,9 +343,20 @@ export async function loadProjectZipAndWait(page: Page, zipPath: string, timeout
   const fileInput = page.locator('#sidebar-project-upload');
   await expect(fileInput).toHaveCount(1, { timeout: Math.min(timeoutMs, 15000) });
   await fileInput.setInputFiles(zipPath);
-  const fileCount = await fileInput.evaluate((el: HTMLInputElement) => el.files?.length ?? 0);
+  /* setInputFiles has already fired the change event by the time we read the
+     element back. The sidebar re-renders when the import starts, and a
+     re-mounted input carries no files even though the app got the file - 44
+     specs in the Dec 29 full run died on that read, not on the import. So a
+     lost file is not judged here: the hydration wait below is what says
+     whether the import started, and it names the cause when it did not. */
+  const fileCount = await fileInput
+    .evaluate((el: HTMLInputElement) => el.files?.length ?? 0)
+    .catch(() => 0);
   if (fileCount < 1) {
-    throw new Error('Zip file input did not receive selected file');
+    console.warn(
+      '[E2E] project upload input re-mounted before its file count could be read; ' +
+        'continuing to the hydration wait, which decides whether the import started',
+    );
   }
   await fileInput.dispatchEvent('change');
   await clickStartBuildingIfVisible(page, timeoutMs);
