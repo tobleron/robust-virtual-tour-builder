@@ -61,12 +61,7 @@ let handleMouseMove = (~getState: unit => state, ~dispatch, e: Dom.event) => {
         if Math.abs(yaw -. s.activeYaw) > 0.01 || Math.abs(pitch -. s.activePitch) > 0.01 {
           lastMirrorSyncMs := nowMs
           dispatch(
-            Actions.SetActiveScene(
-              s.activeIndex,
-              yaw,
-              pitch,
-              Some({type_: Cut, targetHotspotIndex: -1, fromSceneName: None}),
-            ),
+            Actions.UpdateViewMirror(yaw, pitch),
           )
         }
       | None => ()

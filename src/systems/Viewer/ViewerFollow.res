@@ -46,12 +46,7 @@ let rec updateFollowLoop = (~getState: unit => state) => {
       ViewerState.state := {...ViewerState.state.contents, linkingStartPoint: Nullable.null}
       vOpt->Option.forEach(v =>
         AppContext.getBridgeDispatch()(
-          Actions.SetActiveScene(
-            s.activeIndex,
-            Viewer.getYaw(v),
-            Viewer.getPitch(v),
-            Some({type_: Cut, targetHotspotIndex: -1, fromSceneName: None}),
-          ),
+          Actions.UpdateViewMirror(Viewer.getYaw(v), Viewer.getPitch(v)),
         )
       )
     }
@@ -133,12 +128,7 @@ let rec updateFollowLoop = (~getState: unit => state) => {
           lastMirrorSyncMs := nowMs
           vOpt->Option.forEach(v =>
             AppContext.getBridgeDispatch()(
-              Actions.SetActiveScene(
-                s.activeIndex,
-                Viewer.getYaw(v),
-                Viewer.getPitch(v),
-                Some({type_: Cut, targetHotspotIndex: -1, fromSceneName: None}),
-              ),
+              Actions.UpdateViewMirror(Viewer.getYaw(v), Viewer.getPitch(v)),
             )
           )
         }

@@ -12,6 +12,10 @@ type rec action =
   | DecrementDiscoveringTitle
   | AddScenes(array<JSON.t>)
   | SetActiveScene(int, float, float, option<transition>)
+  /* The camera moved: update the view mirror and nothing else. SetActiveScene
+  resets link mode and the draft because it means "a scene was chosen", which a
+  drag is not. */
+  | UpdateViewMirror(float, float)
   | AddHotspot(int, hotspot)
   | RemoveHotspot(int, int)
   | StartMovingHotspot(int, int)

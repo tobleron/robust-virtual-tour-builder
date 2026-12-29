@@ -107,6 +107,7 @@ let applyRoutedPipeline = (state: state, action: Actions.action): state => {
 
   | Actions.AddScenes(_)
   | Actions.SetActiveScene(_, _, _, _)
+  | Actions.UpdateViewMirror(_, _)
   | Actions.ReorderScenes(_, _)
   | Actions.DeleteScene(_)
   | Actions.SyncSceneNames

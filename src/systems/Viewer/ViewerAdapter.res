@@ -82,14 +82,9 @@ let initialize = (id, config) => {
             mirror has to equal the camera at the moment the pointer is released. */
             let finalYaw = Viewer.getYaw(v)
             let finalPitch = Viewer.getPitch(v)
-            let s = AppContext.getBridgeState()
+            let _ = AppContext.getBridgeState()
             AppContext.getBridgeDispatch()(
-              Actions.SetActiveScene(
-                s.activeIndex,
-                finalYaw,
-                finalPitch,
-                Some({type_: Cut, targetHotspotIndex: -1, fromSceneName: None}),
-              ),
+              Actions.UpdateViewMirror(finalYaw, finalPitch),
             )
           }
         | None => ()

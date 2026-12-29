@@ -66,6 +66,7 @@ module Scene = {
     | ReorderScenes(fromIndex, toIndex) => Some(handleReorderScenes(state, fromIndex, toIndex))
     | SetActiveScene(index, yaw, pitch, transition) =>
       Some(handleSetActiveScene(state, index, yaw, pitch, transition))
+    | UpdateViewMirror(yaw, pitch) => Some({...state, activeYaw: yaw, activePitch: pitch})
     | UpdateSceneMetadata(index, metaJson) =>
       Some(handleUpdateSceneMetadata(state, index, metaJson))
     | SyncSceneNames => Some(handleSyncSceneNames(state))

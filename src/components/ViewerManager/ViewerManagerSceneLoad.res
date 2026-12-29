@@ -182,14 +182,7 @@ let handleMainSceneLoad = (
             /* While a link is being placed the camera belongs to the user, so the
             mirror learns from the viewer. Forcing the viewer back to a stale
             mirror here is what snapped the view when link mode ended. */
-            dispatch(
-              SetActiveScene(
-                state.activeIndex,
-                currentYaw,
-                currentPitch,
-                Some({type_: Cut, targetHotspotIndex: -1, fromSceneName: None}),
-              ),
-            )
+            dispatch(Actions.UpdateViewMirror(currentYaw, currentPitch))
           } else {
             Viewer.setYaw(viewer, state.activeYaw, false)
             Viewer.setPitch(viewer, state.activePitch, false)
