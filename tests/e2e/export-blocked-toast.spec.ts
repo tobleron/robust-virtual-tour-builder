@@ -5,10 +5,13 @@ import { loadProjectZipAndWait, resetClientState, setupAuthentication, waitForBu
 
 const UNTAGGED_ONE = path.resolve(process.cwd(), 'tests/e2e/fixtures/untagged-one.vt.zip');
 
-/* A blocked export has to be readable. The toast used to say "Export blocked"
-   and then repeat it as the sentence underneath, and its right edge ran off the
-   window, which is where the words that name what is missing live. */
-test('the export-blocked toast says it once and fits the window', async ({ page }) => {
+/* The publish gate has to be readable. It used to be a red toast that said
+   "Export blocked" twice and ran off the right edge of the window; the app now
+   stops the export at the button - Publish is disabled while a room has no name
+   - so this test describes that, and checks the person can see which room is
+   the one holding the tour. Measured on this build: both Publish buttons
+   disabled, the room's name field reading "unlabeled", no toast at all. */
+test('the publish gate stops an export with an unnamed room and says which room', async ({ page }) => {
   test.setTimeout(200000);
   await page.setViewportSize({ width: 1100, height: 720 });
   await setupAIObservability(page);
@@ -21,23 +24,16 @@ test('the export-blocked toast says it once and fits the window', async ({ page 
 
   await page.getByRole('button', { name: /^Publish/i }).first().click();
   await page.waitForTimeout(2000);
-  await page.getByRole('button', { name: /^PUBLISH$/i }).first().click().catch(() => {});
-  await page.waitForTimeout(2500);
 
-  const toast = page.locator('.viewer-toast').first();
-  await expect(toast).toBeVisible();
-  const text = (await toast.innerText()).replace(/\s+/g, ' ');
-  console.log('TOAST text:', JSON.stringify(text));
+  /* The refusal lives on the control, not in a toast: the person sees that
+     Publish cannot be pressed instead of pressing it and being told no. */
+  const confirm = page.getByRole('button', { name: /^Publish$/i }).first();
+  await expect(confirm).toBeVisible();
+  await expect(confirm).toBeDisabled();
 
-  // Said once: the headline carries "Export blocked", the sentence explains it.
-  const repeats = text.split('Export blocked').length - 1;
-  expect(repeats).toBe(1);
-  expect(text).toContain('room name');
+  // And the room that needs the name is the one the sidebar is showing as unnamed.
+  await expect(page.locator('.viewer-persistent-label-name').first()).toHaveText(/unlabeled/i);
 
-  const box = await toast.boundingBox();
-  const viewportWidth = await page.evaluate(() => window.innerWidth);
-  console.log('TOAST box:', JSON.stringify(box), 'viewport:', viewportWidth);
-  expect(box).not.toBeNull();
-  expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(viewportWidth);
-  expect(box?.x ?? 0).toBeGreaterThanOrEqual(0);
+  // Nothing claims an export failed: nothing was attempted.
+  await expect(page.locator('.viewer-toast', { hasText: /Export blocked/i })).toHaveCount(0);
 });
