@@ -31,6 +31,26 @@ let rec updateFollowLoop = (~getState: unit => state) => {
   if !busy {
     let vOpt = ViewerPool.getActiveViewer()
     let s = getState()
+
+    /* When link mode ends the camera stays where the user left it, so the state
+    mirror is written from the viewer before anything compares against it.
+    Without this the mirror keeps the value from before link mode and the next
+    scene load snaps the view back (ViewerManagerSceneLoad orientation sync). */
+    if ViewerState.state.contents.lastIsLinking && !s.isLinking {
+      vOpt->Option.forEach(v =>
+        AppContext.getBridgeDispatch()(
+          Actions.SetActiveScene(
+            s.activeIndex,
+            Viewer.getYaw(v),
+            Viewer.getPitch(v),
+            Some({type_: Cut, targetHotspotIndex: -1, fromSceneName: None}),
+          ),
+        )
+      )
+    }
+    if ViewerState.state.contents.lastIsLinking != s.isLinking {
+      ViewerState.state := {...ViewerState.state.contents, lastIsLinking: s.isLinking}
+    }
     let scenes = SceneInventory.getActiveScenes(s.inventory, s.sceneOrder)
     let hasHotspots = if s.activeIndex >= 0 && s.activeIndex < Array.length(scenes) {
       scenes[s.activeIndex]
@@ -61,10 +81,16 @@ let rec updateFollowLoop = (~getState: unit => state) => {
       if s.isLinking {
         let startPt = ViewerState.state.contents.linkingStartPoint->Nullable.toOption
         let lastMouse = ViewerState.state.contents.lastMouseEvent->Nullable.toOption
-        let (insideDz, shouldReset) = isInsideDeadZone(startPt, lastMouse)
+        let (insideDzRaw, _shouldReset) = isInsideDeadZone(startPt, lastMouse)
 
-        if shouldReset {
-          ViewerState.state := {...ViewerState.state.contents, linkingStartPoint: Nullable.null}
+        /* No start point means no interaction has begun on the stage yet, so the
+        camera stays put: entering link mode must not pan on its own. The centre
+        is the stage point of the current placement (set on the first click) and
+        is not cleared while the mouse is away, so edge-panning still works until
+        the next placement re-centres it. */
+        let insideDz = switch startPt {
+        | None => true
+        | Some(_) => insideDzRaw
         }
 
         let yb = ViewerLogic.getBoost(ViewerState.state.contents.mouseVelocityX)

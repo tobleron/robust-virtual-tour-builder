@@ -26,16 +26,12 @@ let make = React.memo((~scenesLoaded, ~isLinking, ~simActive, ~currentJourneyId,
           createdAt: Date.now(),
         })
       } else if canEditHotspots {
-        let cx = JsxEvent.Mouse.clientX(e)
-        let cy = JsxEvent.Mouse.clientY(e)
-        ViewerState.state := {
-            ...ViewerState.state.contents,
-            linkingStartPoint: Nullable.make({
-              "x": Belt.Int.toFloat(cx),
-              "y": Belt.Int.toFloat(cy),
-            }),
-          }
-
+        /* The dead zone that keeps the camera still while placing a link is
+        centred on the stage point of the current placement, not on this button.
+        Sourcing it from the button put the centre outside the viewer, so every
+        mouse position on the stage was "outside the dead zone" and the follow
+        loop panned the camera from the moment link mode opened. The first stage
+        click sets the centre now (LinkEditorLogic). */
         let v = Nullable.toOption(ViewerSystem.getActiveViewer())
         switch v {
         | Some(_viewer) =>

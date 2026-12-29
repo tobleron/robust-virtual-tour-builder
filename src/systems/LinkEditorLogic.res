@@ -124,6 +124,17 @@ let handleStageClick = (e: Dom.event) => {
           let camPitch = Viewer.getPitch(v)
           let camYaw = Viewer.getYaw(v)
 
+          /* Centre the placement dead zone on the stage point where this
+          interaction began, so the follow loop cannot pan the camera while the
+          click that places the link is still happening. */
+          ViewerState.state := {
+            ...ViewerState.state.contents,
+            linkingStartPoint: Nullable.make({
+              "x": Belt.Int.toFloat(Dom.clientX(e)),
+              "y": Belt.Int.toFloat(Dom.clientY(e)),
+            }),
+          }
+
           let initialDraft = {
             yaw,
             pitch,

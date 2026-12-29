@@ -178,8 +178,22 @@ let handleMainSceneLoad = (
           Math.abs(currentYaw -. state.activeYaw) > 0.01 ||
             Math.abs(currentPitch -. state.activePitch) > 0.01
         ) {
-          Viewer.setYaw(viewer, state.activeYaw, false)
-          Viewer.setPitch(viewer, state.activePitch, false)
+          if state.isLinking {
+            /* While a link is being placed the camera belongs to the user, so the
+            mirror learns from the viewer. Forcing the viewer back to a stale
+            mirror here is what snapped the view when link mode ended. */
+            dispatch(
+              SetActiveScene(
+                state.activeIndex,
+                currentYaw,
+                currentPitch,
+                Some({type_: Cut, targetHotspotIndex: -1, fromSceneName: None}),
+              ),
+            )
+          } else {
+            Viewer.setYaw(viewer, state.activeYaw, false)
+            Viewer.setPitch(viewer, state.activePitch, false)
+          }
         }
 
         HotspotManager.syncHotspots(viewer, state, scene, dispatch)
