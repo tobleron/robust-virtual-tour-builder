@@ -14,7 +14,7 @@ pub const MAX_ARCHIVE_ENTRIES: usize = 20_000;
 /// Newest `project.json` layout this server understands. Files without `schemaVersion` are version 1.
 pub const SUPPORTED_PROJECT_SCHEMA_VERSION: u64 = 1;
 
-fn check_schema_version(project: &serde_json::Value) -> Result<(), String> {
+pub(crate) fn check_schema_version(project: &serde_json::Value) -> Result<(), String> {
     match project.get("schemaVersion").and_then(|v| v.as_u64()) {
         Some(v) if v > SUPPORTED_PROJECT_SCHEMA_VERSION => Err(format!(
             "This project was saved by a newer version of the app (project format {}, supported {}). Please update the app.",

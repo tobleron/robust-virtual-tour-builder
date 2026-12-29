@@ -96,6 +96,14 @@ pub(crate) async fn import_project_from_zip_path(
             .await
             .map_err(|e| AppError::InternalError(e.to_string()))??;
 
+    /* A package written by a newer app carries a project.json this build does
+       not understand. The load path has always refused it (load.rs); the import
+       path did not, so a future-format package was accepted and opened here
+       with whatever this build could make of it, and nothing told the person.
+       Same refusal, same words: update the app. */
+    crate::services::project::load::check_schema_version(&project_data)
+        .map_err(AppError::ValidationError)?;
+
     /* A package carries whatever id its author put in project.json. If that id
     already belongs to a saved project, importing would replace that tour's
     files and project.json with no warning, so the package is imported under a
