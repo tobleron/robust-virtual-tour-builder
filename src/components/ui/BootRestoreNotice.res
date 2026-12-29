@@ -44,18 +44,23 @@ let make = (~reason: string, ~onStartNewTour: unit => unit) => {
       <span> {React.string(reason)} </span>
     </div>
     <div className="flex items-center gap-2">
+      /* The escape route is the primary control. "Try again" retries the thing
+         that just failed; starting a new tour is the action that always works, so
+         it carries the filled treatment and comes first. It used to be an
+         underlined link at 90% opacity - the quietest element in a notice whose
+         whole purpose is to offer a way out. */
+      <button
+        type_="button"
+        className="rounded bg-amber-400 px-3 py-1 font-semibold text-amber-950 hover:bg-amber-300"
+        dataTestId="boot-restore-start-new"
+        onClick={_ => onStartNewTour()}>
+        {React.string("Start a new tour instead")}
+      </button>
       <button
         type_="button"
         className="rounded border border-amber-400/60 px-3 py-1 font-medium text-amber-100 hover:bg-amber-900"
         onClick={_ => reload()}>
         {React.string("Try again")}
-      </button>
-      <button
-        type_="button"
-        className="rounded px-3 py-1 text-amber-200/90 underline hover:text-amber-100"
-        dataTestId="boot-restore-start-new"
-        onClick={_ => onStartNewTour()}>
-        {React.string("Start a new tour instead")}
       </button>
     </div>
   </div>
