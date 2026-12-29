@@ -17,6 +17,7 @@ let make = (~onRetry: unit => unit, ~onLoadTheirs: unit => unit) => {
   let tone = switch status {
   | SaveStatus.Saved => "text-emerald-600"
   | SaveStatus.Saving | SaveStatus.Loading => "text-amber-600"
+  | SaveStatus.Blocked => "text-red-600"
   | SaveStatus.Failed(_) | SaveStatus.Paused | SaveStatus.Conflict => "text-red-600"
   }
 

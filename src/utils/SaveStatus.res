@@ -10,7 +10,7 @@
    that their keystrokes were going nowhere. The badge speaks for the same state
    the save gate reads (the app is opening a project) instead of for the intent
    flag alone. */
-type status = Saved | Saving | Loading | Failed(string) | Paused | Conflict
+type status = Saved | Saving | Loading | Blocked | Failed(string) | Paused | Conflict
 
 let current = ref(Saved)
 let listeners = ref([])
@@ -32,6 +32,11 @@ let label = (status: status) =>
   switch status {
   | Saved => "All changes saved"
   | Loading => "Opening your tour..."
+  /* Saving is off because the tour that was expected did not open. Saying "All
+     changes saved" here is the worst of the lies: nothing on screen is saved,
+     and nothing will be until the person starts a new tour or the old one
+     arrives. The notice above the sidebar carries the way out. */
+  | Blocked => "Saving is off - your last tour did not open"
   | Saving => "Unsaved changes"
   | Failed(_) => "Not saved - retrying"
   /* The server is not reachable at all: saying "retrying" over a loop that the
@@ -46,7 +51,7 @@ let label = (status: status) =>
 let isFailed = (status: status) =>
   switch status {
   | Failed(_) | Paused | Conflict => true
-  | Saved | Saving | Loading => false
+  | Saved | Saving | Loading | Blocked => false
   }
 
 let isConflict = (status: status) =>
