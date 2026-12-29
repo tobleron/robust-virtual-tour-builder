@@ -77,6 +77,19 @@ let saveModalConfig = (
   }
 }
 
+/* The publish gate has to answer from the tour as it stands now, not from the
+   value a render happened to capture. A room named by typing commits on blur,
+   and that blur can land on the same click that opens the publish dialog, so a
+   value read during the previous render can still say "unnamed" for a room the
+   person has just named. Read it from the live state instead. */
+let roomsUnnamedNow = (state: Types.state) => {
+  let scenes = SceneInventory.getActiveScenes(state.inventory, state.sceneOrder)
+  scenes->Belt.Array.some(scene => {
+    let label = scene.label->String.trim
+    label == "" || String.toLowerCase(label) == "untagged"
+  })
+}
+
 let resetPublishOptions = (): SidebarTypes.publishOptions => {
   selectedProfiles: [#k4, #k2],
   includeLogo: true,

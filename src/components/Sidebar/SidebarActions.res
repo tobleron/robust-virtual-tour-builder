@@ -207,6 +207,11 @@ let make = React.memo((
         onClick={_ => {
           let nextOptions = SidebarActionsSupport.resetPublishOptions()
           publishOptionsRef.current = nextOptions
+          /* Read the gate now, not from the render that drew this button: the
+             click that opens the dialog is also the blur that commits a room
+             name just typed, so the render value can be one edit stale. */
+          let roomsUnnamed =
+            SidebarActionsSupport.roomsUnnamedNow(AppStateBridge.stateValueRef.contents)
           EventBus.dispatch(
             ShowModal(
               SidebarActionsSupport.publishModalConfig(
