@@ -76,6 +76,19 @@ let state = ref({
 /* The session working view is written from the viewer's own scene id at every
 point the camera actually moves, so it cannot land on a scene the camera is not
 showing. Empty id means the viewer has not loaded a scene yet. */
+/* The camera's own value at the moment a drag ends, written onto the scene the
+   session is working on. The viewer-id form below drops the write when the
+   viewer reports an id the session has not recorded, which is exactly the
+   moment a drag ends during a swap - so the stored view fell back to the
+   throttled mirror, up to 250ms behind, and coming back to the room showed a
+   slightly different camera than the one that was left. */
+let recordSessionViewForCurrentScene = (yaw, pitch) => {
+  let sceneId = state.contents.sessionViewSceneId
+  if sceneId != "" {
+    Dict.set(state.contents.sessionViews, sceneId, {"yaw": yaw, "pitch": pitch})
+  }
+}
+
 let recordSessionView = (sceneId, yaw, pitch) =>
   if sceneId != "" && sceneId == state.contents.sessionViewSceneId {
     Dict.set(state.contents.sessionViews, sceneId, {"yaw": yaw, "pitch": pitch})

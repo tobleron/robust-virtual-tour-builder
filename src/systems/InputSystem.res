@@ -81,7 +81,7 @@ let handleKeyDown = (~getState: unit => state, ~dispatch, e) => {
   /* Whoever handles the key first says so on the event. A menu that closed
   itself on this press has consumed it, so the press must not also leave link
   mode: that was the whole first-press-costs-the-mode bug. */
-  let keyWasHandled = EscapeGate.wasJustConsumed()
+  let keyWasHandled = EscapeGate.takeConsumed()
 
   if key == "Escape" && !keyWasHandled {
     // 0. Handle Link Cancellation, one layer per press: menu (handled on the

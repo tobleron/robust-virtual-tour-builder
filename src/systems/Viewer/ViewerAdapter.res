@@ -92,7 +92,7 @@ let initialize = (id, config) => {
             /* This is the last moment the drag's view is known, so it is where
             the session view is recorded: the throttled write above can be up to
             250ms behind, and a fast drag never gets a second write. */
-            recordSessionView(v, finalYaw, finalPitch)
+            ViewerState.recordSessionViewForCurrentScene(finalYaw, finalPitch)
             let _ = AppContext.getBridgeState()
             AppContext.getBridgeDispatch()(
               Actions.UpdateViewMirror(finalYaw, finalPitch),

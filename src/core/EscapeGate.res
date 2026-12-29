@@ -7,4 +7,14 @@ let consumedAt = ref(0.0)
 
 let consume = () => consumedAt := Date.now()
 
-let wasJustConsumed = () => Date.now() -. consumedAt.contents < 250.0
+/* Reading the mark consumes it: one press belongs to one layer, and the next
+   press - however fast it follows - is a new press. A stored timestamp that
+   every later press compared against swallowed a second Escape pressed within
+   the window, which is a thing people do. */
+let takeConsumed = () => {
+  let consumed = Date.now() -. consumedAt.contents < 250.0
+  if consumed {
+    consumedAt := 0.0
+  }
+  consumed
+}
