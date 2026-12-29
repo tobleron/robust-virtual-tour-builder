@@ -86,10 +86,13 @@ export default defineConfig({
     // Remove console logs in production
     removeConsole: true,
   },
-  experiments: {
-    lazyCompilation: !e2eMode,
-  },
   dev: {
+    // Compile modules on demand while developing, but never for the end-to-end
+    // suite: a test that clicks into a lazily-compiled module waits for a
+    // compile it cannot see. This lives under dev - rsbuild 1.x moved
+    // lazyCompilation there, and the experiments key it used to sit under is
+    // ignored, which is why the gate had no effect on the suite.
+    lazyCompilation: !e2eMode,
     hmr: devAutoReloadEnabled,
     liveReload: devAutoReloadEnabled,
     client: {
