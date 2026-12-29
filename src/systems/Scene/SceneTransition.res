@@ -229,23 +229,46 @@ let performSwap = (
       finalizeSwap(~getState, ~dispatch, ~loadedScene, ~taskId?)
     } else {
       switch Nullable.toOption(nv) {
-      | Some(newViewer) =>
+      | Some(newViewer)
+        if ViewerSystem.isViewerReadyForScene(newViewer, loadedScene.id) =>
         Logger.debug(~module_="SceneTransition", ~message="SWAPPING_VIEWERS", ())
         updateGlobalStateAndViewer(~getState, ~dispatch, ~loadedScene, newViewer, ~taskId?)
         let isSimulationActive = getState().simulation.status == Running
         updateDomTransitions(~transition, ~isSimulationActive, av, iv)
         scheduleCleanup(ov, ~taskId?)
-      | None =>
+      | Some(_) | None =>
+        /* The spare layer is not showing the scene we just loaded. Swapping onto
+        it would put an empty panorama on screen and leave the tour blank, which
+        is exactly what an import did before this guard: two loads had run into
+        one container and the spare was empty. Retry while there is time, and if
+        it never becomes ready, keep the working layer on screen and say so. */
         if retryCount < maxSwapRetries {
           Logger.debug(
             ~module_="SceneTransition",
-            ~message="RETRY_SWAP_BECAUSE_NO_INACTIVE_VIEWER",
-            ~data=Some({"attempt": retryCount + 1}),
+            ~message="RETRY_SWAP_BECAUSE_SPARE_NOT_READY",
+            ~data=Some({"attempt": retryCount + 1, "scene": loadedScene.id}),
             (),
           )
           let delay = 50 * (retryCount + 1)
           let _ = Window.setTimeout(() => attemptSwap(~retryCount=retryCount + 1), delay)
         } else {
+          Logger.error(
+            ~module_="SceneTransition",
+            ~message="SWAP_REFUSED_SPARE_NOT_READY",
+            ~data=Some({"scene": loadedScene.id, "retries": retryCount}),
+            (),
+          )
+          NotificationManager.dispatch({
+            id: "",
+            importance: Warning,
+            context: Operation("scene_transition"),
+            message: "This room did not finish loading. The view has been left on the previous room - try reopening the tour.",
+            details: None,
+            action: None,
+            duration: NotificationTypes.defaultTimeoutMs(Warning),
+            dismissible: true,
+            createdAt: Date.now(),
+          })
           logNoInactiveViewerFallback()
           ViewerSystem.getActiveViewer()
           ->Nullable.toOption
