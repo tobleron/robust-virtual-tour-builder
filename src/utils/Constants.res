@@ -273,8 +273,24 @@ let getEnv = (name: string, fallback: string): string => {
   }
 }
 
-let backendUrl = getEnv(
-  "VITE_BACKEND_URL",
+/* Read statically, on purpose. getEnv reads `import.meta.env[name]` with a
+   dynamic key, which a bundler does not substitute: VITE_BACKEND_URL has
+   therefore never had any effect, in any environment, and the app always fell
+   back to the page's own origin. A static member access is either replaced with
+   the value or visibly undefined, and there is no third state. */
+let backendUrlOverride: Nullable.t<string> = %raw(`
+  (function () {
+    if (typeof import.meta !== 'undefined' && import.meta.env && typeof import.meta.env.VITE_BACKEND_URL === 'string' && import.meta.env.VITE_BACKEND_URL.length > 0) {
+      return import.meta.env.VITE_BACKEND_URL;
+    }
+    if (typeof process !== 'undefined' && process.env && typeof process.env.VITE_BACKEND_URL === 'string' && process.env.VITE_BACKEND_URL.length > 0) {
+      return process.env.VITE_BACKEND_URL;
+    }
+    return null;
+  })()
+`)
+
+let backendUrl = backendUrlOverride->Nullable.toOption->Option.getOr(
   %raw(`typeof window !== 'undefined' ? window.location.origin : 'http://localhost:8080'`),
 )
 
