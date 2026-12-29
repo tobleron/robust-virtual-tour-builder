@@ -54,6 +54,17 @@ let make = React.memo(() => {
       let label = scene.label->String.trim
       label == "" || String.toLowerCase(label) == "untagged"
     })
+  /* The rooms a person has to name before Publish will work, by the name they
+     are shown under, so the notice can point at one. */
+  let unnamedRooms =
+    sceneSlice.scenes->Belt.Array.keepMap(scene => {
+      let label = scene.label->String.trim
+      if label == "" || String.toLowerCase(label) == "untagged" {
+        Some(scene.name)
+      } else {
+        None
+      }
+    })
 
   <div
     id="sidebar"
@@ -65,6 +76,7 @@ let make = React.memo(() => {
       <SidebarActions
         exportReady
         roomsUnnamed
+        unnamedRooms
         teaserReady
         isLinking={uiSlice.isLinking}
         onNew={() => {

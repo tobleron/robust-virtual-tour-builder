@@ -26,6 +26,7 @@ let make = React.memo((
   ~teaserReady: bool,
   ~isLinking: bool,
   ~roomsUnnamed: bool,
+  ~unnamedRooms: array<string>,
 ) => {
   let isPermitted = Hooks.useIsInteractionPermitted()
   let (preferredSaveTarget, setPreferredSaveTarget) = React.useState(_ =>
@@ -258,5 +259,28 @@ let make = React.memo((
         <span> {React.string("Teaser")} </span>
       </button>
     </div>
+    /* A disabled Publish that does not say why is the dead click moved one
+       level down: the person knows they cannot publish, not what to do about
+       it. This names the rooms holding the tour, and goes the moment the last
+       one has a name. */
+    {if Array.length(unnamedRooms) > 0 {
+      let first = Belt.Array.getUnsafe(unnamedRooms, 0)
+      let message = if Array.length(unnamedRooms) == 1 {
+        "Name 1 room to publish: " ++ first
+      } else {
+        "Name " ++
+        Int.toString(Array.length(unnamedRooms)) ++
+        " rooms to publish: " ++
+        first ++
+        " and " ++
+        Int.toString(Array.length(unnamedRooms) - 1) ++
+        " more"
+      }
+      <p dataTestId="publish-gate-notice" className="text-[11px] leading-tight text-amber-200/90 px-1">
+        {React.string(message)}
+      </p>
+    } else {
+      React.null
+    }}
   </div>
 })
