@@ -43,6 +43,9 @@ open Types
         if (globalThis.mockForceFirstLoad) return true;
         return v === __inactiveViewer;
       },
+      /* The swap asks this of the spare: valid and showing the scene just
+         loaded into it, with no requirement to be the active viewer. */
+      isViewerShowingScene: (v, id) => v === __inactiveViewer,
       getActiveViewerReadyForScene: () => __activeViewer,
       Adapter: {
         destroy: () => { globalThis.mockDestroyCalled = (globalThis.mockDestroyCalled || 0) + 1; },

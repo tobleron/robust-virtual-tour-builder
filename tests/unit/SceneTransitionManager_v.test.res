@@ -38,6 +38,7 @@ open Types
       getInactiveViewer: () => __inactiveViewer, // Fallback facade
       isViewerReady: () => true,
       isViewerReadyForScene: (v, id) => v === __inactiveViewer,
+      isViewerShowingScene: (v, id) => v === __inactiveViewer,
       getActiveViewerReadyForScene: () => __activeViewer,
       Adapter: {
         destroy: () => {},
