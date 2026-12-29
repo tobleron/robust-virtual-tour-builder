@@ -29,6 +29,13 @@ let make = React.memo(() => {
   let projectFileInputRef = React.useRef(Nullable.null)
 
   let (localTourName, setLocalTourName) = UseSidebarProcessing.useTourNameSync(sceneSlice, dispatch)
+  /* A project that is still arriving has no name to edit yet: the field would
+     take the typing and the load would replace it with the project's own name,
+     with nothing marked dirty. The field says "Resolving..." while this is true. */
+  let isProjectLoading = switch uiSlice.appMode {
+  | SystemBlocking(ProjectLoading(_)) => true
+  | _ => false
+  }
   let procState = UseSidebarProcessing.useProcessingState(fileInputRef)
 
   let totalHotspots =
@@ -224,7 +231,7 @@ let make = React.memo(() => {
 
     <SidebarProjectInfo
       localTourName
-      disabled={!canUpload || sceneSlice.discoveringTitleCount > 0}
+      disabled={!canUpload || sceneSlice.discoveringTitleCount > 0 || isProjectLoading}
       onTourNameChange={e => {
         let val = JsxEvent.Form.target(e)["value"]
         setLocalTourName(val)

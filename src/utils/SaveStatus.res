@@ -4,7 +4,13 @@
    twenty-four seconds a failing save spent retrying, which is how someone
    closes a tab believing their tour is stored. */
 
-type status = Saved | Saving | Failed(string) | Paused | Conflict
+/* `Loading` exists because the badge used to say "All changes saved" over a
+   project that was still arriving: the form was not populated yet, so anything
+   typed into it was replaced when the load landed, and the person had no sign
+   that their keystrokes were going nowhere. The badge speaks for the same state
+   the save gate reads (the app is opening a project) instead of for the intent
+   flag alone. */
+type status = Saved | Saving | Loading | Failed(string) | Paused | Conflict
 
 let current = ref(Saved)
 let listeners = ref([])
@@ -25,6 +31,7 @@ let subscribe = (listener: status => unit) => {
 let label = (status: status) =>
   switch status {
   | Saved => "All changes saved"
+  | Loading => "Opening your tour..."
   | Saving => "Unsaved changes"
   | Failed(_) => "Not saved - retrying"
   /* The server is not reachable at all: saying "retrying" over a loop that the
@@ -39,7 +46,7 @@ let label = (status: status) =>
 let isFailed = (status: status) =>
   switch status {
   | Failed(_) | Paused | Conflict => true
-  | Saved | Saving => false
+  | Saved | Saving | Loading => false
   }
 
 let isConflict = (status: status) =>

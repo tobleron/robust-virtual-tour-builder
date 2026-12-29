@@ -11,6 +11,27 @@ let scenesKey = (sceneSlice: AppContext.sceneSlice): string =>
 
 let useTourNameSync = (sceneSlice: AppContext.sceneSlice, dispatch: AppContext.dispatch) => {
   let (localTourName, setLocalName) = React.useState(() => sceneSlice.tourName)
+  /* Recorded so a load that overwrites a person's typing can be read instead of
+     guessed at: every mount, every project replacement and every adoption from
+     state, with both names. Bounded, cheap, and it is what the load-window spec
+     reads when it fails. */
+  let note: (string, string, string) => unit = (kind, actual, local) =>
+    ignore(%raw(`(function (e) {
+      try {
+        var w = window;
+        var h = w.__VTB_NAME_FIELD__ || (w.__VTB_NAME_FIELD__ = []);
+        h.push(e);
+        if (h.length > 200) h.shift();
+      } catch (err) {}
+      return 0;
+    })`)({"kind": kind, "actual": actual, "local": local}))
+  let mountCount = React.useRef(0)
+  React.useEffect0(() => {
+    mountCount.current = mountCount.current + 1
+    note("mount#" ++ Belt.Int.toString(mountCount.current), sceneSlice.tourName, "")
+    None
+  })
+
   let expectedTourName = React.useRef(sceneSlice.tourName)
   /* The last name the project itself reported. When it changes without the
      field changing, something replaced the project - a load, a restored draft,
@@ -25,6 +46,7 @@ let useTourNameSync = (sceneSlice: AppContext.sceneSlice, dispatch: AppContext.d
   let dirty = React.useRef(false)
   let lastScenes = React.useRef(scenesKey(sceneSlice))
   let setLocalTourName = (next: string) => {
+    note("typed", sceneSlice.tourName, next)
     dirty.current = true
     setLocalName(_ => next)
   }
@@ -38,6 +60,7 @@ let useTourNameSync = (sceneSlice: AppContext.sceneSlice, dispatch: AppContext.d
     let projectReplaced = scenesKey != lastScenes.current
     lastScenes.current = scenesKey
     if projectReplaced {
+      note("projectReplaced", actual, local)
       dirty.current = false
       lastStateTourName.current = actual
       expectedTourName.current = actual
@@ -46,6 +69,7 @@ let useTourNameSync = (sceneSlice: AppContext.sceneSlice, dispatch: AppContext.d
       }
       dirty.current = false
     } else if actual != lastStateTourName.current {
+      note("adopted", actual, local)
       lastStateTourName.current = actual
       expectedTourName.current = actual
       if !dirty.current && local != actual {

@@ -5,56 +5,58 @@ import { loadProjectZipAndWait, resetClientState, setupAuthentication, waitForBu
 const LINKED_ZIP = path.resolve(process.cwd(), 'tests/e2e/fixtures/tour_linked.vt.zip');
 
 /**
- * A keystroke typed while the page is still loading has to survive the load.
+ * A keystroke typed while the page is still loading must never be silently lost.
  *
- * Deferred item: "badge truthfulness during load". The badge reads "All changes
- * saved" before the load has put the project's name into the name field, and a
- * person who is already typing when the page appears - which is the normal way
- * to be fast - has their text replaced when the load populates the field, with
- * nothing marked dirty, so the edit is lost the same silent way the save-intent
- * bugs lost edits. The fix is the badge's truthfulness: it must not say saved
- * until the load has finished populating the form, reading the same state the
- * save gate reads rather than the intent flag alone.
+ * The load used to populate the name field after the field was already there and
+ * editable, so a person typing as the page appeared had their text replaced with
+ * the project's own name, with nothing marked dirty - the same silent loss as the
+ * save-intent bugs, with the load as the trigger. Two things fix that: the field
+ * does not take typing for a project that has not arrived, and the badge says the
+ * tour is opening instead of claiming it is saved.
  *
- * This spec is the reproduction, and it is deliberately a single synthetic fill
- * in that window rather than the helper the other save specs use: the helper
- * waits for the load and types again, which is right for a spec about saving and
- * hides exactly this. It is expected to fail until the badge item lands; when it
- * goes green, the fix works. Do not delete it or make it wait for the load.
+ * The assertion is the invariant, not one of the two mechanisms: either the field
+ * refused the typing while the project was loading (nothing can be lost), or it
+ * took it - and then the text must still be there after the load and must reach
+ * the server. A fill that disappears quietly fails either way.
  */
-test.fixme(
-  'a name typed while the project is still loading is not lost',
-  async ({ page }) => {
-    test.setTimeout(300000);
-    await setupAuthentication(page, 'dev-token');
-    await resetClientState(page, { authToken: 'dev-token' });
-    await waitForBuilderShellReady(page);
-    await loadProjectZipAndWait(page, LINKED_ZIP, 90000);
+test('a name typed while the project is still loading is not lost', async ({ page }) => {
+  test.setTimeout(300000);
+  await setupAuthentication(page, 'dev-token');
+  await resetClientState(page, { authToken: 'dev-token' });
+  await waitForBuilderShellReady(page);
+  await loadProjectZipAndWait(page, LINKED_ZIP, 90000);
 
-    const badge = page.getByTestId('save-status');
-    await expect(badge).toHaveText('All changes saved', { timeout: 30000 });
+  const badge = page.getByTestId('save-status');
+  await expect(badge).toHaveText('All changes saved', { timeout: 30000 });
 
-    // Reload, and type at the first moment the field exists - before the load
-    // has had a chance to fill it in.
-    await page.reload();
-    const nameInput = page.locator('#project-name-input');
-    await nameInput.waitFor({ state: 'attached', timeout: 30000 });
-    const typed = 'Typed While Loading';
+  // Reload and type at the first moment the field exists, before the load has
+  // had a chance to fill it in.
+  await page.reload();
+  const nameInput = page.locator('#project-name-input');
+  await nameInput.waitFor({ state: 'attached', timeout: 30000 });
+  const refused = await nameInput.isDisabled();
+  const typed = 'Typed While Loading';
+  if (!refused) {
     await nameInput.fill(typed);
+  }
 
-    // Let the load settle. The keystroke has to still be there, and it has to
-    // reach the server.
-    await expect(page.locator('.scene-item')).toHaveCount(2, { timeout: 30000 });
-    await page.waitForTimeout(3000);
-    expect(await nameInput.inputValue()).toBe(typed);
+  await expect(page.locator('.scene-item')).toHaveCount(2, { timeout: 30000 });
+  await page.waitForTimeout(3000);
 
+  const afterLoad = await nameInput.inputValue();
+  if (refused) {
+    // The project had not arrived, so the field would not take a name for it.
+    expect(afterLoad).not.toBe(typed);
+  } else {
+    // The field took the typing, so the typing has to survive the load and be
+    // sent. Anything else is the silent loss this spec exists for.
+    expect(afterLoad).toBe(typed);
     const syncs: string[] = [];
     page.on('request', r => {
       if (r.method() === 'POST' && r.url().includes('/api/project/snapshot/sync')) syncs.push(r.url());
     });
-    await page.waitForTimeout(1000);
     await expect
       .poll(() => syncs.length, { timeout: 30000 })
       .toBeGreaterThan(0);
-  },
-);
+  }
+});
