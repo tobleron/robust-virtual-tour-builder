@@ -127,8 +127,11 @@ let restoreNewerLocalDraft = (
            staged and handed to the boot path, which runs it through
            normalizeProjectDataForBuilder - the same function the server payload
            goes through - so the load flow decodes a draft exactly as it decodes
-           a saved project. Issue #402's rule: nothing dispatches LoadProject
-           with a payload it has not decoded that way. */
+           a saved project. The rule for anything that loads a project: it must
+           be decoded the way the load flow decodes one, and the load flow is
+           src/index.js:80 (staged draft) and src/index.js:126 (server payload).
+           Nothing dispatches LoadProject with a payload it has not decoded that
+           way. */
         /* The draft exists, belongs to this project and is newer than what the
            server gave us - and it cannot be applied yet. Say so: the badge must
            not report a saved project over work that was left behind. */

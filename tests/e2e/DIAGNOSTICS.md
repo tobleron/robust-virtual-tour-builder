@@ -47,6 +47,35 @@ output is not what anyone reads six weeks later.
 goes there with its evidence, its reproduction and the condition that removes it,
 so nobody reads it as a regression and nobody deletes it as flaky.
 
+## Patterns to look for
+
+Two shapes the audit found that no single test owns. Neither is a bug waiting
+for a fixer; both are things to check when you are already in the code.
+
+### A resource claimed before an await, released only on the success path
+
+Section 8 of the audit found three: a breaker state that never expired, a
+bulkhead slot held by a fetch that hung, a half-open probe that was never
+reported. The shape is always the same - acquire, `await`, release in the
+success branch, and an error path that returns before the release.
+
+When you add an acquire, add the test that fails if its release path is
+skipped: a fetch that rejects, a promise that never settles, or a throw
+between the acquire and the release. A release path with no test is the same
+as no release path, because the next person to add an early return will not
+know it was there.
+
+### A ref cleared by the last of several chained timers
+
+`toggleInFlightRef` in `src/components/PreviewArrow.res` is set on click and
+cleared by the third of three chained `setTimeout`s. It survives unmount today
+only because the component happens to stay mounted; the clearing is racing
+whatever else is scheduled, not the thing that set it.
+
+If you touch that file: clear the ref where you set it, in an effect cleanup or
+a single timer the component owns. A timer chain is not an ownership story, and
+the last of three is not "when it is safe".
+
 ## Ask the remote, not the worktree
 
 Any statement about what is on `main` comes from `git ls-remote origin main`, or
