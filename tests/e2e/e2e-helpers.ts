@@ -423,6 +423,11 @@ export async function renameProject(page: Page, newName: string) {
   await expect
     .poll(async () => (await nameInput.inputValue()).length, { timeout: 30000 })
     .toBeGreaterThan(0);
+  /* The load puts the project's name in the field while the field is still
+     disabled for the load - a name is there before a person can type over it.
+     Typing into a disabled input produces nothing at all, which is exactly the
+     silent failure this helper exists to avoid. */
+  await expect(nameInput).toBeEnabled({ timeout: 30000 });
 
   const typeName = async () => {
     await nameInput.click();

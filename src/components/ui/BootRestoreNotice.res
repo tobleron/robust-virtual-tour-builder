@@ -7,7 +7,10 @@
 @react.component
 let make = (~reason: string, ~onStartNewTour: unit => unit) => {
   <div
-    className="fixed inset-x-0 top-0 z-[60] flex flex-wrap items-center justify-between gap-3 border-b border-amber-500/40 bg-amber-950/95 px-4 py-2 text-sm text-amber-100 shadow-lg"
+    /* Above the builder's own chrome bar (z-index 70): that bar is fixed across
+       the top and its account chip sat over this notice's buttons, so the way
+       out of the blocked state could be seen and not pressed. */
+    className="fixed inset-x-0 top-0 z-[80] flex flex-wrap items-center justify-between gap-3 border-b border-amber-500/40 bg-amber-950/95 px-4 py-2 text-sm text-amber-100 shadow-lg"
     role="alert"
     dataTestId="boot-restore-notice">
     <div className="flex flex-wrap items-center gap-2">
