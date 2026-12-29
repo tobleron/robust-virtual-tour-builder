@@ -213,6 +213,16 @@ let make = React.memo((
                 ~onOptionsChanged={opts => publishOptionsRef.current = opts},
                 ~onPublish={
                   () => {
+                    Logger.warn(
+                      ~module_="SidebarActions",
+                      ~message="PUBLISH_CONFIRMED_CLICK",
+                      ~data=Some({
+                        "roomsUnnamed": roomsUnnamed ? "true" : "false",
+                        "exportReady": exportReady ? "true" : "false",
+                        "exportPending": exportPending ? "true" : "false",
+                      }),
+                      (),
+                    )
                     let _ = exportExecute()
                   }
                 },

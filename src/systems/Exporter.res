@@ -16,6 +16,29 @@ let exportTour = async (
   publishProfiles: array<string>,
 ): result<unit, string> => {
   let exportScenes = scenes->Belt.Array.keep(s => s.floor->String.trim != "")
+  Logger.warn(
+    ~module_="Exporter",
+    ~message="EXPORT_ENTRY",
+    ~data=Some({
+      "scenes": Int.toString(Belt.Array.length(scenes)),
+      "exportScenes": Int.toString(Belt.Array.length(exportScenes)),
+      "tourName": tourName,
+    }),
+    (),
+  )
+  /* A scene with no floor is dropped from the package, silently. That is a
+     package missing rooms the person can see in the builder, so it says so. */
+  if Belt.Array.length(exportScenes) < Belt.Array.length(scenes) {
+    Logger.warn(
+      ~module_="Exporter",
+      ~message="EXPORT_DROPPED_SCENES_WITHOUT_FLOOR",
+      ~data=Some({
+        "dropped": Int.toString(Belt.Array.length(scenes) - Belt.Array.length(exportScenes)),
+        "total": Int.toString(Belt.Array.length(scenes)),
+      }),
+      (),
+    )
+  }
 
   let opId = ExporterRuntime.resolveOpId(~opId, ~sceneCount=Belt.Array.length(scenes), ~tourName)
 
