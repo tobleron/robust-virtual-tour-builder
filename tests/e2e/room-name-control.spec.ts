@@ -2,9 +2,16 @@ import { expect, test } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import { setupAIObservability } from './ai-helper';
-import { resetClientState, setupAuthentication, waitForBuilderShellReady } from './e2e-helpers';
+import { loadProjectZipAndWait, resetClientState, setupAuthentication, waitForBuilderShellReady } from './e2e-helpers';
+import path from 'node:path';
 
-const PROJECT_ID = 'test-tour-linked';
+/* This spec used to open ?projectId=test-tour-linked and assume that project
+   was already in the backend. Nothing seeds it - global-setup creates the owner
+   account and stops there - so on a fresh CI runner the builder had no rows and
+   the test failed before it tested anything. It now loads a package the way a
+   person does: the one-room tour whose room has no name, which is the state
+   this spec is about. */
+const UNTAGGED_ONE = path.resolve(process.cwd(), 'tests/e2e/fixtures/untagged-one.vt.zip');
 
 /* The publish gate refuses a tour whose scene has no room name, and told people
    to use a "# button on that scene" that never existed. The room is named from
@@ -14,9 +21,9 @@ test('a room is named from the scene row and the publish gate clears', async ({ 
   await setupAIObservability(page);
   await setupAuthentication(page, 'dev-token');
   await resetClientState(page, { authToken: 'dev-token' });
-  await page.goto(`/builder?projectId=${PROJECT_ID}`);
+  await page.goto('/builder');
   await waitForBuilderShellReady(page);
-  await page.waitForTimeout(9000);
+  await loadProjectZipAndWait(page, UNTAGGED_ONE);
 
   const rows = page.locator('.scene-item');
   const rowCount = await rows.count();
@@ -62,9 +69,16 @@ test('a named one-room tour publishes a package that opens', async ({ page }) =>
   await setupAIObservability(page);
   await setupAuthentication(page, 'dev-token');
   await resetClientState(page, { authToken: 'dev-token' });
-  await page.goto(`/builder?projectId=${PROJECT_ID}`);
+  await page.goto('/builder');
   await waitForBuilderShellReady(page);
-  await page.waitForTimeout(9000);
+  await loadProjectZipAndWait(page, UNTAGGED_ONE);
+  // Publish refuses until every room has a name; name it the way a person does.
+  await page.locator('.scene-item').first().getByRole('button', { name: /^Actions for / }).click();
+  await page.getByRole('menuitem', { name: /Name this room/i }).click();
+  const nameField = page.getByTestId('scene-room-name-input');
+  await nameField.fill('Lounge');
+  await nameField.press('Enter');
+  await expect(nameField).toBeHidden({ timeout: 10000 });
 
   const publish = page.getByRole('button', { name: 'Publish Tour' });
   await expect(publish).toBeEnabled();
