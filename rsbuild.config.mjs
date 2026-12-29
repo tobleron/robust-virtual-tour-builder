@@ -18,6 +18,12 @@ const devAutoReloadEnabled = process.env.RSBUILD_AUTO_RELOAD !== '0';
    survive npm and concurrently to get here - if it does not, lazy compilation
    is silently back on and the exporter chunk becomes a coin flip. */
 const e2eMode = process.env.RSBUILD_E2E === '1' || process.env.CI === 'true';
+/* Where the dev server sends /api, /session and /health. The default is the
+backend this repo starts; a local rig points it elsewhere with
+DEV_BACKEND_ORIGIN and the repo never learns about it. This used to be a
+literal, and a rig's edit to it reached a commit and made every CI shard proxy
+to a port nothing listened on. */
+const backendOrigin = process.env.DEV_BACKEND_ORIGIN || 'http://127.0.0.1:8080';
 const buildCommand = process.argv.includes('build') ? 'build' : 'dev';
 const isProductionBuild = buildCommand === 'build';
 const appMode = isProductionBuild ? 'production' : 'development';
@@ -104,17 +110,17 @@ export default defineConfig({
   server: {
     proxy: {
       '/api': {
-        target: 'http://127.0.0.1:8080',
+        target: backendOrigin,
         changeOrigin: true,
         secure: false,
       },
       '/session': {
-        target: 'http://127.0.0.1:8080',
+        target: backendOrigin,
         changeOrigin: true,
         secure: false,
       },
       '/health': {
-        target: 'http://127.0.0.1:8080',
+        target: backendOrigin,
         changeOrigin: true,
         secure: false,
       },

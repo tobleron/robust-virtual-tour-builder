@@ -16,10 +16,44 @@ async function waitForBackend(): Promise<void> {
     await new Promise(resolve => setTimeout(resolve, 5000));
   }
 
-  // Don't fail global setup, let tests fail if they must, or throw?
-  // If we throw, tests won't run.
   console.error('Global Setup: Backend failed to start within timeout.');
   throw new Error('Backend failed to start within timeout.');
+}
+
+/**
+ * The backend answering directly is not the same as the stack the tests use
+ * answering. The app talks to the dev server, which proxies to the backend, and
+ * when those two disagree about the port every request comes back 504 while
+ * /health on the backend itself is fine. That is exactly how one afternoon of
+ * runs was spent: setup created the owner account, then every spec waited out
+ * its own timeout against a dead proxy, and the run read as sixty app failures.
+ *
+ * So check the path the browser takes, through the frontend, and fail here in
+ * seconds. A run whose global setup did not get a working stack is a harness
+ * failure, not a test result.
+ */
+async function assertProxiedApiAnswers(): Promise<void> {
+  const proxied = 'http://localhost:3000/api/health';
+  const deadline = Date.now() + 60 * 1000;
+  let lastStatus = 0;
+  while (Date.now() < deadline) {
+    try {
+      const response = await fetch(proxied);
+      lastStatus = response.status;
+      if (response.ok) {
+        return;
+      }
+    } catch (e) {
+      lastStatus = 0;
+    }
+    await new Promise(resolve => setTimeout(resolve, 2000));
+  }
+  throw new Error(
+    `Global Setup: the dev server's ${proxied} did not answer (last status ${lastStatus}). ` +
+      `The backend answers ${BACKEND_URL}/health directly, so the dev server is proxying /api ` +
+      `somewhere else - check DEV_BACKEND_ORIGIN in rsbuild.config.mjs against the port the ` +
+      `backend listens on. This is a harness failure, not a test result.`,
+  );
 }
 
 /**
@@ -67,6 +101,7 @@ async function ensureLocalOwner(): Promise<void> {
 async function globalSetup(_config: FullConfig) {
   await waitForBackend();
   await ensureLocalOwner();
+  await assertProxiedApiAnswers();
 }
 
 export default globalSetup;

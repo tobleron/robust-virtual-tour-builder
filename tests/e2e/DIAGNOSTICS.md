@@ -164,3 +164,16 @@ fetch the ref explicitly and read it back.
 git fetch origin main '+refs/heads/main:refs/remotes/origin/main'
 git rev-parse --short origin/main
 ```
+
+## A run without a working stack is a harness failure, not a result
+
+Global setup checks the path the browser actually takes - the dev server's
+`/api/health`, not only the backend's own `/health` - and fails in seconds with
+the port it tried. If a run fails there, it is a harness failure: do not read its
+shard results as red tests, do not compare its names against a baseline, and do
+not close or open anything on them. Fix the stack and dispatch again.
+
+The same rule covers a shard that reports success having run nothing, and a
+shard that hit the job timeout: a gate that did not measure the app has not
+measured anything, in either direction. Say which it was, plainly, before any
+number from it is used.
