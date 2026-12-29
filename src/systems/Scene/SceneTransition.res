@@ -176,6 +176,9 @@ let scheduleCleanup = (ov, ~taskId: option<string>=?) => {
 }
 
 let maxSwapRetries = 3
+/* A spare that is still loading is not a bad spare. This is the budget the
+swap waits for one before refusing it, and it matches the finalize wait. */
+let maxSpareReadyRetries = 200
 let noInactiveViewerWarnCooldownMs = 5000.0
 let lastNoInactiveViewerWarnAt = ref(0.0)
 
@@ -242,7 +245,9 @@ let performSwap = (
         is exactly what an import did before this guard: two loads had run into
         one container and the spare was empty. Retry while there is time, and if
         it never becomes ready, keep the working layer on screen and say so. */
-        if retryCount < maxSwapRetries {
+        /* The spare is not ready yet, and a load takes longer than the swap
+        retry budget: wait for it to settle before deciding the layer is bad. */
+        if retryCount < maxSpareReadyRetries {
           Logger.debug(
             ~module_="SceneTransition",
             ~message="RETRY_SWAP_BECAUSE_SPARE_NOT_READY",
