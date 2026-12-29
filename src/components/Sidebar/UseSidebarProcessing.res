@@ -9,6 +9,18 @@ let reloadPage = () => reload()
 let scenesKey = (sceneSlice: AppContext.sceneSlice): string =>
   sceneSlice.scenes->Belt.Array.map(scene => scene.id)->Array.join(",")
 
+@val external setIntervalMs: (unit => unit, int) => int = "setInterval"
+@val external clearIntervalMs: int => unit = "clearInterval"
+
+/* The name that is actually on screen, if the field is there and usable. */
+let screenTourName: unit => string = %raw(`function () {
+  try {
+    var el = document.getElementById('project-name-input');
+    if (!el || el.disabled || typeof el.value !== 'string') return '';
+    return el.value;
+  } catch (e) { return ''; }
+}`)
+
 let useTourNameSync = (sceneSlice: AppContext.sceneSlice, dispatch: AppContext.dispatch) => {
   let (localTourName, setLocalName) = React.useState(() => sceneSlice.tourName)
   /* Recorded so a load that overwrites a person's typing can be read instead of
@@ -136,6 +148,27 @@ let useTourNameSync = (sceneSlice: AppContext.sceneSlice, dispatch: AppContext.d
       dispatch(Actions.SetTourName(name))
     }
   }
+
+  /* Correctness does not depend on a keystroke event arriving. The field is
+     re-rendered as the load settles and an input event can land on a node being
+     replaced, so the value on screen can differ from the project's name with
+     nothing marked dirty - and a save would then carry the old name while the
+     person looks at the new one. So the project follows the screen: while the
+     field holds a name the project does not have, it is taken. Blur only gets it
+     in sooner. */
+  let commitRef = React.useRef((_: string) => ())
+  commitRef.current = commitTourName
+  React.useEffect0(() => {
+    let tick = () => {
+      let onScreen = screenTourName()
+      /* commitTourName no-ops when the project already has this name. */
+      if onScreen != "" {
+        commitRef.current(onScreen)
+      }
+    }
+    let id = setIntervalMs(tick, 400)
+    Some(() => clearIntervalMs(id))
+  })
 
   (localTourName, setLocalTourName, commitTourName)
 }
