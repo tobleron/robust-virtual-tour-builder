@@ -28,7 +28,25 @@ let make = (
   let (isDeleteCollapsing, setIsDeleteCollapsing) = React.useState(_ => false)
   let (isDeleting, setIsDeleting) = React.useState(_ => false)
   let toggleInFlightRef = React.useRef(false)
-
+  /* A press on the marker is a click only when it stays put and short. The
+  control gets pointerdown but never pointerup or click: the marker is
+  repositioned as the camera moves, so the release lands on whatever replaced
+  it under the pointer and the browser fires the click on an ancestor instead.
+  Capturing the pointer on the control keeps the release here, and the press is
+  then split by distance and time: a click opens the hotspot menu, a drag
+  belongs to the camera. */
+  let pressRef = React.useRef(None)
+  let swallowClickRef = React.useRef(false)
+  /* Known and parked: a drag that starts on a marker does not pan the camera.
+  The marker layer is an overlay over the panorama, so pannellum never sees the
+  mousedown, and handing it over is not a small fix - a synthetic mousedown plus
+  synthetic moves was measured to start no drag at all, whether the moves were
+  dispatched on the document, the window or the panorama container itself
+  (activeYaw stayed 0 in all three). Making a marker drag pan means giving the
+  press to the panorama for real, i.e. restructuring the marker's hit area so
+  the press lands on the panorama and the marker only claims the release inside
+  the click threshold. What is fixed here is the other half: the click reaches
+  the control at all, and a press that travels no longer navigates. */
   let isMovingThis = switch state.movingHotspot {
   | Some(mh) => mh.sceneIndex == sceneIndex && mh.hotspotIndex == hotspotIndex
   | None => false
@@ -147,6 +165,21 @@ let make = (
     | None => ()
     }
 
+  let openHotspotMenu = anchor => {
+    let activeScenes = SceneInventory.getActiveScenes(state.inventory, state.sceneOrder)
+    switch Belt.Array.get(activeScenes, sceneIndex) {
+    | Some(scene) =>
+      switch Belt.Array.get(scene.hotspots, hotspotIndex) {
+      | Some(hotspot) =>
+        EventBus.dispatch(
+          EventBus.OpenHotspotMenu({"anchor": anchor, "hotspot": hotspot, "index": hotspotIndex}),
+        )
+      | None => ()
+      }
+    | None => ()
+    }
+  }
+
   <div
     id=elementId
     className={`absolute top-0 left-0 z-[6000] ${isMovingThis
@@ -172,14 +205,61 @@ let make = (
             : ""} ${isDeleteCollapsing || isDeleting || isMovingThis
             ? "pointer-events-none"
             : "cursor-pointer"}`}
+        onPointerDown={e => {
+          let el = ReactEvent.Pointer.currentTarget(e)
+          let _ = %raw(`function(el, ev){ try { el.setPointerCapture(ev.pointerId); } catch (_) {} }`)(
+            el,
+            ReactEvent.Pointer.nativeEvent(e),
+          )
+          pressRef.current = Some({
+            "x": Belt.Int.toFloat(ReactEvent.Pointer.clientX(e)),
+            "y": Belt.Int.toFloat(ReactEvent.Pointer.clientY(e)),
+            "t": Date.now(),
+          })
+          swallowClickRef.current = false
+        }}
+        onPointerUp={e => {
+          let el = ReactEvent.Pointer.currentTarget(e)
+          let _ = %raw(`function(el, ev){ try { el.releasePointerCapture(ev.pointerId); } catch (_) {} }`)(
+            el,
+            ReactEvent.Pointer.nativeEvent(e),
+          )
+          switch pressRef.current {
+          | Some(press) =>
+            pressRef.current = None
+            let dx = Math.abs(Belt.Int.toFloat(ReactEvent.Pointer.clientX(e)) -. press["x"])
+            let dy = Math.abs(Belt.Int.toFloat(ReactEvent.Pointer.clientY(e)) -. press["y"])
+            if dx < 5.0 && dy < 5.0 && Date.now() -. press["t"] < 500.0 {
+              /* The click may still arrive; it must not also navigate. */
+              swallowClickRef.current = true
+              let _ = ReBindings.Window.setTimeout(() => {
+                swallowClickRef.current = false
+              }, 600)
+              openHotspotMenu(Obj.magic(el))
+            } else {
+              /* A press that travelled is a camera gesture, or an attempt at
+              one: it must not also act as a click on the hotspot. */
+              swallowClickRef.current = true
+              let _ = ReBindings.Window.setTimeout(() => {
+                swallowClickRef.current = false
+              }, 600)
+            }
+          | None => ()
+          }
+        }}
         onClick={e =>
-          PreviewArrowSupport.handleMainClick(
-            e,
-            ~sceneIndex,
-            ~hotspotIndex,
-            ~dispatch,
-            ~isMovingThis,
-          )}
+          if swallowClickRef.current {
+            swallowClickRef.current = false
+            e->JsxEvent.Mouse.stopPropagation
+          } else {
+            PreviewArrowSupport.handleMainClick(
+              e,
+              ~sceneIndex,
+              ~hotspotIndex,
+              ~dispatch,
+              ~isMovingThis,
+            )
+          }}
       >
         {!isMovingThis
           ? <div
