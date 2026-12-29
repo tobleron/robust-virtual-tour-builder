@@ -112,9 +112,26 @@ let createScene = (id, name) => {
 describe("Exporter", () => {
   beforeEach(() => {
     let _ = %raw(`(function(){
+      /* A stub FormData has to answer keys() and values() the way the real one
+         does: the upload counts what it is about to send, and a stub without
+         them makes every form look empty - which the exporter now refuses. */
       globalThis.FormData = class {
-        constructor() { this.data = {}; }
-        append(key, val) { this.data[key] = val; }
+        constructor() { this.data = new Map(); }
+        append(key, val) {
+          if (!this.data.has(key)) this.data.set(key, []);
+          this.data.get(key).push(val);
+        }
+        keys() { return this.data.keys(); }
+        values() {
+          const out = [];
+          for (const vals of this.data.values()) out.push(...vals);
+          return out[Symbol.iterator]();
+        }
+        get size() {
+          let n = 0;
+          for (const vals of this.data.values()) n += vals.length;
+          return n;
+        }
       };
       globalThis.RequestQueue = {
         schedule: (fn) => fn()
