@@ -6,15 +6,11 @@
 ├── [backend/](backend/) – Rust backend (Actix-web) with API/services/pathfinding.
 ├── [public/](public/) – Static assets and web app manifest files.
 ├── [css/](css/) – Tailwind and style assets.
-├── [tests/](tests/) – Vitest and Playwright tests.
-├── [cypress/](cypress/) – Cypress test assets and specs.
+├── [tests/](tests/) – Unit, contract and end-to-end tests.
+├── [config/](config/) – Local builder runtime configuration.
 ├── [docs/](docs/) – Documentation and runbooks.
-├── [scripts/](scripts/) – Build/test/dev automation.
-├── [dist/](dist/) – Build artifacts.
-├── [data/](data/) – Supporting datasets.
-├── [cache/](cache/) – Generated cache data.
-├── [node_modules/](node_modules/) – Installed dependencies.
-└── [tests/](tests/) – Unit, contract, and end-to-end tests.
+├── [.github/](.github/) – CI workflows, issue templates and Dependabot.
+└── [scripts/](scripts/) – Build, test and dev automation.
 ```
 
 # 🗺️ Robust Virtual Tour Builder - Orchestrator Map

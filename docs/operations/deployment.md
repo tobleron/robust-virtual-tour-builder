@@ -60,7 +60,7 @@ npm run build
 
 ### 3.1 Environment Variables
 
-Create `.env` file for production:
+Put the file where the process will read it: `backend/.env` when the backend is started from `backend/`, or `.env` at the repository root when you run the release binary from the root. Docker Compose users set the same variables in the root `.env` instead.
 
 ```env
 NODE_ENV=production

@@ -45,7 +45,7 @@ If you use this software under AGPL v3:
 
 If you use the AGPL option, you keep the AGPL obligations that come with it, including sharing modifications when you distribute or offer a modified network service.
 
-📄 [View Full AGPL v3 License](../LICENSE)
+📄 [View Full AGPL v3 License](../../LICENSE)
 
 ---
 
@@ -73,7 +73,7 @@ If you use the AGPL option, you keep the AGPL obligations that come with it, inc
 | **Enterprise** | $1,999/year | 10+ agents |
 | **SaaS/Platform** | Custom | Product integration |
 
-📄 [View Commercial License Terms](../LICENSE_COMMERCIAL)  
+📄 [View Commercial License Terms](../../LICENSE_COMMERCIAL)  
 📧 **Contact:** licensing@robust-vtb.com
 
 ---
@@ -120,7 +120,7 @@ A: No, you can use it free under AGPL v3. You're only required to pay if you're 
 **Q: Should I donate if I use it free?**  
 A: Donations are appreciated but not required. If this software helps your business, consider buying us a coffee ($5-10) or becoming a supporter ($25/month). Every bit helps keep the project free!
 
-☕ [Support the Project](../SPONSORS.md)
+☕ [Support the Project](../../SPONSORS.md)
 
 **Q: What if I start my own brokerage?**  
 A: Once you have multiple agents working under you, you'll need a commercial license. Contact us when you're ready.
@@ -142,7 +142,7 @@ A: Individual agents can use the free AGPL version for their personal listings. 
 A: Yes! AGPL v3 is perfect for portfolio projects. Just credit the project and share any improvements.
 
 **Q: Can I contribute to the project?**  
-A: Absolutely! We welcome contributions. See our [Contributing Guide](CONTRIBUTING.md) for details.
+A: Absolutely! We welcome contributions. See our [Contributing Guide](../../CONTRIBUTING.md) for details.
 
 **Q: Can I fork this and create my own version?**  
 A: Yes, under AGPL v3. Your fork must also be AGPL v3 licensed and you must share modifications.
@@ -156,7 +156,7 @@ A: Donations support ongoing development. We offer:
 - Patrons ($100/month)
 - Corporate sponsors (custom)
 
-🏆 [Become a Sponsor](../SPONSORS.md)
+🏆 [Become a Sponsor](../../SPONSORS.md)
 
 **Q: Are donations tax-deductible?**  
 A: Currently, no. We're exploring non-profit sponsorship options for the future.
@@ -234,14 +234,14 @@ Are you an individual (not a company)?
 
 ## Quick Links
 
-- 📄 [AGPL v3 License](../LICENSE) - Full license text
-- 📄 [Commercial License](../LICENSE_COMMERCIAL) - Commercial terms
-- 🏆 [Sponsors](../SPONSORS.md) - Support the project
-- 📖 [README](../README.md) - Project overview
+- 📄 [AGPL v3 License](../../LICENSE) - Full license text
+- 📄 [Commercial License](../../LICENSE_COMMERCIAL) - Commercial terms
+- 🏆 [Sponsors](../../SPONSORS.md) - Support the project
+- 📖 [README](../../README.md) - Project overview
 - 🐛 [GitHub Issues](https://github.com/tobleron/robust-virtual-tour-builder/issues) - Report bugs
 
 ---
 
-**⚠️ Important:** This document is for informational purposes only. The actual license terms are defined in the [LICENSE](../LICENSE) and [LICENSE_COMMERCIAL](../LICENSE_COMMERCIAL) files. In case of any discrepancy, the license files take precedence.
+**⚠️ Important:** This document is for informational purposes only. The actual license terms are defined in the [LICENSE](../../LICENSE) and [LICENSE_COMMERCIAL](../../LICENSE_COMMERCIAL) files. In case of any discrepancy, the license files take precedence.
 
 **Last Updated:** March 19, 2026

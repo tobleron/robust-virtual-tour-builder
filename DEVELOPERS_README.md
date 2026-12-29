@@ -26,8 +26,7 @@ Windows PowerShell:
 
 The script:
 - validates tools (`node`, `npm`, `rustup/cargo`, `ffmpeg`, `git`)
-- copies `.env.example` to `.env` if `.env` does not exist
-- generates `config/builder.runtime.toml` and `backend/.env.local-builder` with safe defaults
+- generates `config/builder.runtime.toml` and `backend/.env.local-builder` with safe defaults, including freshly generated secrets if the file does not exist yet
 - builds frontend/backend for release and preserves `backend/target`
 - starts the server that hosts both UI and API on one origin
 - auto-selects the next free local port if the configured local port is already in use
@@ -40,9 +39,10 @@ npm run start
 
 `npm run start` targets the `main` branch, refuses to switch if the worktree is dirty, and keeps incremental release builds intact.
 
-If you need the hot-reloading dev stack instead, use the legacy commands:
+If you need the hot-reloading dev stack instead, create the backend environment file once (it is gitignored), then use the legacy commands:
 
 ```bash
+cp backend/.env.example backend/.env   # then set JWT_SECRET and SESSION_KEY in it
 npm run dev
 npm run dev:frontend
 npm run dev:backend
