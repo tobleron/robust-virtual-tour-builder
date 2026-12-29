@@ -205,3 +205,26 @@ a confident trend that was wrong.
 
 Before believing a trend from a counter, run it against a case whose answer
 you already know.
+
+## A guard whose condition cannot be true
+
+Four bugs in one day had the same shape: a guard written correctly for one
+situation and then asked about another, so its condition could never hold and
+the app quietly refused to do something.
+
+- The pan dead zone was centred on the toolbar button, so a pointer on the
+  stage was always outside it.
+- The follow loop's pan sat inside `if s.isLinking`, so normal-mode panning
+  could never reach it.
+- The swap invariant asked `isViewerReadyForScene` about the spare layer, and
+  that predicate requires the active viewer - so every scene switch was
+  refused and the sidebar stopped changing rooms.
+- The publish gate read a `roomsUnnamed` captured at render, so a room named
+  just before the click still counted as unnamed.
+
+None of them threw. Each looked correct in review and failed by refusing.
+
+So: **every guard gets two tests** - one that proves the condition can be true
+(the happy path that satisfies it) and one that proves it blocks. A guard with
+only a blocking test is a guard nobody has ever seen open, and a guard whose
+happy path is impossible is a feature switched off.
