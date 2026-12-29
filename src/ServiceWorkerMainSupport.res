@@ -1,8 +1,16 @@
 // @efficiency-role: service-orchestrator
 
+/* Which files are safe to serve cache-first. The bundler writes content hashes
+   with a dot - index.e8d51f07.js, 1011.3dbf7c4a.js - and this used to require a
+   hyphen, so no bundle the app ships ever matched: every script was fetched
+   network-first on every visit, which is the opposite of what the comment below
+   says the rule is for, and it made loading depend on the network every time.
+   Both separators count now. What must NOT be cached this way - index.html, the
+   manifest, the service worker itself - carries no hash segment and still goes
+   network-first. */
 let hasHashedAssetName = (_pathname: string): bool =>
   %raw(`(function(pathname){
-    return /-[a-f0-9]{6,}\.(js|css|mjs|png|jpg|jpeg|webp|svg)$/.test(pathname);
+    return /[.\-][a-f0-9]{6,}\.(js|css|mjs|png|jpg|jpeg|webp|svg)$/i.test(pathname);
   })(_pathname)`)
 
 let shouldCacheResponse = (_response): bool => {
