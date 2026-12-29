@@ -155,6 +155,21 @@ module InnerApp = {
       LastProject.savingBlockedReason()
     )
     let bootBlocked = Belt.Option.isSome(bootBlockedReason)
+    /* A control that refuses input has to have a way out, and the badge has to
+       tell the truth while it is shut. If the tour the person expected did not
+       open, saving is off until they start a new tour or it arrives - and the
+       badge says so instead of claiming the work is saved. */
+    React.useEffect1(() => {
+      if bootBlocked {
+        SaveStatus.set(SaveStatus.Blocked)
+      } else {
+        switch SaveStatus.get() {
+        | SaveStatus.Blocked => SaveStatus.set(SaveIntent.isDirty() ? SaveStatus.Saving : SaveStatus.Saved)
+        | _ => ()
+        }
+      }
+      None
+    }, [bootBlocked])
     let startNewTour = () => {
       LastProject.clear()
       LastProject.unblockSaving()
