@@ -28,7 +28,7 @@ let make = React.memo(() => {
   let fileInputRef = React.useRef(Nullable.null)
   let projectFileInputRef = React.useRef(Nullable.null)
 
-  let (localTourName, setLocalTourName) = UseSidebarProcessing.useTourNameSync(sceneSlice, dispatch)
+  let (localTourName, setLocalTourName, commitTourName) = UseSidebarProcessing.useTourNameSync(sceneSlice, dispatch)
   /* A project that is still arriving has no name to edit yet: the field would
      take the typing and the load would replace it with the project's own name,
      with nothing marked dirty. The field says "Resolving..." while this is true. */
@@ -235,6 +235,10 @@ let make = React.memo(() => {
       onTourNameChange={e => {
         let val = JsxEvent.Form.target(e)["value"]
         setLocalTourName(val)
+      }}
+      onTourNameCommit={e => {
+        let val = JsxEvent.Focus.target(e)["value"]
+        commitTourName(val)
       }}
       onUploadClick={() => {
         if canUpload {

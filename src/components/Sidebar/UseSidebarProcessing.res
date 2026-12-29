@@ -107,7 +107,13 @@ let useTourNameSync = (sceneSlice: AppContext.sceneSlice, dispatch: AppContext.d
          the field follows to the server's name, and every later keystroke was
          discarded as belonging to a project that had left. Nothing was saved,
          and the badge still said "All changes saved". */
+      note(
+        "debounce",
+        sceneSlice.tourName,
+        localTourName ++ "|dirty=" ++ (dirty.current ? "1" : "0"),
+      )
       if localTourName != sceneSlice.tourName && dirty.current {
+        note("dispatched", sceneSlice.tourName, localTourName)
         expectedTourName.current = localTourName
         dispatch(Actions.SetTourName(localTourName))
       }
@@ -115,7 +121,23 @@ let useTourNameSync = (sceneSlice: AppContext.sceneSlice, dispatch: AppContext.d
     Some(() => ReBindings.Window.clearTimeout(timerId))
   }, [localTourName])
 
-  (localTourName, setLocalTourName)
+  /* A name is taken when the person leaves the field, not only from keystrokes.
+     A keystroke can be lost - the field is re-rendered as the load settles, and
+     an input event that lands on a node being replaced never reaches React, so
+     the text is on screen and the project never hears about it. Leaving the
+     field is the moment the person's intent is unambiguous, so the value that is
+     actually in the field is pushed then, whatever the keystrokes did. */
+  let commitTourName = (name: string) => {
+    note("commit", sceneSlice.tourName, name)
+    if name != sceneSlice.tourName {
+      dirty.current = false
+      expectedTourName.current = name
+      setLocalName(_ => name)
+      dispatch(Actions.SetTourName(name))
+    }
+  }
+
+  (localTourName, setLocalTourName, commitTourName)
 }
 
 let useProcessingState = (fileInputRef: React.ref<Nullable.t<Dom.element>>) => {

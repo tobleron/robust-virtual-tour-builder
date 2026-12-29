@@ -1,7 +1,13 @@
 // @efficiency-role: ui-component
 
 @react.component
-let make = React.memo((~localTourName, ~onTourNameChange, ~onUploadClick, ~disabled=false) => {
+let make = React.memo((
+  ~localTourName,
+  ~onTourNameChange,
+  ~onTourNameCommit,
+  ~onUploadClick,
+  ~disabled=false,
+) => {
   React.useEffect0(() => {
     Logger.initialized(~module_="SidebarProjectInfo")
     None
@@ -70,6 +76,7 @@ let make = React.memo((~localTourName, ~onTourNameChange, ~onUploadClick, ~disab
           placeholder={disabled ? "Resolving..." : "New Tour..."}
           value={localTourName}
           onChange={onTourNameChange}
+          onBlur={onTourNameCommit}
           disabled={disabled}
         />
         <SaveStatusBadge
