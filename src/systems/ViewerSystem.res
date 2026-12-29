@@ -167,6 +167,20 @@ let isViewerReady = (viewer: Viewer.t): bool => {
   }
 }
 
+/* The spare layer is by definition not the active viewer, so isViewerReady -
+   which requires the active one - can never be true for it. That made the swap
+   invariant refuse every scene switch. This asks the question the swap actually
+   has: is this viewer valid and showing the scene we just loaded into it? */
+let isViewerShowingScene = (viewer: Viewer.t, expectedSceneId: string): bool => {
+  if !isViewerValid(viewer) {
+    false
+  } else {
+    let runtimeSceneId = Adapter.getScene(viewer)
+    let metaSceneId = Adapter.getSceneId(Adapter.asCustom(viewer))
+    runtimeSceneId == expectedSceneId || metaSceneId == Some(expectedSceneId)
+  }
+}
+
 let isViewerReadyForScene = (viewer: Viewer.t, expectedSceneId: string): bool => {
   if !isViewerReady(viewer) {
     false

@@ -233,7 +233,7 @@ let performSwap = (
     } else {
       switch Nullable.toOption(nv) {
       | Some(newViewer)
-        if ViewerSystem.isViewerReadyForScene(newViewer, loadedScene.id) =>
+        if ViewerSystem.isViewerShowingScene(newViewer, loadedScene.id) =>
         Logger.debug(~module_="SceneTransition", ~message="SWAPPING_VIEWERS", ())
         updateGlobalStateAndViewer(~getState, ~dispatch, ~loadedScene, newViewer, ~taskId?)
         let isSimulationActive = getState().simulation.status == Running
