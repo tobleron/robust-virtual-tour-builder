@@ -104,6 +104,24 @@ module InnerApp = {
     | SystemBlocking(ProjectLoading(_)) => true
     | _ => false
     }
+    /* The badge and the save gate have to come from the same state. While a
+       project is being opened the form is not populated yet, and a name typed
+       into it in that window is replaced when the load lands - so "All changes
+       saved" over that screen was a claim about a tour that was not there yet.
+       While the gate is shut for a load, the badge says the tour is opening;
+       when the load finishes it goes back to what the intent flag says. */
+    React.useEffect1(() => {
+      if isProjectLoading {
+        SaveStatus.set(SaveStatus.Loading)
+      } else {
+        switch SaveStatus.get() {
+        | SaveStatus.Loading =>
+          SaveStatus.set(SaveIntent.isDirty() ? SaveStatus.Saving : SaveStatus.Saved)
+        | _ => ()
+        }
+      }
+      None
+    }, [isProjectLoading])
     let snapshotTimeoutRef = React.useRef(None)
     let baselineSessionRef = React.useRef(None)
     let lastSentPayloadRef = React.useRef(None)
