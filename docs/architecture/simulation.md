@@ -438,7 +438,7 @@ If issues arise:
 
 ## 11. Related Documents
 
-- [NavigationFSM](./navigation_fsm.md) (if exists)
+- [Mechanics: state management](../project/mechanics.md#3-state-management-architecture)
 - [State Management](../project/mechanics.md)
 - [Testing Strategy](../project/testing_strategy.md)
 - [Runbook & Audits](../project/runbook_and_audits.md)
