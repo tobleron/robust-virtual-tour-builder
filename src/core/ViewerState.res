@@ -19,6 +19,10 @@ type t = {
   loadSafetyTimeout: Nullable.t<int>,
   cachedFloorCircles: Nullable.t<Dom.element>, // NodeList proxy
   linkingStartPoint: Nullable.t<{"x": float, "y": float}>,
+  /* A drag ends with a DOM click, and the stage click handler would read that as
+  a placement. Set on mouseup when the pointer moved, cleared on mousedown and
+  consumed by the next stage click. */
+  ignoreNextStageClick: bool,
   lastMoveX: float,
   lastMoveY: float,
   lastMoveTime: float,
@@ -52,6 +56,7 @@ let state = ref({
   loadSafetyTimeout: Nullable.null,
   cachedFloorCircles: Nullable.null,
   linkingStartPoint: Nullable.null,
+  ignoreNextStageClick: false,
   lastMoveX: 0.0,
   lastMoveY: 0.0,
   lastMoveTime: 0.0,
@@ -95,6 +100,7 @@ let resetState = () => {
       loadSafetyTimeout: Nullable.null,
       cachedFloorCircles: Nullable.null,
       linkingStartPoint: Nullable.null,
+      ignoreNextStageClick: false,
       lastMoveX: 0.0,
       lastMoveY: 0.0,
       lastMoveTime: 0.0,

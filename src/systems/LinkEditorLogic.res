@@ -50,7 +50,7 @@ let useRetargetModalListener = () => {
   })
 }
 
-let handleStageClick = (e: Dom.event) => {
+let handleStageClickInner = (e: Dom.event) => {
   let currentState = getStateRef.contents()
   let isModifier = Dom.altKey(e) || Dom.metaKey(e)
   let isNavBusy =
@@ -201,6 +201,20 @@ let handleStageClick = (e: Dom.event) => {
     true->ignore
   } else {
     false->ignore
+  }
+}
+
+let handleStageClick = (e: Dom.event) => {
+  if ViewerState.state.contents.ignoreNextStageClick {
+    ViewerState.state := {...ViewerState.state.contents, ignoreNextStageClick: false}
+    Logger.debug(
+      ~module_="LinkEditorLogic",
+      ~message="STAGE_CLICK_IGNORED_AFTER_DRAG",
+      ~data=Some({"isLinking": getStateRef.contents().isLinking}),
+      (),
+    )
+  } else {
+    handleStageClickInner(e)
   }
 }
 

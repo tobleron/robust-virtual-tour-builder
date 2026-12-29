@@ -27,6 +27,8 @@ let initialize = (id, config) => {
       let clientX = e->Dom.clientX->Int.toFloat
       let clientY = e->Dom.clientY->Int.toFloat
       lastDown := Some((clientX, clientY, Date.now()))
+      // A press always precedes a real click, so it clears any stale flag.
+      ViewerState.state := {...ViewerState.state.contents, ignoreNextStageClick: false}
     })
 
     Dom.addEventListener(element, "mouseup", e => {
@@ -69,6 +71,12 @@ let initialize = (id, config) => {
             dispatchEvent(p, y, cp, cy, hf, clientX, clientY)
 
             Logger.debug(~module_="ViewerSystem", ~message="VIEWER_CLICK_DISPATCHED", ())
+          } else {
+            // The pointer moved or the press was held: this is a drag, not a
+            // click. The browser still fires a click at mouseup, and in link
+            // mode that click used to place a link and leave the mode, which
+            // made the edge-pan gesture throw the user out of it.
+            ViewerState.state := {...ViewerState.state.contents, ignoreNextStageClick: true}
           }
         | None => ()
         }
