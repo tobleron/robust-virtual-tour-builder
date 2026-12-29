@@ -40,6 +40,7 @@ module Popover = {
       ~align: string=?,
       ~side: string=?,
       ~sideOffset: int=?,
+      ~onEscapeKeyDown: ReactEvent.Keyboard.t => unit=?,
     ) => React.element = "PopoverContent"
   }
 }

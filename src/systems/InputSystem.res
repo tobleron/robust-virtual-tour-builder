@@ -78,7 +78,12 @@ let handleKeyDown = (~getState: unit => state, ~dispatch, e) => {
   let ctrlKey = Dom.ctrlKey(e)
   let shiftKey = Dom.shiftKey(e)
 
-  if key == "Escape" {
+  /* Whoever handles the key first says so on the event. A menu that closed
+  itself on this press has consumed it, so the press must not also leave link
+  mode: that was the whole first-press-costs-the-mode bug. */
+  let keyWasHandled = %raw(`Boolean(e && e.defaultPrevented)`)
+
+  if key == "Escape" && !keyWasHandled {
     // 0. Handle Link Cancellation
     let storeState = getState()
     if storeState.isLinking {

@@ -61,7 +61,16 @@ let make = React.memo(() => {
         // Forward control could not be clicked at all.
         <Shadcn.Popover.Anchor virtualRef={"current": menu.anchor} />
         <Shadcn.Popover.Content
-          side="top" sideOffset=12 className="p-0 border-none shadow-none z-[30000]"
+          side="top"
+          sideOffset=12
+          className="p-0 border-none shadow-none z-[30000]"
+          onEscapeKeyDown={e => {
+            /* Close the menu here and mark the key handled: radix's own close
+            would also fire, but preventing the default is what tells the
+            global Escape handler the press is spent on this layer. */
+            ReactEvent.Keyboard.preventDefault(e)
+            setHotspotMenu(_ => None)
+          }}
         >
           <HotspotActionMenu
             hotspot={menu.hotspot} index={menu.index} onClose={() => setHotspotMenu(_ => None)}
