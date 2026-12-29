@@ -253,6 +253,7 @@ module InnerApp = {
       ~localAssetSyncSignature,
     )
     AppEffects.useExposeState(~state)
+    AppEffects.useExposeScenes(~state)
     AppEffects.useExposeLifecycleBridges()
 
     React.useEffect1(() => {

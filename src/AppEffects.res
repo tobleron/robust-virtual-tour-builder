@@ -254,6 +254,48 @@ let useExposeState = (~state: state) => {
   }, [state])
 }
 
+/* __RE_STATE__ carries the project state as it is held in memory, and its
+   inventory is a Belt map: a red-black tree of {k, v, h, l, r} nodes. A test
+   that reads `inventory[sceneId]` gets undefined, and undefined reads exactly
+   like "this scene has no floor" - which is what the floor test reported for
+   weeks while the app was putting every uploaded scene on ground. This
+   publishes the same inventory flattened to what a test asks for: one entry
+   per scene, in scene order, with the fields the suite checks. */
+let useExposeScenes = (~state: state) => {
+  React.useEffect1(() => {
+    if stateExposureAllowed() {
+      let _ = %raw(`((s) => {
+        try {
+          const root = s.inventory || null;
+          const walk = (id) => {
+            let node = root;
+            while (node && typeof node === 'object') {
+              if (node.k === id) return node.v;
+              node = id < node.k ? node.l : node.r;
+            }
+            return undefined;
+          };
+          window.__VTB_SCENES__ = (s.sceneOrder || []).map((id) => {
+            const entry = walk(id);
+            const scene = (entry && entry.scene) || {};
+            return {
+              id,
+              name: scene.name,
+              floor: scene.floor,
+              label: scene.label,
+              category: scene.category,
+              sequenceId: scene.sequenceId,
+            };
+          });
+        } catch (e) {
+          window.__VTB_SCENES__ = null;
+        }
+      })(state)`)
+    }
+    None
+  }, [state])
+}
+
 let useExposeLifecycleBridges = () => {
   React.useEffect0(() => {
     let _ = %raw("(isBusyFn, evaluateFn) => {

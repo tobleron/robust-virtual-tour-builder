@@ -121,28 +121,24 @@ test.describe('Import/Export Edge Cases', () => {
     await uploadImageAndWaitForSceneCount(page, IMAGE_PATH_2, 2);
     await waitForNavigationStabilization(page);
 
-    // The state publishes inventory (a Map keyed by scene id) and sceneOrder, not
-    // a scenes array: reading state.scenes returned undefined, every() on the
-    // empty array that followed was true, and the result was thrown away in an
-    // empty if/else. Both the read and the assertion are real now.
-    const floorAssignments = await page.evaluate(() => {
+    /* The state publishes its inventory as a Belt map - a red-black tree of
+       {k, v, h, l, r} nodes - so reading it by scene id returns undefined, and
+       undefined read exactly like "no floor" while every uploaded scene was in
+       fact on ground. The app now publishes the same scenes flattened on
+       window.__VTB_SCENES__ (AppEffects.res, behind the same local-only gate as
+       __RE_STATE__), and this test reads that. */
+    const scenes = await page.evaluate(() => {
       // @ts-ignore
-      const state = window.__RE_STATE__;
-      if (!state) return null;
-      return state.sceneOrder.map((id: string) => {
-        // __RE_STATE__ publishes inventory as a plain object once serialized, so a
-        // Map's .get is not always there.
-        const inv: any = state.inventory;
-        const entry = typeof inv.get === 'function' ? inv.get(id) : inv[id];
-        return entry && entry.scene ? entry.scene.floor : null;
-      });
+      const published = window.__VTB_SCENES__;
+      if (!published) return null;
+      return published.map((s: any) => ({ id: s.id, name: s.name, floor: s.floor }));
     });
 
-    // A photo with no floor chosen sits on the ground floor: SceneHelpers
-    // defaults a new scene to "ground" and the floor rail shows it as G.
-    expect(floorAssignments).not.toBeNull();
-    expect(floorAssignments).toHaveLength(2);
-    expect(floorAssignments).toEqual(['ground', 'ground']);
+    expect(scenes, 'the app must publish its scenes on window.__VTB_SCENES__ for this test to read').not.toBeNull();
+    expect(scenes).toHaveLength(2);
+    // A photo with no floor chosen sits on the ground floor: every scene the
+    // upload path builds carries floor "ground", and the floor rail shows it as G.
+    expect(scenes!.map(s => s.floor)).toEqual(['ground', 'ground']);
   });
 
   test('should refuse a corrupted package with a message the person can act on', async ({ page }) => {
