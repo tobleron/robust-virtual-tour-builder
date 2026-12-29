@@ -2,6 +2,7 @@ open ReBindings
 open Types
 
 let linkingDeadZone = 0.35
+let lastMirrorSyncMs = ref(0.0)
 let linkingYawSensitivity = 2.0
 let linkingPitchSensitivity = 1.3
 
@@ -37,6 +38,12 @@ let rec updateFollowLoop = (~getState: unit => state) => {
     Without this the mirror keeps the value from before link mode and the next
     scene load snaps the view back (ViewerManagerSceneLoad orientation sync). */
     if ViewerState.state.contents.lastIsLinking && !s.isLinking {
+      /* Any route out of link mode clears the centre, so the follow loop is
+      inert until the next stage click re-centres it. Only the rail-button exit
+      used to clear it; after an Escape the stale centre survived, and the mouse
+      travelling back from the rail to the stage counted as an edge-pan and
+      moved the camera about ten degrees before the next click landed. */
+      ViewerState.state := {...ViewerState.state.contents, linkingStartPoint: Nullable.null}
       vOpt->Option.forEach(v =>
         AppContext.getBridgeDispatch()(
           Actions.SetActiveScene(
@@ -118,6 +125,23 @@ let rec updateFollowLoop = (~getState: unit => state) => {
             Viewer.setPitch(v, Viewer.getPitch(v) +. pd, false)
           }
         })
+        /* The mirror tracks the camera while it moves, so a reader gets the
+        current view rather than the previous action. Throttled: the loop runs
+        per frame, the mirror does not need to. */
+        let nowMs = Date.now()
+        if (yd != 0.0 || pd != 0.0) && nowMs -. lastMirrorSyncMs.contents > 250.0 {
+          lastMirrorSyncMs := nowMs
+          vOpt->Option.forEach(v =>
+            AppContext.getBridgeDispatch()(
+              Actions.SetActiveScene(
+                s.activeIndex,
+                Viewer.getYaw(v),
+                Viewer.getPitch(v),
+                Some({type_: Cut, targetHotspotIndex: -1, fromSceneName: None}),
+              ),
+            )
+          )
+        }
       }
       if NavigationSupervisor.isIdle() {
         let me = ViewerState.state.contents.lastMouseEvent->Nullable.toOption
