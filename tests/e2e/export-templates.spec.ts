@@ -198,7 +198,12 @@ test.describe('Export Templates', () => {
         await autoForwardBtn.click();
       }
       
-      const saveBtn = page.locator('button:has-text("Save")');
+      /* 'button:has-text("Save")' matches Save to Server, Save Offline and Save
+         Link at once, and strict mode refuses an ambiguous locator. The link
+         dialog's own button is the one this test means. */
+      const saveBtn = page
+        .locator('[role="dialog"]')
+        .getByRole('button', { name: /^Save Link$/ });
       await saveBtn.click();
       await expect(page.locator('[role="dialog"]')).toBeHidden({ timeout: 10000 });
     }
