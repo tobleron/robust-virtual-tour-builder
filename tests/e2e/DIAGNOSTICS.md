@@ -76,6 +76,19 @@ If you touch that file: clear the ref where you set it, in an effect cleanup or
 a single timer the component owns. A timer chain is not an ownership story, and
 the last of three is not "when it is safe".
 
+## Build what you committed, not what is on disk
+
+"It compiles" and "the tests pass" are claims about a commit, so check the tree
+is clean before you make them: `git status --porcelain` with no modified tracked
+files. A working tree that compiles proves nothing about the commit you are
+about to push.
+
+Today's example: the degenerate-pair link fix was staged without its call site -
+`HotspotLineDrawing.res` was left modified and never added - so the working tree
+compiled, the commit did not, and the gap only surfaced during a rebase. Same
+class as "main is at X" read from a stale worktree: a statement about an artifact
+nobody has.
+
 ## Ask the remote, not the worktree
 
 Any statement about what is on `main` comes from `git ls-remote origin main`, or
