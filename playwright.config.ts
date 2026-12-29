@@ -150,6 +150,13 @@ export default defineConfig({
     env: {
       ...process.env,
       DISABLE_TELEMETRY: 'true',
+      /* The backend refuses every API call with "JWT_SECRET must be set" when
+         it is missing, and the prebuilt binary is launched with no environment
+         of its own. On CI that meant every project import answered 401 and 43
+         specs failed with "Project hydration timeout" - a harness failure that
+         read as 43 broken features. A fixed test-only value is enough: nothing
+         here is exposed outside the runner. */
+      JWT_SECRET: process.env.JWT_SECRET || 'e2e-only-jwt-secret-0123456789abcdef',
       BYPASS_AUTH: isBudgetMode ? 'true' : process.env.BYPASS_AUTH,
       VITE_BACKEND_URL: 'http://localhost:3000',
       // The suite tests the app, not the bundler: this turns rsbuild's lazy
