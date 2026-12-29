@@ -165,6 +165,18 @@ let make = (
     | None => ()
     }
 
+  /* The hotspot menu belongs to editing. In preview and simulation a click on a
+  marker is navigation, which is handled by the layer above this control - so
+  outside editing the press must leave the click alone. */
+  let isEditing = switch state.appMode {
+  | Interactive({uiMode}) =>
+    switch uiMode {
+    | Simulation(_) | Teaser => false
+    | Viewing | EditingHotspots | EditingMetadata(_) => true
+    }
+  | Initializing | SystemBlocking(_) => false
+  }
+
   let openHotspotMenu = anchor => {
     let activeScenes = SceneInventory.getActiveScenes(state.inventory, state.sceneOrder)
     switch Belt.Array.get(activeScenes, sceneIndex) {
@@ -229,7 +241,10 @@ let make = (
             pressRef.current = None
             let dx = Math.abs(Belt.Int.toFloat(ReactEvent.Pointer.clientX(e)) -. press["x"])
             let dy = Math.abs(Belt.Int.toFloat(ReactEvent.Pointer.clientY(e)) -. press["y"])
-            if dx < 5.0 && dy < 5.0 && Date.now() -. press["t"] < 500.0 {
+            if !isEditing {
+              /* Navigation is the layer above; do not swallow its click. */
+              ()
+            } else if dx < 5.0 && dy < 5.0 && Date.now() -. press["t"] < 500.0 {
               /* The click may still arrive; it must not also navigate. */
               swallowClickRef.current = true
               let _ = ReBindings.Window.setTimeout(() => {
