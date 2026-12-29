@@ -44,11 +44,12 @@ let rec updateFollowLoop = (~getState: unit => state) => {
       travelling back from the rail to the stage counted as an edge-pan and
       moved the camera about ten degrees before the next click landed. */
       ViewerState.state := {...ViewerState.state.contents, linkingStartPoint: Nullable.null}
-      vOpt->Option.forEach(v =>
-        AppContext.getBridgeDispatch()(
-          Actions.UpdateViewMirror(Viewer.getYaw(v), Viewer.getPitch(v)),
-        )
-      )
+      vOpt->Option.forEach(v => {
+        let yaw = Viewer.getYaw(v)
+        let pitch = Viewer.getPitch(v)
+        ViewerState.recordSessionView(Viewer.getSceneId(v)->Option.getOr(""), yaw, pitch)
+        AppContext.getBridgeDispatch()(Actions.UpdateViewMirror(yaw, pitch))
+      })
     }
     if ViewerState.state.contents.lastIsLinking != s.isLinking {
       ViewerState.state := {...ViewerState.state.contents, lastIsLinking: s.isLinking}
@@ -126,11 +127,12 @@ let rec updateFollowLoop = (~getState: unit => state) => {
         let nowMs = Date.now()
         if (yd != 0.0 || pd != 0.0) && nowMs -. lastMirrorSyncMs.contents > 250.0 {
           lastMirrorSyncMs := nowMs
-          vOpt->Option.forEach(v =>
-            AppContext.getBridgeDispatch()(
-              Actions.UpdateViewMirror(Viewer.getYaw(v), Viewer.getPitch(v)),
-            )
-          )
+          vOpt->Option.forEach(v => {
+            let yaw = Viewer.getYaw(v)
+            let pitch = Viewer.getPitch(v)
+            ViewerState.recordSessionView(Viewer.getSceneId(v)->Option.getOr(""), yaw, pitch)
+            AppContext.getBridgeDispatch()(Actions.UpdateViewMirror(yaw, pitch))
+          })
         }
       }
       if NavigationSupervisor.isIdle() {

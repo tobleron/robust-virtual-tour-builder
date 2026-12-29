@@ -13,6 +13,7 @@ module Viewer = {
   @send external getPitch: t => float = "getPitch"
   @send external getYaw: t => float = "getYaw"
   @send external getHfov: t => float = "getHfov"
+  @get external getSceneId: t => option<string> = "_sceneId"
 
   @send external setPitch: (t, float, bool) => unit = "setPitch"
   @send external setYaw: (t, float, bool) => unit = "setYaw"

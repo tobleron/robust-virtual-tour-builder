@@ -99,6 +99,32 @@ let handleSetActiveScene = (
   transition: option<transition>,
 ): state => {
   if index >= 0 && index < Belt.Array.length(state.sceneOrder) {
+    /* Session working view: when the editor has already been in the target
+    scene this session, navigate to where it was left rather than to the
+    authored view. Substituting here, before the navigation starts, is what
+    keeps the restore from racing the viewer's own scene load; the authored
+    view is untouched and comes back on the next project load. */
+    let sessionView = switch Belt.Array.get(state.sceneOrder, index) {
+    | Some(id) => Dict.get(ViewerState.state.contents.sessionViews, id)
+    | None => None
+    }
+    let (yaw, pitch) = switch sessionView {
+    | Some(view) =>
+      Logger.warn(
+        ~module_="SceneOperations",
+        ~message="SESSION_VIEW_RESTORE",
+        ~data=Some({
+          "scene": Belt.Array.get(state.sceneOrder, index)->Option.getOr(""),
+          "source": "session",
+          "yaw": view["yaw"],
+          "pitch": view["pitch"],
+          "authoredYaw": yaw,
+        }),
+        (),
+      )
+      (view["yaw"], view["pitch"])
+    | None => (yaw, pitch)
+    }
     let newTransition = SceneInventory.calculateTransition(transition)
     let updatedInventory = SceneInventory.updateSceneCategories(
       state.inventory,

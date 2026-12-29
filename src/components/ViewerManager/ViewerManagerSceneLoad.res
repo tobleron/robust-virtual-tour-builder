@@ -170,6 +170,14 @@ let handleMainSceneLoad = (
     switch Nullable.toOption(v) {
     | Some(viewer) =>
       if !(!NavigationSupervisor.isIdle()) {
+        /* The camera belongs to this scene only once this pass has put it
+        there. Until then the viewer can already report the new scene while
+        still holding the previous scene's yaw, and recording that would file
+        the old view under the new scene. */
+        let viewerSceneId = ViewerSystem.Adapter.getMetaData(viewer, "sceneId")->sceneIdFromMeta
+        if ViewerState.state.contents.sessionViewSceneId != viewerSceneId {
+          ViewerState.state := {...ViewerState.state.contents, sessionViewSceneId: viewerSceneId}
+        }
         // Orientation Sync: Force view position if state changed but scene didn't (e.g. ESC/Stop)
         let currentYaw = Viewer.getYaw(viewer)
         let currentPitch = Viewer.getPitch(viewer)

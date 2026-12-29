@@ -15,6 +15,13 @@ external asAny: 'a => {..} = "%identity"
 
 let name = "Pannellum"
 
+/* Where the editor left a scene's camera is UI runtime state, keyed by scene id.
+It is recorded from the viewer's own scene id so it cannot land on the wrong
+scene, and it lives only in ViewerState: nothing on this path is serialised into
+a project, an autosave payload, or anything the server stores. */
+let recordSessionView = (v, yaw, pitch) =>
+  ViewerState.recordSessionView(getSceneId(asCustom(v))->Option.getOr(""), yaw, pitch)
+
 let initialize = (id, config) => {
   let v = Pannellum.viewer(id, config)
 
@@ -82,6 +89,10 @@ let initialize = (id, config) => {
             mirror has to equal the camera at the moment the pointer is released. */
             let finalYaw = Viewer.getYaw(v)
             let finalPitch = Viewer.getPitch(v)
+            /* This is the last moment the drag's view is known, so it is where
+            the session view is recorded: the throttled write above can be up to
+            250ms behind, and a fast drag never gets a second write. */
+            recordSessionView(v, finalYaw, finalPitch)
             let _ = AppContext.getBridgeState()
             AppContext.getBridgeDispatch()(
               Actions.UpdateViewMirror(finalYaw, finalPitch),

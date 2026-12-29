@@ -58,6 +58,7 @@ let handleMouseMove = (~getState: unit => state, ~dispatch, e: Dom.event) => {
         let yaw = Viewer.getYaw(v)
         let pitch = Viewer.getPitch(v)
         let s = getState()
+        ViewerState.recordSessionView(Viewer.getSceneId(v)->Option.getOr(""), yaw, pitch)
         if Math.abs(yaw -. s.activeYaw) > 0.01 || Math.abs(pitch -. s.activePitch) > 0.01 {
           lastMirrorSyncMs := nowMs
           dispatch(

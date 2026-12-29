@@ -23,6 +23,13 @@ type t = {
   a placement. Set on mouseup when the pointer moved, cleared on mousedown and
   consumed by the next stage click. */
   ignoreNextStageClick: bool,
+  /* Where the editor left each scene in this session, keyed by scene id. This is
+  UI runtime state, not project state: it is never encoded into a project, an
+  autosave payload, or anything the server stores, so a working view cannot
+  become an authored view by accident. ViewerState.resetState clears it, and that
+  runs on project load and project switch. */
+  sessionViews: dict<{"yaw": float, "pitch": float}>,
+  sessionViewSceneId: string,
   lastMoveX: float,
   lastMoveY: float,
   lastMoveTime: float,
@@ -57,12 +64,22 @@ let state = ref({
   cachedFloorCircles: Nullable.null,
   linkingStartPoint: Nullable.null,
   ignoreNextStageClick: false,
+  sessionViews: Dict.make(),
+  sessionViewSceneId: "",
   lastMoveX: 0.0,
   lastMoveY: 0.0,
   lastMoveTime: 0.0,
   mouseVelocityX: 0.0,
   mouseVelocityY: 0.0,
 })
+
+/* The session working view is written from the viewer's own scene id at every
+point the camera actually moves, so it cannot land on a scene the camera is not
+showing. Empty id means the viewer has not loaded a scene yet. */
+let recordSessionView = (sceneId, yaw, pitch) =>
+  if sceneId != "" && sceneId == state.contents.sessionViewSceneId {
+    Dict.set(state.contents.sessionViews, sceneId, {"yaw": yaw, "pitch": pitch})
+  }
 
 let resetState = () => {
   // Clear any active timeouts first
@@ -101,6 +118,8 @@ let resetState = () => {
       cachedFloorCircles: Nullable.null,
       linkingStartPoint: Nullable.null,
       ignoreNextStageClick: false,
+      sessionViews: Dict.make(),
+      sessionViewSceneId: "",
       lastMoveX: 0.0,
       lastMoveY: 0.0,
       lastMoveTime: 0.0,
