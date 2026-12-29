@@ -157,7 +157,12 @@ export default defineConfig({
          read as 43 broken features. A fixed test-only value is enough: nothing
          here is exposed outside the runner. */
       JWT_SECRET: process.env.JWT_SECRET || 'e2e-only-jwt-secret-0123456789abcdef',
-      BYPASS_AUTH: isBudgetMode ? 'true' : process.env.BYPASS_AUTH,
+      /* The suite signs in with the dev token (setupAuthentication(page,
+         'dev-token')), which the backend only accepts when auth is bypassed.
+         On CI the variable was unset, so every authenticated call answered
+         "401 Invalid token: InvalidToken" and 59 specs died with "Project
+         hydration timeout". The E2E stack is a test stack; bypass it there. */
+      BYPASS_AUTH: 'true',
       VITE_BACKEND_URL: 'http://localhost:3000',
       // The suite tests the app, not the bundler: this turns rsbuild's lazy
       // compilation off for the E2E web server (see rsbuild.config.mjs), because
