@@ -101,7 +101,11 @@ test.describe('Import/Export Edge Cases', () => {
     /* The export starts from Publish Tour and its dialog. This used to guard on
        a button labelled "Export", which does not exist, so the whole body was
        skipped and the test passed while testing nothing. */
-    const download = await startPublishExport(page, 60000);
+    /* startPublishExport resolves to a Download, not to a promise of one, so
+       awaiting it and then calling .catch on the result was a TypeError: the
+       export never got a chance to be checked. The catch goes on the promise,
+       at the moment it is made. */
+    const download = startPublishExport(page, 60000).catch(() => null);
     await page.waitForTimeout(2000);
     await page.keyboard.press('Escape');
     await page.waitForTimeout(1000);
@@ -110,7 +114,7 @@ test.describe('Import/Export Edge Cases', () => {
     // never leave a progress banner behind forever.
     const exportStillRunning = await page.locator('.export-progress, .export-spinner').isVisible();
     expect(exportStillRunning).toBe(false);
-    await download.catch(() => null);
+    await download;
   });
 
   test('should assign Floor G (Ground) by default to all scenes', async ({ page }) => {
