@@ -56,19 +56,59 @@ let updatePolyLine = (
    direction navigation will arrive from instead. */
 let degeneratePair = (sy, sp, ey, ep) => Math.abs(sy -. ey) < 0.05 && Math.abs(sp -. ep) < 0.05
 
+/* Which links have had their geometry logged, so a per-frame loop does not fill
+   the console with the same numbers sixty times a second. */
+let loggedDegenerate = Belt.MutableSet.String.make()
+
+/* The drawing layer must never emit a zero-length path. A path with no extent is
+   hidden, which is how a link can work and be invisible at the same time: every
+   link created without orbiting the camera, every link whose target room has no
+   entry direction, and every tour saved before this fix has two identical ends.
+   Rather than depend on getting the direction semantics right, a pair that still
+   has no extent after the arrival fallback gets a short stub in a fixed
+   direction, with the arrowhead drawn at its end, so the link is visible and
+   clickable whatever produced the pair. */
+let minimumExtent = 12.0
+
+let withMinimumExtent = (h: Types.hotspot, sy, sp, end) => {
+  if degeneratePair(sy, sp, end.PathInterpolation.yaw, end.pitch) {
+    if !Belt.MutableSet.String.has(loggedDegenerate, h.linkId) {
+      let _ = Belt.MutableSet.String.add(loggedDegenerate, h.linkId)
+      Logger.warn(
+        ~module_="HotspotLine",
+        ~message="HOTSPOT_LINK_GEOM_DEGENERATE",
+        ~data=Some({
+          "linkId": h.linkId,
+          "startYaw": Float.toString(sy),
+          "startPitch": Float.toString(sp),
+          "storedYaw": Float.toString(end.PathInterpolation.yaw),
+          "storedPitch": Float.toString(end.pitch),
+          "targetSceneId": h.targetSceneId->Option.getOr("(none)"),
+        }),
+        (),
+      )
+    }
+    {PathInterpolation.yaw: sy +. minimumExtent, pitch: sp -. 4.0}
+  } else {
+    end
+  }
+}
+
 let resolveEnd = (h: Types.hotspot, sy, sp, vf: Types.viewFrame, arrivalFor) => {
-  if degeneratePair(sy, sp, vf.yaw, vf.pitch) {
+  let stored = {PathInterpolation.yaw: vf.yaw, pitch: vf.pitch}
+  let chosen = if degeneratePair(sy, sp, vf.yaw, vf.pitch) {
     switch arrivalFor {
     | Some(f) =>
       switch f(h) {
       | Some(p) => p
-      | None => {PathInterpolation.yaw: vf.yaw, pitch: vf.pitch}
+      | None => stored
       }
-    | None => {PathInterpolation.yaw: vf.yaw, pitch: vf.pitch}
+    | None => stored
     }
   } else {
-    {PathInterpolation.yaw: vf.yaw, pitch: vf.pitch}
+    stored
   }
+  withMinimumExtent(h, sy, sp, chosen)
 }
 
 let drawSingleHotspotLine = (
