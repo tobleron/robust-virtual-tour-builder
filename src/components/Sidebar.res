@@ -47,13 +47,9 @@ let make = React.memo(() => {
      A single room is a real tour, and the validators below it say what is
      missing when something is. */
   let exportReady = Array.length(sceneSlice.scenes) > 0
-  /* A scene with no room name stops the export. The publish dialog says so and
-     disables its button, so the broker never clicks into a refusal. */
-  let roomsUnnamed =
-    sceneSlice.scenes->Belt.Array.some(scene => {
-      let label = scene.label->String.trim
-      label == "" || String.toLowerCase(label) == "untagged"
-    })
+  /* A scene with no room name stops the export. The publish dialog asks that
+     question itself, at the moment it opens (SidebarActionsSupport.roomsUnnamedNow),
+     so the answer cannot be a render behind the room the person just named. */
   /* The rooms a person has to name before Publish will work, by the name they
      are shown under, so the notice can point at one. */
   let unnamedRooms =
@@ -75,7 +71,6 @@ let make = React.memo(() => {
 
       <SidebarActions
         exportReady
-        roomsUnnamed
         unnamedRooms
         teaserReady
         isLinking={uiSlice.isLinking}

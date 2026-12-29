@@ -25,7 +25,6 @@ let make = React.memo((
   ~exportReady: bool,
   ~teaserReady: bool,
   ~isLinking: bool,
-  ~roomsUnnamed: bool,
   ~unnamedRooms: array<string>,
 ) => {
   let isPermitted = Hooks.useIsInteractionPermitted()
