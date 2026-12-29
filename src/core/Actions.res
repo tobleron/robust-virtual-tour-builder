@@ -6,6 +6,7 @@ type rec action =
   | StartLinking(option<linkDraft>)
   | StopLinking
   | UpdateLinkDraft(linkDraft)
+  | ClearLinkDraft
   | SetIsTeasing(bool)
   | SetTourName(string)
   | IncrementDiscoveringTitle
@@ -147,6 +148,7 @@ let uiActionToString = (action: action): option<string> =>
   | StartLinking(_) => Some("StartLinking")
   | StopLinking => Some("StopLinking")
   | UpdateLinkDraft(_) => Some("UpdateLinkDraft")
+  | ClearLinkDraft => Some("ClearLinkDraft")
   | SetIsTeasing(b) => Some(`SetIsTeasing(${b ? "true" : "false"})`)
   | SetTourName(name) => Some(`SetTourName(${name})`)
   | LoadProject(_) => Some("LoadProject")

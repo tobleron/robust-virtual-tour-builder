@@ -269,6 +269,11 @@ let make = (
             running. Navigating from here ended link mode (SetActiveScene
             resets it), so a stray click cost the user the mode they were in. */
             e->JsxEvent.Mouse.stopPropagation
+            /* The press that opened this menu is not a placement: drop any
+               waypoint the stage press started, so the menu is the only thing
+               pending and the next Escape leaves the mode rather than
+               cancelling a waypoint nobody asked for. */
+            dispatch(ClearLinkDraft)
             openHotspotMenu(Obj.magic(ReactEvent.Mouse.currentTarget(e)))
           } else if swallowClickRef.current {
             swallowClickRef.current = false

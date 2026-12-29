@@ -81,12 +81,32 @@ let handleKeyDown = (~getState: unit => state, ~dispatch, e) => {
   /* Whoever handles the key first says so on the event. A menu that closed
   itself on this press has consumed it, so the press must not also leave link
   mode: that was the whole first-press-costs-the-mode bug. */
-  let keyWasHandled = %raw(`Boolean(e && e.defaultPrevented)`)
+  let keyWasHandled = EscapeGate.wasJustConsumed()
 
   if key == "Escape" && !keyWasHandled {
-    // 0. Handle Link Cancellation
+    // 0. Handle Link Cancellation, one layer per press: menu (handled on the
+    // event before this point), then an open destination input, then a pending
+    // waypoint, then the mode itself.
     let storeState = getState()
-    if storeState.isLinking {
+    let linkInputOpen = %raw(`Boolean(document.getElementById('link-target'))`)
+    if storeState.isLinking && linkInputOpen {
+      /* The destination dialog owns this press: it closes itself and leaves
+         the mode running. */
+      ()
+    } else if storeState.isLinking && storeState.linkDraft->Option.isSome {
+      dispatch(ClearLinkDraft)
+      NotificationManager.dispatch({
+        id: "",
+        importance: Info,
+        context: Operation("input_system"),
+        message: "Waypoint Cancelled",
+        details: None,
+        action: None,
+        duration: NotificationTypes.defaultTimeoutMs(Info),
+        dismissible: true,
+        createdAt: Date.now(),
+      })
+    } else if storeState.isLinking {
       dispatch(StopLinking)
       NotificationManager.dispatch({
         id: "",

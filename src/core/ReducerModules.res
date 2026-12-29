@@ -147,6 +147,10 @@ module Ui = {
         }),
       )
     | UpdateLinkDraft(draft) => Some({...state, linkDraft: Some(draft)})
+    /* Cancelling the waypoint a person has placed but not yet given a
+       destination. The mode stays: one Escape cancels the draft, the next one
+       leaves link mode. */
+    | ClearLinkDraft => Some({...state, linkDraft: None})
     | SetIsTeasing(val) =>
       Some(
         NavSync.syncNavigationFsm({

@@ -342,8 +342,11 @@ let showLinkModal = (
           // Explicitly hide draft lines on modal close
           SvgManager.hide("link_draft_red")
           SvgManager.hide("link_draft_yellow")
+          /* Closing the destination dialog abandons the waypoint it was for,
+             but not the mode: one press closes the dialog and drops the draft,
+             the next press leaves link mode. */
           if getState().isLinking {
-            dispatch(Actions.StopLinking)
+            dispatch(Actions.ClearLinkDraft)
           }
         },
       ),

@@ -69,6 +69,7 @@ let make = React.memo(() => {
             would also fire, but preventing the default is what tells the
             global Escape handler the press is spent on this layer. */
             ReactEvent.Keyboard.preventDefault(e)
+            EscapeGate.consume()
             setHotspotMenu(_ => None)
           }}
         >
