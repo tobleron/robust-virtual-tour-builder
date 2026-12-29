@@ -76,6 +76,18 @@ If you touch that file: clear the ref where you set it, in an effect cleanup or
 a single timer the component owns. A timer chain is not an ownership story, and
 the last of three is not "when it is safe".
 
+## A probe that passes is a probe you have not yet read
+
+If the assertion cannot fail in the case you are testing, the pass means
+nothing. Before trusting a probe, check that it can fail: that the input it
+needs actually arrived, that the element it reads actually exists, and that a
+bad result would have shown as a bad result rather than as an empty list.
+
+Dec 29: a probe imported a tour with a raw `setInputFiles` and a sleep, ended
+with zero scenes, found the Publish button correctly disabled, timed out in a
+try/catch and reported **success**. It measured nothing for four minutes and
+would have been quoted as evidence.
+
 ## Read the durations before the failures
 
 A shard that takes twice as long as its siblings is a shard that timed out, and
