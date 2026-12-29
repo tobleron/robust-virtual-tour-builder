@@ -23,7 +23,9 @@ let normalizeMouseCoords = (e: Dom.event, element: Dom.element) => {
   }
 }
 
-let handleMouseMove = (~getState: unit => state, e: Dom.event) => {
+let lastMirrorSyncMs = ref(0.0)
+
+let handleMouseMove = (~getState: unit => state, ~dispatch, e: Dom.event) => {
   ViewerState.state := {...ViewerState.state.contents, lastMouseEvent: Nullable.make(e)}
 
   let stage = Dom.getElementById("viewer-stage")
@@ -43,6 +45,33 @@ let handleMouseMove = (~getState: unit => state, e: Dom.event) => {
     // Rod UI Update
     let currentState = getState()
     CursorPhysics.updateRodPosition(~getState, coords["x"], coords["y"], currentState.isLinking)
+
+    /* A drag pans the viewer without going through the follow loop, so nothing
+    else writes the mirror while the pointer moves. A stale mirror is not just a
+    wrong number: the scene-sync hook sees the viewer disagree with it and pushes
+    the camera back, which is why a drag with a hotspot in the scene looked like
+    it did not move the camera at all. Throttled to one write per 250ms. */
+    let nowMs = Date.now()
+    if nowMs -. lastMirrorSyncMs.contents > 250.0 {
+      switch Nullable.toOption(ViewerSystem.getActiveViewer()) {
+      | Some(v) =>
+        let yaw = Viewer.getYaw(v)
+        let pitch = Viewer.getPitch(v)
+        let s = getState()
+        if Math.abs(yaw -. s.activeYaw) > 0.01 || Math.abs(pitch -. s.activePitch) > 0.01 {
+          lastMirrorSyncMs := nowMs
+          dispatch(
+            Actions.SetActiveScene(
+              s.activeIndex,
+              yaw,
+              pitch,
+              Some({type_: Cut, targetHotspotIndex: -1, fromSceneName: None}),
+            ),
+          )
+        }
+      | None => ()
+      }
+    }
 
   | None => ()
   }

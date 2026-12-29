@@ -77,6 +77,20 @@ let initialize = (id, config) => {
             // mode that click used to place a link and leave the mode, which
             // made the edge-pan gesture throw the user out of it.
             ViewerState.state := {...ViewerState.state.contents, ignoreNextStageClick: true}
+            /* The drag ends here, so the mirror is written here too: the
+            throttled write in InputSystem can be up to 250ms behind, and the
+            mirror has to equal the camera at the moment the pointer is released. */
+            let finalYaw = Viewer.getYaw(v)
+            let finalPitch = Viewer.getPitch(v)
+            let s = AppContext.getBridgeState()
+            AppContext.getBridgeDispatch()(
+              Actions.SetActiveScene(
+                s.activeIndex,
+                finalYaw,
+                finalPitch,
+                Some({type_: Cut, targetHotspotIndex: -1, fromSceneName: None}),
+              ),
+            )
           }
         | None => ()
         }

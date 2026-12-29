@@ -77,7 +77,7 @@ let useInitialization = (~getState, ~dispatch) => {
     // Initialize Guide
     ViewerState.state := {...ViewerState.state.contents, guide: Dom.getElementById("cursor-guide")}
 
-    let moveHandler = e => InputSystem.handleMouseMove(~getState, e)
+    let moveHandler = e => InputSystem.handleMouseMove(~getState, ~dispatch, e)
     let stage = Dom.getElementById("viewer-stage")
     switch Nullable.toOption(stage) {
     | Some(el) =>
