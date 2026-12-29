@@ -263,7 +263,14 @@ let make = (
           }
         }}
         onClick={e =>
-          if swallowClickRef.current {
+          if state.isLinking {
+            /* In link mode a click on a marker is neither a placement nor
+            navigation: it opens that marker's own menu and leaves the mode
+            running. Navigating from here ended link mode (SetActiveScene
+            resets it), so a stray click cost the user the mode they were in. */
+            e->JsxEvent.Mouse.stopPropagation
+            openHotspotMenu(Obj.magic(ReactEvent.Mouse.currentTarget(e)))
+          } else if swallowClickRef.current {
             swallowClickRef.current = false
             e->JsxEvent.Mouse.stopPropagation
           } else {
