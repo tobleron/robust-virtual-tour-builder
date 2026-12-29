@@ -38,6 +38,10 @@ test('a name typed while the project is still loading is not lost', async ({ pag
   const typed = 'Typed While Loading';
   if (!refused) {
     await nameInput.fill(typed);
+    /* A person leaves the field after typing, and that is when the app takes the
+       name that is actually in it - which is also the path that has to work when
+       a keystroke's event was lost to a re-render. */
+    await nameInput.blur();
   }
 
   await expect(page.locator('.scene-item')).toHaveCount(2, { timeout: 30000 });
