@@ -61,9 +61,18 @@ let updateSimulationArrow = (
 
 external asCustom: Viewer.t => customViewerProps = "%identity"
 
+/* What the last draw was made from. The drawing runs every animation frame while
+a scene has hotspots, so without this it rewrites every attribute of every line
+each frame - about 85 writes a frame on a four-link scene - for a picture that has
+not changed. */
+let lastDrawKey: ref<option<(float, float, float, float, float, string, int, option<(int, int)>, bool)>> = ref(
+  None,
+)
+
 let clearLines = () => {
   Belt.MutableSet.String.forEach(Utils.lastFrameIds.contents, id => SvgManager.hide(id))
   Utils.lastFrameIds := Belt.MutableSet.String.make()
+  lastDrawKey := None
 }
 
 let updateLines = (viewer, state: Types.state, ~mouseEvent: option<Dom.event>=?, ()) => {
@@ -104,28 +113,46 @@ let updateLines = (viewer, state: Types.state, ~mouseEvent: option<Dom.event>=?,
                 }
               | None => None
               }
-            Logic.drawPersistentLines(
-              cam,
-              rect,
-              currentScene.hotspots,
-              currentFrameIds,
-              state.simulation.status,
-              ~arrivalFor,
-              (),
-            )
-            if state.isLinking {
-              switch state.linkDraft {
-              | Some(draft) =>
-                Logic.drawLinkingDraft(viewer, cam, rect, draft, mouseEvent, currentFrameIds)
-              | None => ()
-              }
+            let mouseKey = switch (state.linkDraft, mouseEvent) {
+            | (Some(_), Some(e)) => Some((Dom.clientX(e), Dom.clientY(e)))
+            | _ => None
             }
-            Belt.MutableSet.String.forEach(Utils.lastFrameIds.contents, id => {
-              if !Belt.MutableSet.String.has(currentFrameIds, id) {
-                SvgManager.hide(id)
+            let drawKey = (
+              cam.yaw,
+              cam.pitch,
+              cam.hfov,
+              rect.width,
+              rect.height,
+              viewerSceneId,
+              Belt.Array.length(currentScene.hotspots),
+              mouseKey,
+              state.isLinking,
+            )
+            if lastDrawKey.contents != Some(drawKey) {
+              lastDrawKey := Some(drawKey)
+              Logic.drawPersistentLines(
+                cam,
+                rect,
+                currentScene.hotspots,
+                currentFrameIds,
+                state.simulation.status,
+                ~arrivalFor,
+                (),
+              )
+              if state.isLinking {
+                switch state.linkDraft {
+                | Some(draft) =>
+                  Logic.drawLinkingDraft(viewer, cam, rect, draft, mouseEvent, currentFrameIds)
+                | None => ()
+                }
               }
-            })
-            Utils.lastFrameIds := currentFrameIds
+              Belt.MutableSet.String.forEach(Utils.lastFrameIds.contents, id => {
+                if !Belt.MutableSet.String.has(currentFrameIds, id) {
+                  SvgManager.hide(id)
+                }
+              })
+              Utils.lastFrameIds := currentFrameIds
+            }
           }
         | None => clearLines()
         }
