@@ -401,6 +401,56 @@ export async function confirmServerSave(page: Page) {
   }
 }
 
+/**
+ * Rename the open project and leave the field, having made sure the project's
+ * own name is in the field first and that the app registered the edit.
+ *
+ * Two things make a plain fill unreliable here. The name arrives with the load,
+ * after the scenes do, so typing before it lands is typing for a project that is
+ * not on screen yet - and the load replaces it. And the field is re-rendered
+ * from the app's state as the load settles, so a fill whose input event lands on
+ * a node that is being replaced is dropped: the text appears, React never sees
+ * it, and the next render puts the project's name back. Real keystrokes go
+ * through the keyboard rather than one synthetic input event, and the badge
+ * going off "All changes saved" is the app's own confirmation that the edit
+ * registered. If it did not, the edit is typed again once; a spec that asserts a
+ * rename reaches the server should fail because the save did not happen, not
+ * because a keystroke was lost on a re-render.
+ */
+export async function renameProject(page: Page, newName: string) {
+  const badge = page.getByTestId('save-status');
+  const nameInput = page.locator('#project-name-input');
+  await expect
+    .poll(async () => (await nameInput.inputValue()).length, { timeout: 30000 })
+    .toBeGreaterThan(0);
+
+  const typeName = async () => {
+    await nameInput.click();
+    await nameInput.press(process.platform === 'darwin' ? 'Meta+a' : 'Control+a');
+    await nameInput.pressSequentially(newName, { delay: 15 });
+    await nameInput.blur();
+  };
+
+  const registered = async () => {
+    try {
+      await expect
+        .poll(async () => ((await badge.textContent()) ?? '').trim() !== 'All changes saved', {
+          timeout: 8000,
+        })
+        .toBe(true);
+      return true;
+    } catch (_error) {
+      return false;
+    }
+  };
+
+  await typeName();
+  if (!(await registered())) {
+    await typeName();
+    await registered();
+  }
+}
+
 export async function openLinkModalAt(page: Page, x: number, y: number) {
   await page.keyboard.down('Alt');
   await page.locator('#viewer-stage').click({ position: { x, y } });

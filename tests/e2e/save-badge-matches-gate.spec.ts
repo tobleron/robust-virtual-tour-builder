@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import path from 'path';
-import { loadProjectZipAndWait, resetClientState, setupAuthentication, waitForBuilderShellReady } from './e2e-helpers';
+import { loadProjectZipAndWait, renameProject, resetClientState, setupAuthentication, waitForBuilderShellReady } from './e2e-helpers';
 
 const LINKED_ZIP = path.resolve(process.cwd(), 'tests/e2e/fixtures/tour_linked.vt.zip');
 
@@ -45,13 +45,8 @@ test('a badge that says saved means a rename gets sent', async ({ page }) => {
     if (r.method() === 'POST' && r.url().includes('/api/project/snapshot/sync')) syncs.push(r.url());
   });
   const nameInput = page.locator('#project-name-input');
-  // The name arrives with the load; typing before it lands is not this test.
-  await expect
-    .poll(async () => (await nameInput.inputValue()).length, { timeout: 30000 })
-    .toBeGreaterThan(0);
-  const before = await nameInput.inputValue();
-  await nameInput.fill(`${before} renamed`);
-  await nameInput.blur();
+  const before = (await nameInput.inputValue()) || 'tour';
+  await renameProject(page, `${before} renamed`);
 
   const gate = async () =>
     await page.evaluate(() => (window as any).__VTB_SAVE_GATE__?.slice(-3) ?? null);

@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import path from 'path';
 import { setupAIObservability } from './ai-helper';
-import { loadProjectZipAndWait, resetClientState, setupAuthentication, waitForBuilderShellReady } from './e2e-helpers';
+import { loadProjectZipAndWait, renameProject, resetClientState, setupAuthentication, waitForBuilderShellReady } from './e2e-helpers';
 
 const LINKED_ZIP = path.resolve(process.cwd(), 'tests/e2e/fixtures/tour_linked.vt.zip');
 
@@ -38,17 +38,7 @@ test('a restored project keeps autosaving after a reload', async ({ page }) => {
   page.on('request', r => {
     if (r.method() === 'POST' && r.url().includes('/api/project/snapshot/sync')) syncs.push(r.url());
   });
-  const nameInput = page.locator('#project-name-input');
-  /* The name arrives with the load, after the scenes do. Typing into the field
-     before it lands is typing for a project that is not on screen yet, and the
-     load replaces it - so the edit would be discarded and the test would fail
-     for a reason that has nothing to do with saving. Wait for the project's own
-     name to be in the field, then type over it. */
-  await expect
-    .poll(async () => (await nameInput.inputValue()).length, { timeout: 30000 })
-    .toBeGreaterThan(0);
-  await nameInput.fill('Renamed After Reload');
-  await nameInput.blur();
+  await renameProject(page, 'Renamed After Reload');
 
   await expect
     .poll(() => syncs.length, { timeout: 30000 })
