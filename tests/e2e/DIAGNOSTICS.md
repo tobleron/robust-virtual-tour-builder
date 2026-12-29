@@ -76,6 +76,32 @@ If you touch that file: clear the ref where you set it, in an effect cleanup or
 a single timer the component owns. A timer chain is not an ownership story, and
 the last of three is not "when it is safe".
 
+## Read the durations before the failures
+
+A shard that takes twice as long as its siblings is a shard that timed out, and
+its failures are the ones that look like timeouts. Check the job durations
+before believing the failure count.
+
+Dec 29: a full run reported 51 failures against a 35-failure baseline. Its shard
+6 took 32.2 minutes where the others took 15-18, and it was sharing runners with
+two other runs of the same branch. The number was real; the meaning was not.
+
+## A failure with no baseline is unmeasured, not new
+
+A diff against a run that never executed part of the suite lies in the direction
+of alarm. If the baseline cancelled a shard, everything that shard covers is
+"new" by construction.
+
+Dec 29: 16 of 19 apparently-new failures came from shard 6, which the baseline
+run had cancelled. Listed as new, they read as a regression; listed as
+unmeasured, they read as a gap in the baseline.
+
+## One full-suite run at a time, ever
+
+Focused runs are cheap and can overlap. A full run is the scarce instrument that
+decides whether anything ships, so it runs alone. A full run sharing runners with
+two others produces a number that costs more to interpret than to produce.
+
 ## Build what you committed, not what is on disk
 
 "It compiles" and "the tests pass" are claims about a commit, so check the tree
