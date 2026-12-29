@@ -108,11 +108,21 @@ Dec 29: 16 of 19 apparently-new failures came from shard 6, which the baseline
 run had cancelled. Listed as new, they read as a regression; listed as
 unmeasured, they read as a gap in the baseline.
 
-## One full-suite run at a time, ever
+## A full-suite run runs alone: nothing else starts while it is in flight
 
-Focused runs are cheap and can overlap. A full run is the scarce instrument that
-decides whether anything ships, so it runs alone. A full run sharing runners with
-two others produces a number that costs more to interpret than to produce.
+A full run is the scarce instrument that decides whether anything ships, so from
+the moment it is dispatched until it concludes, nothing else is dispatched on
+this repository - not a focused run, not a one-spec check, not a re-run of a
+shard. "Focused runs may overlap" was the earlier wording and it was wrong:
+a focused run here is a build plus six browser shards, so five of them alongside
+a full suite is thirty-odd jobs competing with the one that matters, and the
+result is a suite that fails in ways no commit explains - viewers that never
+mount, locators timing out at fifteen seconds, specs failing in clusters that
+share nothing but a machine.
+
+The 45-versus-35 comparison on 2026-12-29 was produced that way and could not be
+read. A number that costs a re-run to interpret is worse than no number: it
+invites a verdict on evidence that is about the runners, not the code.
 
 ## Build what you committed, not what is on disk
 
