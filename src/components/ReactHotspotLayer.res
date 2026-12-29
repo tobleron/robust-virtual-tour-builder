@@ -328,8 +328,36 @@ let useHotspotFrameState = (
 ) => {
   React.useEffect0(() => {
     let animationFrameId = ref(None)
+    /* What the layer was last told. The loop used to hand React three fresh
+       objects every frame, so the whole layer re-rendered about sixty times a
+       second whether or not anything moved - a cost a person feels in the viewer
+       and one that keeps every hotspot from ever holding still. A frame is not a
+       change; the camera moving is. */
+    let lastCam = ref(None)
+    let lastSceneId = ref("")
+    let cleared = ref(false)
+    let note: string => unit = kind => ignore(%raw(`(function (kind) {
+      try {
+        var w = window;
+        var c = w.__VTB_HOTSPOT_FRAMES__ || (w.__VTB_HOTSPOT_FRAMES__ = {frames: 0, renders: 0});
+        if (kind === 'frame') c.frames = c.frames + 1; else c.renders = c.renders + 1;
+      } catch (e) {}
+      return 0;
+    })`)(kind))
+    let clearOnce = () => {
+      if !cleared.contents {
+        cleared := true
+        lastCam := None
+        lastSceneId := ""
+        note("render")
+        setCam(_ => None)
+        setContainerRect(_ => None)
+        setViewerSceneId(_ => "")
+      }
+    }
 
     let rec loop = () => {
+      note("frame")
       let v = ViewerSystem.getActiveViewer()
       let svgOpt = Dom.getElementById("viewer-hotspot-lines")
 
@@ -342,9 +370,7 @@ let useHotspotFrameState = (
         }
 
         if isCriticalBusy || !ViewerSystem.isViewerReady(viewer) {
-          setCam(_ => None)
-          setContainerRect(_ => None)
-          setViewerSceneId(_ => "")
+          clearOnce()
         } else {
           let currentViewerSceneId =
             ViewerSystem.Adapter.getMetaData(viewer, "sceneId")->sceneIdFromMeta
@@ -353,21 +379,29 @@ let useHotspotFrameState = (
             let yaw = Viewer.getYaw(viewer)
             let pitch = Viewer.getPitch(viewer)
             let hfov = Viewer.getHfov(viewer)
+            let key = (yaw, pitch, hfov, rect.width, rect.height)
 
-            let newCam = ProjectionMath.makeCamState(yaw, pitch, hfov, rect)
-            setCam(_ => Some(newCam))
-            setContainerRect(_ => Some(rect))
-            setViewerSceneId(_ => currentViewerSceneId)
+            let unchanged =
+              switch lastCam.contents {
+              | Some(prev) => prev == key && lastSceneId.contents == currentViewerSceneId
+              | None => false
+              }
+
+            if !unchanged {
+              let newCam = ProjectionMath.makeCamState(yaw, pitch, hfov, rect)
+              lastCam := Some(key)
+              lastSceneId := currentViewerSceneId
+              cleared := false
+              note("render")
+              setCam(_ => Some(newCam))
+              setContainerRect(_ => Some(rect))
+              setViewerSceneId(_ => currentViewerSceneId)
+            }
           } else {
-            setCam(_ => None)
-            setContainerRect(_ => None)
-            setViewerSceneId(_ => "")
+            clearOnce()
           }
         }
-      | _ =>
-        setCam(_ => None)
-        setContainerRect(_ => None)
-        setViewerSceneId(_ => "")
+      | _ => clearOnce()
       }
       animationFrameId := Some(Window.requestAnimationFrame(loop))
     }
