@@ -92,6 +92,10 @@ test.describe('ESC Key Universal Cancel', () => {
      the app does not show. It now describes what happens: the package still
      arrives, and nothing claims the export was cancelled. */
   test('ESC during an export does not cancel it and the package still arrives', async ({ page }) => {
+    /* This test uploads two panoramas, names both rooms and then waits up to
+       90s for a package, inside a 120s default budget: it ran out of clock
+       before it ran out of app. The budget is the only thing changed here. */
+    test.setTimeout(300000);
     const download = await startPublishExport(page, 90000);
     await page.waitForTimeout(300);
     await page.keyboard.press('Escape');
