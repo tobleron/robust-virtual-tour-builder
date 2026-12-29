@@ -287,6 +287,7 @@ let renderHotspotOverlay = (
           projectedHotspots->Belt.Array.map(hotspotData => {
             linkId: hotspotData.hotspot.linkId,
             targetSceneId: hotspotData.targetSceneId,
+            coords: hotspotData.coords,
           }),
         )
         let projectedHotspotByLinkId =

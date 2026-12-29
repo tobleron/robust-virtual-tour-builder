@@ -37,10 +37,21 @@ let duplicateStackRestoreDelayMs = 240
 type duplicateStackSeed = {
   linkId: string,
   targetSceneId: option<string>,
+  coords: option<screenCoords>,
 }
 
-type duplicateTargetGroup = {
+/* A stack is several links to the same room that land on the same spot. Grouping
+   by destination alone stacked every link to that room into one column wherever
+   they were placed: five hotspots with yaws 62 degrees apart rendered at one x,
+   spaced 42px down the middle of the panorama, which is the bug a broker sees as
+   "I put it there and it went somewhere else". Two links only stack when they
+   also land within this many pixels of each other. */
+let duplicateStackThresholdPx = 18.0
+
+type duplicateStackGroup = {
+  targetSceneId: string,
   anchorLinkId: string,
+  anchorCoords: option<screenCoords>,
   nextStackIndex: int,
 }
 
@@ -60,55 +71,57 @@ type projectedHotspot = {
   targetSceneId: option<string>,
 }
 
+let coordsAreNear = (a: option<screenCoords>, b: option<screenCoords>): bool =>
+  switch (a, b) {
+  | (Some(ca), Some(cb)) =>
+    let dx = ca.x -. cb.x
+    let dy = ca.y -. cb.y
+    Math.sqrt(dx *. dx +. dy *. dy) <= duplicateStackThresholdPx
+  | _ => false
+  }
+
 let deriveDuplicateStackPlacements = (seeds: array<duplicateStackSeed>): Belt.Map.String.t<
   duplicateStackPlacement,
 > => {
-  let initialGroups: Belt.Map.String.t<duplicateTargetGroup> = Belt.Map.String.empty
-  let initialPlacements: Belt.Map.String.t<duplicateStackPlacement> = Belt.Map.String.empty
-  let (_, placements) = seeds->Belt.Array.reduce((initialGroups, initialPlacements), (
-    (groups, placements),
+  let (_, placements) = seeds->Belt.Array.reduce(([], Belt.Map.String.empty), (
+    (groups: array<duplicateStackGroup>, placements),
     seed,
   ) =>
     switch seed.targetSceneId {
     | Some(targetSceneId) if targetSceneId != "" =>
-      switch groups->Belt.Map.String.get(targetSceneId) {
-      | Some(group) =>
-        let nextGroups = groups->Belt.Map.String.set(
-          targetSceneId,
-          {
-            anchorLinkId: group.anchorLinkId,
-            nextStackIndex: group.nextStackIndex + 1,
-          },
-        )
-        let nextPlacements = placements->Belt.Map.String.set(
-          seed.linkId,
-          {
-            anchorLinkId: group.anchorLinkId,
-            stackIndex: group.nextStackIndex,
-          },
-        )
-        (nextGroups, nextPlacements)
+      let matchIndex = groups->Belt.Array.getIndexBy(group =>
+        group.targetSceneId == targetSceneId && coordsAreNear(group.anchorCoords, seed.coords)
+      )
+      switch matchIndex {
+      | Some(i) =>
+        let group = Belt.Array.getUnsafe(groups, i)
+        Belt.Array.setUnsafe(groups, i, {
+          ...group,
+          nextStackIndex: group.nextStackIndex + 1,
+        })
+        let nextPlacements = placements->Belt.Map.String.set(seed.linkId, {
+          anchorLinkId: group.anchorLinkId,
+          stackIndex: group.nextStackIndex,
+        })
+        (groups, nextPlacements)
       | None =>
-        let nextGroups = groups->Belt.Map.String.set(
-          targetSceneId,
+        let nextGroups = groups->Belt.Array.concat([
           {
+            targetSceneId,
             anchorLinkId: seed.linkId,
+            anchorCoords: seed.coords,
             nextStackIndex: 1,
           },
-        )
-        let nextPlacements = placements->Belt.Map.String.set(
-          seed.linkId,
-          {
-            anchorLinkId: seed.linkId,
-            stackIndex: 0,
-          },
-        )
+        ])
+        let nextPlacements = placements->Belt.Map.String.set(seed.linkId, {
+          anchorLinkId: seed.linkId,
+          stackIndex: 0,
+        })
         (nextGroups, nextPlacements)
       }
     | _ => (groups, placements)
     }
   )
-
   placements
 }
 
