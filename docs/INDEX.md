@@ -25,10 +25,8 @@ Project-specific mechanics, formulas, visual pipeline, and operational runbooks.
 
 **Key Documents:**
 - **[Mechanics](./project/mechanics.md)** - Workspace and state mechanics
-- **[Formulas](./project/formulas.md)** - Drag score and complexity math
 - **[Visual Pipeline](./project/visual_pipeline.md)** - Tour visual pipeline overview
 - **[Testing Strategy](./project/testing_strategy.md)** - E2E and verification approach
-- **[Dev System](./project/dev_system.md)** - `_dev-system` analyzer governance
 - **[Runbook & Audits](./project/runbook_and_audits.md)** - Performance budgets and code quality
 - **[History](./project/history.md)** - Version history and verification reports
 
@@ -48,11 +46,12 @@ Authentication, authorization, rate limiting, and legal policies.
 - **[Legal](./security/legal.md)** - Privacy Policy and Terms of Service
 
 ### [Guides](./guides/)
-Implementation guides and AI agent documentation.
+Implementation guides and release notes.
 
 **Key Documents:**
 - **[Implementation](./guides/implementation.md)** - Project-specific implementation
-- **[AI Agents](./guides/ai_agents.md)** - Agent configurations and parallelization
+- **[Release Process](./guides/release.md)** - How a release is cut
+- **[Troubleshooting](./guides/troubleshooting.md)** - Symptom to cause to fix
 
 ### [API Reference](./api/)
 Backend API specification.
@@ -70,12 +69,7 @@ Historical documents and superseded specifications.
 ### New Developers
 1. Start with **[Architecture Overview](./architecture/overview.md)**
 2. Read **[Project Mechanics](./project/mechanics.md)**
-3. Review **[Dev System](./project/dev_system.md)** for coding standards
-
-### AI Agents
-1. Read **[AI Agents Guide](./guides/ai_agents.md)**
-2. Review **[Coding Standards](../.agent/workflows/)** in `.agent/workflows/`
-3. Always use root-relative paths (`src/Main.res`)
+3. Review **[Testing Strategy](./project/testing_strategy.md)** for how changes are verified
 
 ### Operations
 1. Follow **[Deployment Guide](./operations/deployment.md)**
@@ -84,17 +78,11 @@ Historical documents and superseded specifications.
 
 ---
 
-## 📋 Coding Standards & Workflows
+## 📋 Coding Standards
 
-Located in [`.agent/workflows/`](../.agent/workflows/):
-
-- **[Functional Standards](../.agent/workflows/functional-standards.md)** - Universal functional programming principles
-- **[ReScript Standards](../.agent/workflows/rescript-standards.md)** - ReScript frontend standards
-- **[Rust Standards](../.agent/workflows/rust-standards.md)** - Rust backend standards
-- **[Testing Standards](../.agent/workflows/testing-standards.md)** - Testing methodology
-- **[Debug Standards](../.agent/workflows/debug-standards.md)** - Logging and debugging
-- **[Commit Workflow](../.agent/workflows/commit-workflow.md)** - Commit message conventions
-- **[Pre-push Workflow](../.agent/workflows/pre-push-workflow.md)** - Pre-push verification
+- **[CONTRIBUTING.md](../CONTRIBUTING.md)** - Requirements, the commands CI runs, and the branch and review rules
+- **[DEVELOPERS_README.md](../DEVELOPERS_README.md)** - Setup, the dev stack, and the test commands
+- Match the conventions of the module you are editing; the codebase is ReScript on the frontend and Rust on the backend.
 
 ---
 
@@ -138,9 +126,7 @@ Located in [`.agent/workflows/`](../.agent/workflows/):
 - **[README.md](../README.md)** - Full project documentation and feature overview
 - **[MAP.md](../MAP.md)** - Semantic codebase map with file descriptions
 - **[DATA_FLOW.md](../DATA_FLOW.md)** - Critical data flow diagrams
-- **[AGENTS.md](../AGENTS.md)** - Agent protocols and context
-- **[QWEN.md](../QWEN.md)** - Project protocols and standards
 
 ---
 
-**For questions or clarifications, refer to the relevant documentation section or check the project's task system.**
+**For questions or clarifications, refer to the relevant documentation section or open an issue.**

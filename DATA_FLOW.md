@@ -362,7 +362,6 @@ CI job
       - long simulation stability
   → writes [artifacts/perf-budget-metrics.json]
   → [scripts/check-runtime-budgets.mjs] enforces runtime thresholds
-  → [docs/_pending_integration/enterprise_reliability_performance_runbook.md] records threshold contract and before/after SLO evidence
   → CI fails on budget regression
 ```
 
@@ -418,7 +417,6 @@ CI job
 *(None currently - all detected modules have been integrated into flows.)*
 
 ## 🆕 Unmapped Modules
-(This section auto-populated by _dev-system analyzer)
 
 ---
 (Utilities and Infrastructure modules are excluded from flow documentation by design)

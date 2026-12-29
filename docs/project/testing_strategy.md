@@ -372,7 +372,6 @@ CI fails if:
 
 - **[Runbook & Audits](./runbook_and_audits.md)** - Performance budgets and code quality audits
 - **[Architecture Overview](../architecture/overview.md)** - System architecture for test planning
-- **[Dev System](./dev_system.md)** - Codebase analyzer for test coverage tracking
 
 ---
 

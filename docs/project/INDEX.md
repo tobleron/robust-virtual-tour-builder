@@ -9,23 +9,11 @@ Project-specific mechanics, formulas, visual pipeline, testing strategy, and ope
 ### [Mechanics](./mechanics.md)
 Workspace structure, initialization process, and application state mechanics.
 
-### [Formulas](./formulas.md)
-Drag score calculation, line count limits, and complexity math for the `_dev-system` analyzer.
-
 ### [Visual Pipeline](./visual_pipeline.md)
 Overview of the Virtual Tour visual pipeline including floor-plan routing and hotspot rendering.
 
 ### [Testing Strategy](./testing_strategy.md)
 End-to-end testing, optimistic update verification, and regression testing approach.
-
-### [Dev System](./dev_system.md)
-`_dev-system` analyzer for AI-native codebase governance, including split/merge calibration.
-
-**Key Topics:**
-- Drag metric and cognitive load
-- Role-based LOC limits
-- Split/merge calibration (March 2026)
-- AI agent quick start
 
 ### [Runbook & Audits](./runbook_and_audits.md)
 Operational runbooks, performance budgets, and historical codebase audits.
