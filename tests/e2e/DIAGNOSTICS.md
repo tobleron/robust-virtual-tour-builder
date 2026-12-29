@@ -177,3 +177,31 @@ The same rule covers a shard that reports success having run nothing, and a
 shard that hit the job timeout: a gate that did not measure the app has not
 measured anything, in either direction. Say which it was, plainly, before any
 number from it is used.
+
+## A harness that swallows its own failure is worse than no harness
+
+Three fake greens in one day: shards that ran no tests, a run that died on a
+dead proxy, and a probe that reported `passed` while logging three
+`LOAD_ERROR` lines - because the probe caught the failed import and continued.
+Each one produced a result that looked trustworthy.
+
+So:
+
+- A probe or spec that waits for a condition must fail when the thing it
+  exists to detect happens. If a helper catches an error to keep going, the
+  caller asserts afterwards that no such error was logged.
+- A run whose setup did not get a working stack is a harness failure, not a
+  test result, green or red.
+- When reading a run, check that the shard actually executed tests before
+  reading its conclusion.
+
+## A counter is itself a probe
+
+Tonight three counters measured the wrong thing before they measured the
+right one: all-target listeners (counted churn on detached nodes), then
+`ctx.loseContext` (WebGL exposes it on the extension, not the context), then
+`getExtension` on WebGL1 only (WebGL2 contexts were invisible). Each produced
+a confident trend that was wrong.
+
+Before believing a trend from a counter, run it against a case whose answer
+you already know.
