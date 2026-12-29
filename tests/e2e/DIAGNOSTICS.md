@@ -46,3 +46,31 @@ output is not what anyone reads six weeks later.
 `KNOWN_RED.md` in this directory is the other half: a red that is understood
 goes there with its evidence, its reproduction and the condition that removes it,
 so nobody reads it as a regression and nobody deletes it as flaky.
+
+## Ask the remote, not the worktree
+
+Any statement about what is on `main` comes from `git ls-remote origin main`, or
+from the hash in `FETCH_HEAD` after an explicit fetch of that ref. It never comes
+from `origin/main`, from a worktree, or from a commit's own diff. A
+remote-tracking ref is a cache, and a cache can be older than you think: a
+sandbox or container that restores from a saved snapshot brings its `.git` back
+as it was when the snapshot was taken.
+
+Two of us lost time to this on the same day, in two shapes:
+
+- A commit's file list read as a merge's contents. A commit that touches two
+  files says what that commit did, not what merging a branch brought in.
+- `origin/main` read as "main moved backwards". The clone had been restored from
+  a snapshot taken before that day's merges, so `git worktree add ... origin/main`
+  cut a branch from a commit that was an ancestor of the real head. Nothing was
+  wrong with main: `git ls-remote origin main` named the real head, and
+  `git merge-base --is-ancestor <old> <head>` confirmed the old commit was simply
+  older.
+
+The habit that prevents both: before cutting a branch or a worktree off `main`,
+fetch the ref explicitly and read it back.
+
+```
+git fetch origin main '+refs/heads/main:refs/remotes/origin/main'
+git rev-parse --short origin/main
+```
