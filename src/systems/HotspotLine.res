@@ -87,12 +87,31 @@ let updateLines = (viewer, state: Types.state, ~mouseEvent: option<Dom.event>=?,
 
         switch sceneToRender {
         | Some(currentScene) => {
+            let arrivalFor = (h: Types.hotspot) =>
+              switch h.targetSceneId {
+              | Some(id) =>
+                switch scenes->Belt.Array.getIndexBy(s => s.id == id) {
+                | Some(targetIndex) =>
+                  switch Belt.Array.get(scenes, targetIndex) {
+                  | Some(target) =>
+                    HotspotLineUtils.nonReturnArrivalYawPitch(target)->Option.map(((ay, ap)) => {
+                      PathInterpolation.yaw: ay,
+                      pitch: ap,
+                    })
+                  | None => None
+                  }
+                | None => None
+                }
+              | None => None
+              }
             Logic.drawPersistentLines(
               cam,
               rect,
               currentScene.hotspots,
               currentFrameIds,
               state.simulation.status,
+              ~arrivalFor,
+              (),
             )
             if state.isLinking {
               switch state.linkDraft {

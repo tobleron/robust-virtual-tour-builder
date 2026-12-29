@@ -49,15 +49,40 @@ let updatePolyLine = (
   }
 }
 
+/* A stored link frame can be identical to the point the link starts from - every
+   link created by the Add Link flow has been, because both were taken from the
+   same camera. Nothing is drawn for a pair with no extent, so the line and its
+   arrow were invisible while the link itself worked. Draw such a link toward the
+   direction navigation will arrive from instead. */
+let degeneratePair = (sy, sp, ey, ep) => Math.abs(sy -. ey) < 0.05 && Math.abs(sp -. ep) < 0.05
+
+let resolveEnd = (h: Types.hotspot, sy, sp, vf: Types.viewFrame, arrivalFor) => {
+  if degeneratePair(sy, sp, vf.yaw, vf.pitch) {
+    switch arrivalFor {
+    | Some(f) =>
+      switch f(h) {
+      | Some(p) => p
+      | None => {PathInterpolation.yaw: vf.yaw, pitch: vf.pitch}
+      }
+    | None => {PathInterpolation.yaw: vf.yaw, pitch: vf.pitch}
+    }
+  } else {
+    {PathInterpolation.yaw: vf.yaw, pitch: vf.pitch}
+  }
+}
+
 let drawSingleHotspotLine = (
   h: Types.hotspot,
   cam,
   rect,
   currentFrameIds,
   _simulationStatus: Types.simulationStatus,
+  ~arrivalFor: option<Types.hotspot => option<PathInterpolation.point>>=?,
+  (),
 ) => {
   switch (h.startYaw, h.startPitch, h.viewFrame) {
   | (Some(sy), Some(sp), Some(vf)) =>
+    let end = resolveEnd(h, sy, sp, vf, arrivalFor)
     let id = "hl_" ++ h.linkId
     Belt.MutableSet.String.add(currentFrameIds, id)
     let waypointsRaw = switch h.waypoints {
@@ -71,7 +96,7 @@ let drawSingleHotspotLine = (
 
     if Array.length(waypoints) > 0 {
       let startPt: array<PathInterpolation.point> = [{PathInterpolation.yaw: sy, pitch: sp}]
-      let endPt: array<PathInterpolation.point> = [{PathInterpolation.yaw: vf.yaw, pitch: vf.pitch}]
+      let endPt: array<PathInterpolation.point> = [end]
       let controlPoints = Belt.Array.concat(startPt, Belt.Array.concat(waypoints, endPt))
       let splinePath = getCachedSplinePath(h, controlPoints, 40)
       updatePolyLine(
@@ -87,7 +112,7 @@ let drawSingleHotspotLine = (
       )
     } else {
       let startPt: PathInterpolation.point = {PathInterpolation.yaw: sy, pitch: sp}
-      let endPt: PathInterpolation.point = {PathInterpolation.yaw: vf.yaw, pitch: vf.pitch}
+      let endPt: PathInterpolation.point = end
       let curvedPath = getCachedFloorPath(h, startPt, endPt, 40)
       updatePolyLine(
         id,
@@ -108,8 +133,8 @@ let drawSingleHotspotLine = (
       cam,
       sp,
       sy,
-      vf.pitch,
-      vf.yaw,
+      end.pitch,
+      end.yaw,
       0.0,
       rect,
       ~opacity=0.9,
