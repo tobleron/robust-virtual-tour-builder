@@ -51,8 +51,12 @@ let uploadAndProcessRaw: (
           }
         }
 
+        let lastSentBytes = 0;
+        let lastTotalBytes = 0;
         xhr.upload.onprogress = (e) => {
             if (e.lengthComputable) {
+                lastSentBytes = e.loaded;
+                lastTotalBytes = e.total;
                 // Map upload progress to the 40-75% range
                 const percent = 40 + Math.round((e.loaded / e.total) * 35);
                 const sentMB = Math.round(e.loaded / 1024 / 1024);
@@ -103,7 +107,18 @@ let uploadAndProcessRaw: (
 
         xhr.onerror = () => {
             cleanup();
-            if (!settled) { settled = true; reject(new Error("NetworkError: Export upload failed to " + backendUrl + "/api/project/create-tour-package. The backend may be unreachable.")); }
+            /* A transport failure with no status tells us almost nothing, and this
+               message was read for an hour as "the backend is down" when the
+               request had never left the page. Say what the request actually saw:
+               the URL, how much of the body went, and the XHR's own state. */
+            if (!settled) {
+              settled = true;
+              reject(new Error(
+                "NetworkError: Export upload to " + backendUrl + "/api/project/create-tour-package failed with no response" +
+                " (readyState " + xhr.readyState + ", status " + xhr.status +
+                ", sent " + lastSentBytes + " of " + lastTotalBytes + " bytes, timeout " + timeoutMs + "ms)."
+              ));
+            }
         };
         xhr.ontimeout = () => {
             cleanup();

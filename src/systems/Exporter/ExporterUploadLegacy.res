@@ -101,7 +101,7 @@ let uploadAndProcessRaw: (
 
         xhr.onerror = () => {
             cleanup();
-            if (!settled) { settled = true; reject(new Error("NetworkError: Export upload failed to " + backendUrl + "/api/project/create-tour-package. The backend may be unreachable.")); }
+            if (!settled) { settled = true; reject(new Error("NetworkError: Export upload to " + backendUrl + "/api/project/create-tour-package failed with no response (readyState " + xhr.readyState + ", status " + xhr.status + ").")); }
         };
         xhr.ontimeout = () => {
             cleanup();
