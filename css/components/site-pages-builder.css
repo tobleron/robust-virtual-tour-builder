@@ -4,7 +4,9 @@ body.builder-overlay-mode {
 
 .builder-overlay-bar {
   position: fixed;
-  top: 14px;
+  /* The blocked-builder notice owns the top of the content column; the chrome
+     steps below it instead of being covered by it. */
+  top: calc(14px + var(--boot-notice-height, 0px));
   left: calc(340px + 42px);
   right: 18px;
   z-index: 70;
