@@ -8,6 +8,12 @@ export const BUNDLE_BUDGETS = {
 };
 
 const devAutoReloadEnabled = process.env.RSBUILD_AUTO_RELOAD !== '0';
+/* The end-to-end suite sets RSBUILD_E2E. Lazy compilation serves dynamically
+   imported chunks through a dev-server proxy, and under CI load that request
+   aborts: the exporter chunk never arrives, pressing Publish does nothing, and
+   the suite tests the bundler instead of the app. Off for the tests, on for
+   people developing. */
+const e2eMode = process.env.RSBUILD_E2E === '1';
 const buildCommand = process.argv.includes('build') ? 'build' : 'dev';
 const isProductionBuild = buildCommand === 'build';
 const appMode = isProductionBuild ? 'production' : 'development';
@@ -75,6 +81,9 @@ export default defineConfig({
     },
     // Remove console logs in production
     removeConsole: true,
+  },
+  experiments: {
+    lazyCompilation: !e2eMode,
   },
   dev: {
     hmr: devAutoReloadEnabled,

@@ -152,6 +152,10 @@ export default defineConfig({
       DISABLE_TELEMETRY: 'true',
       BYPASS_AUTH: isBudgetMode ? 'true' : process.env.BYPASS_AUTH,
       VITE_BACKEND_URL: 'http://localhost:3000',
+      // The suite tests the app, not the bundler: this turns rsbuild's lazy
+      // compilation off for the E2E web server (see rsbuild.config.mjs), because
+      // a lazily loaded chunk that fails to arrive is a button that does nothing.
+      RSBUILD_E2E: '1',
     },
   },
 });
