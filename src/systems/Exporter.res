@@ -15,7 +15,18 @@ let exportTour = async (
   ~opId: option<OperationLifecycle.operationId>=?,
   publishProfiles: array<string>,
 ): result<unit, string> => {
-  let exportScenes = scenes->Belt.Array.keep(s => s.floor->String.trim != "")
+  /* A room with no floor is a room on the ground floor, not a room to leave out.
+     This used to keep only scenes with a non-empty floor, so a tour whose scenes
+     had none exported as a package with no rooms at all - silently, since the
+     package still opens. Every scene is exported now, and a missing floor is
+     read as ground. */
+  let exportScenes = scenes->Belt.Array.map(s =>
+    if s.floor->String.trim == "" {
+      {...s, floor: "ground"}
+    } else {
+      s
+    }
+  )
   Logger.warn(
     ~module_="Exporter",
     ~message="EXPORT_ENTRY",
@@ -26,14 +37,15 @@ let exportTour = async (
     }),
     (),
   )
-  /* A scene with no floor is dropped from the package, silently. That is a
-     package missing rooms the person can see in the builder, so it says so. */
-  if Belt.Array.length(exportScenes) < Belt.Array.length(scenes) {
+  let scenesWithoutFloor = scenes->Belt.Array.reduce(0, (acc, s) =>
+    s.floor->String.trim == "" ? acc + 1 : acc
+  )
+  if scenesWithoutFloor > 0 {
     Logger.warn(
       ~module_="Exporter",
-      ~message="EXPORT_DROPPED_SCENES_WITHOUT_FLOOR",
+      ~message="EXPORT_SCENES_DEFAULTED_TO_GROUND_FLOOR",
       ~data=Some({
-        "dropped": Int.toString(Belt.Array.length(scenes) - Belt.Array.length(exportScenes)),
+        "scenes": Int.toString(scenesWithoutFloor),
         "total": Int.toString(Belt.Array.length(scenes)),
       }),
       (),
