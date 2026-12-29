@@ -290,6 +290,9 @@ let useExposeScenes = (~state: state) => {
               label: scene.label,
               category: scene.category,
               sequenceId: scene.sequenceId,
+              /* Counted, not carried: a test that wants to know a link survived
+                 asks how many there are, and the links themselves stay private. */
+              hotspots: Array.isArray(scene.hotspots) ? scene.hotspots.length : 0,
             };
           });
         } catch (e) {

@@ -3,7 +3,7 @@ import path from 'path';
 import fs from 'fs';
 import { fileURLToPath } from 'url';
 import { setupAIObservability, setupAuthentication } from './ai-helper';
-import { clickStartBuildingIfVisible, waitForSidebarInteractive } from './e2e-helpers';
+import { clickStartBuildingIfVisible, loadProjectZipAndWait, waitForSidebarInteractive } from './e2e-helpers';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -79,73 +79,38 @@ test.describe('Project Persistence: Save -> Load Recovery', () => {
     const savePath = path.join(__dirname, 'temp_saved_project.zip');
     await download.saveAs(savePath);
 
-    // 3. Clear State & Reload (Simulate Reset)
-    const newBtn = page.getByLabel('New');
-    if (await newBtn.isVisible()) {
-      await newBtn.click();
-      // Expect a dialog asking to save or reset, if implemented
-      // For now, assume it might just reset or show a prompt. 
-      // If a native confirm dialog appears, playwright handles it if configured, 
-      // otherwise we reload the page to be sure.
-      await page.reload();
-    } else {
-      await page.reload();
-    }
+    /* 3. Start a new tour.
+       Wiping storage and reloading does not give an empty builder any more: the
+       app reopens the tour it had open, from the server, which is the fix that
+       stopped a broker landing in a blank builder beside their real tour. The
+       app's own way to an empty tour is the New button, and it asks first. */
+    await page.getByLabel('New').click();
+    await page.getByRole('button', { name: /Discard & New/i }).click();
+    await expect(page.locator('.scene-item')).toHaveCount(0, { timeout: 30000 });
 
-    // Hard clear to be safe
-    await page.evaluate(async () => {
-      localStorage.clear();
-      const dbs = await window.indexedDB.databases();
-      dbs.forEach(db => { if (db.name) window.indexedDB.deleteDatabase(db.name); });
-    });
-    await page.reload();
-
-    // Verify empty state
-    const sceneCount = await page.locator('.scene-item').count();
-    expect(sceneCount).toBe(0);
-
-    // 4. Load Project (Upload Zip)
-    // The load button now likely accepts .zip only as per user spec
-    const loadInput = page.locator('input[type="file"][accept*=".zip"]');
-
-    if (await loadInput.count() > 0) {
-      await loadInput.setInputFiles(savePath);
-    } else {
-      // Fallback if input is hidden behind button
-      const loadBtn = page.getByLabel('Load');
-      const fileChooserPromise = page.waitForEvent('filechooser');
-      await loadBtn.click();
-      const fileChooser = await fileChooserPromise;
-      await fileChooser.setFiles(savePath);
-    }
+    /* 4. Load Project (Upload Zip).
+       The builder has one way in for a package - the hidden #sidebar-project-upload
+       input that loadProjectZipAndWait drives - and this test's own selector for it
+       had drifted, so it fell through to a "Load" button that opens no chooser and
+       sat there until the 30s filechooser timeout. */
+    await loadProjectZipAndWait(page, savePath);
 
     // 5. Verify Restoration
     await expect(page.locator('.scene-item').nth(0)).toBeVisible({ timeout: 30000 });
     await expect(page.locator('.scene-item').nth(1)).toBeVisible();
 
-    // Verify hotspot existence via state check
-    const state = await page.evaluate(() => {
+    /* Verify the hotspot survived the round trip. The scenes hook publishes
+       what the app holds; reading __RE_STATE__.inventory by scene id returns
+       undefined because that inventory is a Belt map, which is how this suite
+       spent weeks reporting "no floor" about scenes that had one. */
+    const hasHotspots = await page.evaluate(() => {
       // @ts-ignore
-      return window.__RE_STATE__ ?? null;
+      const scenes = window.__VTB_SCENES__;
+      if (!scenes) return null;
+      return scenes.some((s: any) => typeof s.hotspots === 'number' && s.hotspots > 0);
     });
-
-    if (state && state.inventory && state.sceneOrder) {
-      // inventory is a plain object once serialized, so a Map's .get may not exist.
-      const inv: any = state.inventory;
-      const scenes = state.sceneOrder
-        .map((id: string) => (typeof inv.get === 'function' ? inv.get(id) : inv[id]))
-        .filter(Boolean)
-        .map((entry: any) => entry.scene)
-        .filter(scene => scene);
-
-      const hasHotspots = scenes.some(
-        (s: any) => Array.isArray(s.hotspots) && s.hotspots.length > 0,
-      );
-      if (!hasHotspots) console.warn('No hotspots found in state dump');
-      expect(hasHotspots).toBeTruthy();
-    } else {
-      console.warn("Could not access window.__RE_STATE__ for verification");
-    }
+    expect(hasHotspots, 'the app must publish its scenes on window.__VTB_SCENES__').not.toBeNull();
+    expect(hasHotspots).toBeTruthy();
 
     // Cleanup
     if (fs.existsSync(savePath)) {
