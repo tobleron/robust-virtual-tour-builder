@@ -35,8 +35,12 @@ let isResponseOlderThan = (_response, _maxAgeMs: float): bool =>
     }
   })(_response, _maxAgeMs)`)
 
+/* The raw block gets the argument by its ReScript name (_assets). It used to
+   call itself with a bare `assets`, which is not in scope in the compiled
+   module: install threw ReferenceError before addAll, so the worker never
+   activated and nothing was ever cached. */
 let dedupeAssets = (_assets: array<string>): array<string> =>
-  %raw(`(function(assets){ return Array.from(new Set(assets)); })(assets)`)
+  %raw(`(function(list){ return Array.from(new Set(list)); })(_assets)`)
 
 let loadManifestUrls = (~fetchManifest: unit => Promise.t<array<string>>): Promise.t<
   array<string>,
