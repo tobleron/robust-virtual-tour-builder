@@ -26,20 +26,17 @@
 ### Phase 1: Pre-Flight
 
 1. **Context Check**: Read `MAP.md` and `DATA_FLOW.md` before editing
-2. **Standards Review**: 
-   - `.agent/workflows/functional-standards.md` for logic patterns
-   - `.agent/workflows/rescript-standards.md` for ReScript conventions
-   - `.agent/workflows/rust-standards.md` for Rust conventions
+2. **Standards Review**:
+   - [CONTRIBUTING.md](../../CONTRIBUTING.md) for requirements and the commands CI runs
+   - The module you are editing for the conventions it already uses
 
 ### Phase 2: Execution
 
 **Commit Workflow:**
 ```bash
-# Standard commit (build guard, commit, push)
-./scripts/commit.sh "msg" [branch]
-
-# Fast commit (local snapshot only, no tests/push)
-./scripts/fast-commit.sh "msg"
+git add -A
+git commit -m "what changed and why"
+git push
 ```
 
 **Version Management:**
@@ -62,7 +59,7 @@ npm version patch|minor|major
 
 **Pre-Push Command:**
 ```bash
-./scripts/pre-push.sh  # Manual verification
+npm run build && npm test
 ```
 
 ## 3. State Management Architecture
@@ -303,7 +300,7 @@ Transition Flow:
 ### Migration Guidelines
 
 - **Minimize `Obj.magic`**: Avoid type-casting unless interacting with legacy JS libraries
-- **New Modules**: Follow `.agent/workflows/new-module-standards.md`
+- **New Modules**: Mirror the structure of the nearest existing module in the same layer
 - **Legacy Components**: Incrementally migrate remaining JS functions into ReScript helper modules
 
 ### Current JS Files (Intentional)
@@ -424,7 +421,6 @@ backend/
 
 - **[Visual Pipeline](./visual_pipeline.md)** - Graph-based navigation visualization
 - **[Testing Strategy](./testing_strategy.md)** - E2E and unit testing approach
-- **[Dev System](./dev_system.md)** - Codebase analyzer governance
 - **[Runbook & Audits](./runbook_and_audits.md)** - Performance budgets and code quality
 - **[Architecture Overview](../architecture/overview.md)** - System architecture patterns
 

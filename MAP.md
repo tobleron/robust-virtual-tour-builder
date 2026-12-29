@@ -10,12 +10,11 @@
 ├── [cypress/](cypress/) – Cypress test assets and specs.
 ├── [docs/](docs/) – Documentation and runbooks.
 ├── [scripts/](scripts/) – Build/test/dev automation.
-├── [tasks/](tasks/) – Task workflow files.
 ├── [dist/](dist/) – Build artifacts.
 ├── [data/](data/) – Supporting datasets.
 ├── [cache/](cache/) – Generated cache data.
 ├── [node_modules/](node_modules/) – Installed dependencies.
-└── [_dev-system/](./_dev-system/) – Analyzer, config, and dev-task generation.
+└── [tests/](tests/) – Unit, contract, and end-to-end tests.
 ```
 
 # 🗺️ Robust Virtual Tour Builder - Orchestrator Map

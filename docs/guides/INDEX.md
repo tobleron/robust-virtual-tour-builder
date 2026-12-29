@@ -1,6 +1,6 @@
 # Guides
 
-Implementation guides and AI agent configuration documentation.
+Implementation guides, release notes and troubleshooting.
 
 ---
 
@@ -15,21 +15,12 @@ Where the version lives, how the scripts bump it, and the commands that cut a re
 ### [Troubleshooting](./troubleshooting.md)
 Symptom to cause to fix, for the build, the tests, the dev server, health checks and the Docker image.
 
-### [AI Agents Guide](./ai_agents.md)
-AI agent configurations, parallelization strategies, and capacity planning.
-
-**Key Topics:**
-- Agent configurations
-- Parallelization patterns
-- Context management
-- Best practices
-
 ---
 
 ## Related Documentation
 
 - **[Architecture Documentation](../architecture/)** - Core patterns and ADRs
-- **[Project Documentation](../project/)** - Project mechanics and dev system
+- **[Project Documentation](../project/)** - Project mechanics and testing strategy
 - **[Security Documentation](../security/)** - Authentication and policies
 
 ---

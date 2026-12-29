@@ -25,8 +25,6 @@ bin/
 target/
 coverage/
 backend/target/
-_dev-system/analyzer/target/
-_dev-system/analyzer/.cargo/
 css/output.css
 
 # IDE
@@ -56,9 +54,6 @@ playwright-report/
 blob-report/
 playwright/.cache/
 
-# Ensure tasks are always tracked
-!tasks/
-
 # Temporary reports
 docs/_tmp_test_reports/
 
@@ -66,13 +61,13 @@ docs/_tmp_test_reports/
 artifacts/
 backend/temp/
 backend/logs/
-.agent/current_file_structure.md
-_dev-system/tmp/
 tmp/
 config/builder.runtime.toml
 backend/.env.local-builder
+cache/
 
 # Security
 .env
+backend/.env
 
 # Portal build output
