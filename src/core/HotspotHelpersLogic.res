@@ -208,14 +208,48 @@ let lookupHotspotLinkId = (state: state, sceneId: option<string>, hotspotIndex: 
 }
 
 let handleStartMovingHotspotState = (state: state, sceneIndex: int, hotspotIndex: int): state => {
-  let sceneId = state.sceneOrder->Belt.Array.get(sceneIndex)
-  let hotspotLinkId = lookupHotspotLinkId(state, sceneId, hotspotIndex)
+  let alreadyMovingElsewhere = switch state.movingHotspot {
+  | Some(moving) => moving.sceneIndex != sceneIndex || moving.hotspotIndex != hotspotIndex
+  | None => false
+  }
 
-  {
-    ...state,
-    movingHotspot: Some({sceneIndex, hotspotIndex, sceneId, hotspotLinkId}),
-    isLinking: false,
-    linkDraft: None,
+  if alreadyMovingElsewhere {
+    /* One move at a time. A second Move used to overwrite movingHotspot while the
+       first hotspot's drag still carried its own index, so the commit wrote the
+       pointer position into whichever hotspot was named last - the person got a
+       hotspot somewhere they never put it. Refuse the second start, and name the
+       control that ends the current one. */
+    Logger.warn(
+      ~module_="HotspotHelpersLogic",
+      ~message="MOVE_START_REFUSED_ALREADY_MOVING",
+      ~data=Some({
+        "requestedSceneIndex": sceneIndex,
+        "requestedHotspotIndex": hotspotIndex,
+      }),
+      (),
+    )
+    NotificationManager.dispatch({
+      id: "",
+      importance: Warning,
+      context: Operation("hotspot_move"),
+      message: "Finish the current move first - the centre button cancels it.",
+      details: None,
+      action: None,
+      duration: NotificationTypes.defaultTimeoutMs(Warning),
+      dismissible: true,
+      createdAt: Date.now(),
+    })
+    state
+  } else {
+    let sceneId = state.sceneOrder->Belt.Array.get(sceneIndex)
+    let hotspotLinkId = lookupHotspotLinkId(state, sceneId, hotspotIndex)
+
+    {
+      ...state,
+      movingHotspot: Some({sceneIndex, hotspotIndex, sceneId, hotspotLinkId}),
+      isLinking: false,
+      linkDraft: None,
+    }
   }
 }
 
