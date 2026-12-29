@@ -31,14 +31,58 @@ describe("ViewerFollow", () => {
     t->expect(ViewerState.state.contents.followLoopActive)->Expect.toBe(false)
   })
 
-  testAsync("updateFollowLoop should apply movement when linking", async t => {
+  testAsync("updateFollowLoop should not move the camera before a stage click sets the centre", async t => {
+    // Link mode opens with no centre: the follow loop must stay inert, or the
+    // camera pans on its own the moment the mode is entered.
+    ViewerState.state := {
+        ...ViewerState.state.contents,
+        followLoopActive: true,
+        mouseXNorm: 0.8,
+        mouseYNorm: 0.0,
+        linkingStartPoint: Nullable.null,
+      }
+
+    let mockState = {
+      ...State.initialState,
+      isLinking: true,
+    }
+    AppStateBridge.updateState(mockState)
+
+    let yawValue = ref(0.0)
+    let mockViewer = Obj.magic({
+      "getYaw": () => yawValue.contents,
+      "getPitch": () => 0.0,
+      "setYaw": (v, _rel) => yawValue := v,
+      "setPitch": (_v, _rel) => (),
+    })
+    ViewerSystem.Pool.registerInstance("panorama-a", mockViewer)
+
+    let _ = %raw(`
+      (function(){ document.body.innerHTML = '<div id="processing-ui" class="hidden"></div>' })()
+    `)
+    let _ = %raw(`
+      (function() {
+        global.capturedRaf = null;
+        window.requestAnimationFrame = (cb) => { global.capturedRaf = cb; return 1; };
+      })()
+    `)
+
+    ViewerSystem.Follow.updateFollowLoop(~getState)
+
+    t->expect(yawValue.contents)->Expect.toBe(0.0)
+    let _ = %raw(`window.requestAnimationFrame = require('node:timers').setTimeout`)
+  })
+
+  testAsync("updateFollowLoop should apply movement when linking with a centre", async t => {
     // Setup state for linking
     ViewerState.state := {
         ...ViewerState.state.contents,
         followLoopActive: true,
         mouseXNorm: 0.8, // Outside 0.5 deadzone
         mouseYNorm: 0.0, // Inside deadzone
-        linkingStartPoint: Nullable.null, // No deadzone block
+        // A stage click sets the centre; the mouse far from it is an edge-pan.
+        linkingStartPoint: Nullable.make({"x": 100.0, "y": 100.0}),
+        lastMouseEvent: Nullable.make(%raw("({clientX: 600, clientY: 100})")),
       }
 
     let mockState = {
