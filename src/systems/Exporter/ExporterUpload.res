@@ -116,7 +116,8 @@ let uploadAndProcessRaw: (
               reject(new Error(
                 "NetworkError: Export upload to " + backendUrl + "/api/project/create-tour-package failed with no response" +
                 " (readyState " + xhr.readyState + ", status " + xhr.status +
-                ", sent " + lastSentBytes + " of " + lastTotalBytes + " bytes, timeout " + timeoutMs + "ms)."
+                ", sent " + lastSentBytes + " of " + lastTotalBytes + " bytes observed, body " +
+                bodyByteCount + " bytes in " + bodyEntryCount + " entries, timeout " + timeoutMs + "ms)."
               ));
             }
         };
@@ -137,6 +138,41 @@ let uploadAndProcessRaw: (
               }
             }, 3000);
         };
+
+        /* Measure the body before it goes. A failed upload used to report
+           "sent 0 of 0 bytes", which is what an absent progress event looks
+           like - not necessarily an empty body - and that ambiguity cost a
+           morning. Count what is actually in the form and refuse to post an
+           empty package: a request that cannot possibly produce a tour should
+           say so here, in the app, rather than fail as a network error. */
+        let bodyEntryCount = 0;
+        let bodyByteCount = 0;
+        try {
+          if (typeof formData.keys === "function") {
+            for (const _key of formData.keys()) { bodyEntryCount += 1; }
+          }
+          for (const value of formData.values()) {
+            if (value && typeof value === "object" && typeof value.size === "number") {
+              bodyByteCount += value.size;
+            } else if (typeof value === "string") {
+              bodyByteCount += value.length;
+            }
+          }
+        } catch (_e) {
+          // Counting is diagnostic: never let it stop a real upload.
+        }
+
+        if (bodyEntryCount === 0 || bodyByteCount === 0) {
+          cleanup();
+          if (!settled) {
+            settled = true;
+            reject(new Error(
+              "EmptyPackage: the export form has " + bodyEntryCount + " entries and " +
+              bodyByteCount + " bytes, so there is nothing to send. Nothing was uploaded."
+            ));
+          }
+          return;
+        }
 
         xhr.responseType = "blob";
         xhr.send(formData);
