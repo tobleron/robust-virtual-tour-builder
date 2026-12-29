@@ -34,8 +34,13 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
+      # A dispatch that names specific specs gets one browser job, not six. The
+      # shard list is built here so the other five jobs do not exist at all:
+      # they used to be created, skip the test step on a step-level condition,
+      # and report success for running nothing, which reads as five green jobs
+      # of evidence and is worth less than nothing.
       matrix:
-        shard: [1, 2, 3, 4, 5, 6]
+        shard: ${{ github.event_name == 'workflow_dispatch' && inputs.specs != '' && fromJSON('[1]') || fromJSON('[1,2,3,4,5,6]') }}
     # A shard that hangs used to hold a runner for GitHub's six-hour default.
     # The slowest observed shard is about fifteen minutes; three times that is
     # still generous and turns a hang into a failed job instead of a lost day.
@@ -109,10 +114,9 @@ jobs:
         run: npx playwright install --with-deps chromium
 
       - name: Run the browser suite
-        # A dispatch that names specific specs is a focused run: one shard runs
-        # them, and the other five skip this step rather than run the same list
-        # again. Job-level conditions cannot see the matrix, so it sits here.
-        if: ${{ github.event_name != 'workflow_dispatch' || inputs.specs == '' || matrix.shard == 1 }}
+        # A focused dispatch runs the named specs here, in the one shard the
+        # matrix above created, and says so in the log so the run summary names
+        # the job that did the work.
         # No retries: with two retries and a 120 second per-test timeout, one
         # hanging spec costs six minutes and hides the next twenty failures
         # behind it. Retries come back once the suite is green.
@@ -127,6 +131,7 @@ jobs:
         env:
           E2E_SPECS: ${{ inputs.specs }}
         run: |
+          echo "Shard ${{ matrix.shard }} of ${{ strategy.job-total }}: ${E2E_SPECS:-full-suite slice}"
           if [ -n "$E2E_SPECS" ]; then
             npx playwright test --project=chromium --retries=0 $E2E_SPECS
           else
