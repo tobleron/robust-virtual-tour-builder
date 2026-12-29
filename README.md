@@ -42,12 +42,12 @@ The glass panel is the tour's own control surface: looking mode, manual, semi-au
 
 | Tour, as the client sees it | Authoring, in the builder |
 | :---: | :---: |
-| <img src="docs/images/tour-lounge.jpg" width="100%" alt="Lounge with a hotspot on the doorway"> | <img src="docs/images/editor-hotspot.jpg" width="100%" alt="Editor with a hotspot tag on a doorway"> |
+| <img src="docs/images/tour-lounge.jpg" width="400" alt="Lounge with a hotspot on the doorway"> | <img src="docs/images/editor-hotspot.jpg" width="400" alt="Editor with a hotspot tag on a doorway"> |
 | Numbered rooms, hotspots on the doorways, and a control panel the client can drive | Scenes listed by room name; place a hotspot by clicking the doorway it leads to |
 
 | Publishing | The tour on the terrace |
 | :---: | :---: |
-| <img src="docs/images/editor-publish.jpg" width="100%" alt="Publish dialog with the package options"> | <img src="docs/images/tour-terrace.jpg" width="100%" alt="The terrace scene of the demo tour"> |
+| <img src="docs/images/editor-publish.jpg" width="400" alt="Publish dialog with the package options"> | <img src="docs/images/tour-terrace.jpg" width="400" alt="The terrace scene of the demo tour"> |
 | Pick the package that fits the job, then export | Every room is a scene, and every scene is one photo |
 
 ## Why this instead of a hosted tour service
