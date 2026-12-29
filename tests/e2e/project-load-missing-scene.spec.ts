@@ -42,9 +42,16 @@ test('a scene photo that fails to load is reported instead of a slow viewer', as
       'Missing Scene',
     );
   });
+  /* The app has two sentences for this and both are the app naming the photo
+     rather than the viewer: "Project loaded, but a scene photo did not load."
+     from the load lifecycle, and "Scene <name> did not load (<code>)." from the
+     readiness path. Which one fires depends on where the failure lands, so the
+     assertion asks for the fact - a scene that did not load - instead of
+     pinning one wording. What it must not be is the viewer blamed; that is the
+     next assertion and it is unchanged. */
   await expect
     .poll(async () => page.evaluate(() => document.body.innerText || ''), { timeout: 40000 })
-    .toMatch(/scene photo did not load/i);
+    .toMatch(/did not load/i);
 
   const loadElapsed = Date.now() - startedAt;
   const bodyText = await page.evaluate(() => document.body.innerText || '');
