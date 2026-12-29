@@ -91,6 +91,13 @@ test.describe('A builder that could not reopen its tour does not save', () => {
     ).toEqual([]);
 
     // And it says why, so the user is not left guessing why nothing saves.
-    await expect(page.getByTestId('boot-restore-notice')).toContainText('Saving is off');
+    /* The sentence this asserts is the one the app ships. It used to be
+       "Saving is off until it loads, so nothing can overwrite it." as its own
+       line; the notice was shortened for legibility in bcab4701 and the reason
+       now carries it mid-sentence, lowercase. Match the sentence, not a
+       capital that no longer exists. */
+    await expect(page.getByTestId('boot-restore-notice')).toContainText(
+      'saving is off until it loads'
+    );
   });
 });
