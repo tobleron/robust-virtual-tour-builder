@@ -195,18 +195,31 @@ test.describe('Import/Export Edge Cases', () => {
     // Two rooms, one photo: the shape of a package assembled by hand or by
     // another tool.
     const zipPath = await writePackage('missing-photo-tour', 2, { includePhotos: [1] });
+
+    /* The message is a toast: it lives ten seconds, and the load below takes
+       longer than that. Waiting for it after the load would test the toast's
+       timeout instead of the app, so the wait starts here and runs alongside
+       the import. */
+    const named = page
+      .getByText(/has no image, so it will open blank/i)
+      .first()
+      .waitFor({ state: 'visible', timeout: 90000 })
+      .then(() => true)
+      .catch(() => false);
+
     await loadProjectZipAndWait(page, zipPath, 90000);
+
+    expect(
+      await named,
+      'a room whose photo is missing has to be named on screen, not left for the person to find'
+    ).toBe(true);
 
     // Nobody loses a room. The scene stays in the tour even though its photo did
     // not arrive; import used to drop what it could not load.
     await expect(page.locator('.scene-item')).toHaveCount(2, { timeout: 60000 });
 
-    // And the person is told rather than left to find a blank room: validate.rs
-    // records "Scene '<name>': Image file not found in ZIP" as a warning, and the
-    // upload report puts the counts in front of them.
-    await expect(
-      page.getByText(/Image file not found|Warnings: [1-9]/i).first(),
-    ).toBeVisible({ timeout: 30000 });
+    /* The message is asserted above, while it was on screen; the report that
+       carries it stays on the project's project.json server-side (validate.rs). */
   });
 
   test('should report a failed export instead of hanging, and keep the tour intact', async ({ page }) => {

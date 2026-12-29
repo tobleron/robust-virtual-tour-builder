@@ -22,9 +22,10 @@ let finalizeLoadedProject = async (
   ~finalizeStageStarted: ref<bool>,
 ) => {
   if !loadSettled.contents {
-    /* A saved project can carry scenes nothing links to, and the report that
-       names them used to reach nobody. */
-    ProjectSystem.notifyUnlinkedScenes(projectData)
+    /* A saved project can carry scenes nothing links to, and an imported one
+       can carry a room whose photo never arrived; the report that names both
+       used to reach nobody. One message, from one place, for every load. */
+    ProjectSystem.notifyProjectReport(projectData)
     /* Re-keying the scene-load effect and tearing down the previous viewer are
        separate decisions: the first must always happen when the project
        changes, the second only when there is something stale to clear. */

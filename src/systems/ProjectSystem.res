@@ -103,28 +103,74 @@ let processLoadedProjectData = (
    from another tool, or one whose links have not been drawn yet. Those scenes
    are kept now, and this is how the user hears about them instead of finding
    out from a scene list that looks short. */
-let notifyUnlinkedScenes = (projectData: JSON.t) => {
+/* What an imported package has to say about itself, said once.
+   The server validates the package and returns what it found in
+   project_data.validationReport - "Scene 'Room 2': Image file not found in ZIP"
+   among them. Nothing on this side read that report after an import, so a room
+   whose photo never arrived opened blank with no word to the person.
+
+   It is one message, not one per warning: a two-room package with a missing
+   photo used to raise four toasts, two of which repeated each other and one of
+   which was about a room nobody had asked about. The count leads, the first
+   thing that is wrong is named, and the full list is on the notification's
+   details for whoever wants it. */
+let notifyProjectReport = (projectData: JSON.t) => {
   let decoder = JsonCombinators.Json.Decode.object(field =>
     field.required("validationReport", JsonParsers.Shared.validationReport)
   )
   switch JsonCombinators.Json.decode(projectData, decoder) {
-  | Ok(report) if Array.length(report.orphanedScenes) > 0 =>
-    let count = Array.length(report.orphanedScenes)
-    let message = count == 1
-      ? "1 scene is not linked from another scene yet. It was kept."
-      : Int.toString(count) ++ " scenes are not linked from another scene yet. They were kept."
-    NotificationManager.dispatch({
-      id: "",
-      importance: Warning,
-      context: Operation("project_import"),
-      message,
-      details: None,
-      action: None,
-      duration: NotificationTypes.defaultTimeoutMs(Warning),
-      dismissible: true,
-      createdAt: Date.now(),
-    })
-  | _ => ()
+  | Ok(report) =>
+    let photoWarnings = report.warnings->Belt.Array.keep(w =>
+      String.includes(w, "Image file not found")
+    )
+    let orphanCount = Array.length(report.orphanedScenes)
+    let otherWarnings = Array.length(report.warnings) - Array.length(photoWarnings)
+
+    let parts = []
+    if Array.length(photoWarnings) > 0 {
+      parts->Belt.Array.push(
+        Array.length(photoWarnings) == 1
+          ? "1 room in this package has no image, so it will open blank. The room was kept."
+          : Int.toString(Array.length(photoWarnings)) ++
+            " rooms in this package have no image, so they will open blank. They were kept.",
+      )
+    }
+    if orphanCount > 0 {
+      parts->Belt.Array.push(
+        orphanCount == 1
+          ? "1 room is not linked from another room yet, so it is only reachable by name."
+          : Int.toString(orphanCount) ++
+            " rooms are not linked from another room yet, so they are only reachable by name.",
+      )
+    }
+    if Array.length(photoWarnings) == 0 && otherWarnings > 0 {
+      parts->Belt.Array.push(
+        otherWarnings == 1
+          ? "1 warning while opening this package."
+          : Int.toString(otherWarnings) ++ " warnings while opening this package.",
+      )
+    }
+
+    if Array.length(parts) > 0 {
+      let details = Array.length(report.warnings) > 0
+        ? Some(report.warnings->Belt.Array.joinWith("\n", w => w))
+        : None
+      NotificationManager.dispatch({
+        id: "",
+        importance: Warning,
+        context: Operation("project_import"),
+        message: parts->Belt.Array.joinWith(" ", p => p),
+        details,
+        action: None,
+        /* Ten seconds, not the five a generic warning gets: this names a room
+           the person has to go and fix, and five is not long enough to read it
+           and decide what to do. */
+        duration: 10000,
+        dismissible: true,
+        createdAt: Date.now(),
+      })
+    }
+  | Error(_) => ()
   }
 }
 
@@ -188,7 +234,6 @@ let loadProjectZip = (
         (),
       )
       progress(50, 100, "Processing response...", ~phase="Project Load")
-      notifyUnlinkedScenes(response.projectData)
       validateProjectStructure(response.projectData)
       ->Belt.Result.map(pd => (response.sessionId, pd))
       ->Promise.resolve
