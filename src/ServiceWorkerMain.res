@@ -82,6 +82,7 @@ let manualAssets = [
   "/index.html",
   "/early-boot.js",
   "/images/DemoTour.png",
+  "/images/blank-panorama.svg",
   "/images/logo.webp",
   "/images/logo_.png",
   "/images/robust_logo_new.png",

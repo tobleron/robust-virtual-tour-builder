@@ -48,6 +48,10 @@ backend/Cargo.lock
 backend/data/
 *.db
 
+# Cypress output (recordings and failure screenshots are never source)
+tests/cypress/videos/
+tests/cypress/screenshots/
+
 # Playwright
 test-results/
 playwright-report/
