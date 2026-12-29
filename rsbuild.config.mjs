@@ -13,7 +13,11 @@ const devAutoReloadEnabled = process.env.RSBUILD_AUTO_RELOAD !== '0';
    aborts: the exporter chunk never arrives, pressing Publish does nothing, and
    the suite tests the bundler instead of the app. Off for the tests, on for
    people developing. */
-const e2eMode = process.env.RSBUILD_E2E === '1';
+/* The suite's web server sets RSBUILD_E2E. CI also counts: a CI runner only
+   ever starts this dev server to run the browser suite, and the env has to
+   survive npm and concurrently to get here - if it does not, lazy compilation
+   is silently back on and the exporter chunk becomes a coin flip. */
+const e2eMode = process.env.RSBUILD_E2E === '1' || process.env.CI === 'true';
 const buildCommand = process.argv.includes('build') ? 'build' : 'dev';
 const isProductionBuild = buildCommand === 'build';
 const appMode = isProductionBuild ? 'production' : 'development';
@@ -97,17 +101,17 @@ export default defineConfig({
   server: {
     proxy: {
       '/api': {
-        target: 'http://127.0.0.1:8080',
+        target: 'http://127.0.0.1:8081',
         changeOrigin: true,
         secure: false,
       },
       '/session': {
-        target: 'http://127.0.0.1:8080',
+        target: 'http://127.0.0.1:8081',
         changeOrigin: true,
         secure: false,
       },
       '/health': {
-        target: 'http://127.0.0.1:8080',
+        target: 'http://127.0.0.1:8081',
         changeOrigin: true,
         secure: false,
       },
