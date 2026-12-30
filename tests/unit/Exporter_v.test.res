@@ -92,7 +92,11 @@ let createScene = (id, name) => {
   {
     id,
     name,
-    file: Url(""),
+    /* A scene whose file is Url("") is refused outright by packaging ("has no
+       image: the project holds no file for this scene", ExporterPackaging.res).
+       These tests are about fetching a scene's image - retries, XHR errors, the
+       dev token - so the scene has to name one. */
+    file: Url("/images/scene1.webp"),
     tinyFile: None,
     originalFile: None,
     hotspots: [],
@@ -180,7 +184,7 @@ describe("Exporter", () => {
         return Promise.resolve({
           ok: true,
           status: 200,
-          blob: () => Promise.resolve(new Blob(["content"], {type: "text/plain"}))
+          blob: () => Promise.resolve(new Blob(["content"], {type: "image/webp"}))
         })
       })
     `)
@@ -223,7 +227,7 @@ describe("Exporter", () => {
         return Promise.resolve({
           ok: true,
           status: 200,
-          blob: () => Promise.resolve(new Blob(["content"], {type: "text/plain"}))
+          blob: () => Promise.resolve(new Blob(["content"], {type: "image/webp"}))
         })
       })
     `)
@@ -259,7 +263,7 @@ describe("Exporter", () => {
       globalThis.fetch = vi.fn((u) => Promise.resolve({
           ok: true,
           status: 200,
-          blob: () => Promise.resolve(new Blob(["content"], {type: "text/plain"}))
+          blob: () => Promise.resolve(new Blob(["content"], {type: "image/webp"}))
       }))
     `)
 
@@ -317,7 +321,7 @@ describe("Exporter", () => {
       globalThis.fetch = vi.fn((u) => Promise.resolve({
           ok: true,
           status: 200,
-          blob: () => Promise.resolve(new Blob(["content"], {type: "text/plain"}))
+          blob: () => Promise.resolve(new Blob(["content"], {type: "image/webp"}))
       }))
     `)
     let _ = mockXHR(200, %raw(`new Blob(["zip"], {type: "application/zip"})`))
@@ -392,7 +396,7 @@ describe("Exporter", () => {
       globalThis.fetch = vi.fn((u) => Promise.resolve({
           ok: true,
           status: 200,
-          blob: () => Promise.resolve(new Blob(["content"], {type: "text/plain"}))
+          blob: () => Promise.resolve(new Blob(["content"], {type: "image/webp"}))
       }))
     `)
 
@@ -461,7 +465,7 @@ describe("Exporter", () => {
       globalThis.fetch = vi.fn((u) => Promise.resolve({
           ok: true,
           status: 200,
-          blob: () => Promise.resolve(new Blob(["content"], {type: "text/plain"}))
+          blob: () => Promise.resolve(new Blob(["content"], {type: "image/webp"}))
       }))
     `)
 
@@ -522,7 +526,7 @@ describe("Exporter", () => {
       m.mockResolvedValue({
         ok: true,
         status: 200,
-        blob: () => Promise.resolve(new Blob(["mock-scene"], {type: "application/octet-stream"}))
+        blob: () => Promise.resolve(new Blob(["mock-scene"], {type: "image/webp"}))
       })
     }`)(fetchMock)
 
