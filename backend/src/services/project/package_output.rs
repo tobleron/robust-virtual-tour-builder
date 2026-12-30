@@ -123,11 +123,11 @@ pub(super) fn third_party_notices(lib_names: &[String]) -> Result<String, String
          only; it is not the licence for the tour itself.\n",
     );
     for notice in libraries {
-        text.push_str("\n");
+        text.push('\n');
         text.push_str(&"-".repeat(78));
-        text.push_str("\n");
+        text.push('\n');
         text.push_str(notice);
-        text.push_str("\n");
+        text.push('\n');
     }
     Ok(text)
 }
