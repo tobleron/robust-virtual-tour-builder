@@ -84,3 +84,33 @@ test('a draft written during an outage is restored after a reload', async ({ pag
   await expect(nameInput).toHaveValue('Outage Draft Survives', { timeout: 30000 });
   await expect(page.getByTestId('save-status')).toHaveText('All changes saved', { timeout: 40000 });
 });
+
+/**
+ * The other half of the draft restore: when the image really is gone, the work
+ * still comes back. The old gate discarded the whole draft because one scene's
+ * image did not answer, which loses typed work to protect a file that is not
+ * coming - and the builder already has an honest way to say a panorama is
+ * missing.
+ */
+test('a draft whose image is gone is restored with that scene marked missing', async ({ page }) => {
+  test.setTimeout(240000);
+  await openSavedProject(page);
+  const fault = failSyncUntilCleared(page);
+
+  const nameInput = page.locator('#project-name-input');
+  await nameInput.fill('Outage Draft Survives');
+  await nameInput.blur();
+  await expect.poll(() => fault.served, { timeout: 30000 }).toBeGreaterThan(2);
+  fault.failing = false;
+
+  // The first scene's photo is gone from the server: every image request 404s.
+  await page.route((url) => url.pathname.includes('/file/'), async (route) => {
+    await route.fulfill({ status: 404, contentType: 'text/plain', body: 'gone' });
+  });
+
+  await page.reload();
+  await waitForBuilderShellReady(page);
+
+  await expect(nameInput).toHaveValue('Outage Draft Survives', { timeout: 40000 });
+  await expect(page.getByTestId('viewer-image-missing')).toBeVisible({ timeout: 40000 });
+});
