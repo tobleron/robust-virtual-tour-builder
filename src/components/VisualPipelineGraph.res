@@ -171,13 +171,23 @@ let build = (
     }
   })
 
+  /* The step this scene plays in the route, if the timeline has one. Every node
+     used to carry timelineId: None, and the removal handler only acts on
+     Some(timelineId) - so right-clicking a node did nothing at all: nodes 3
+     before and after, timeline 2 before and after. A guard that could never be
+     satisfied, again. */
+  let timelineIdForScene = sceneId =>
+    timeline
+    ->Belt.Array.getBy(item => item.sceneId == sceneId)
+    ->Option.map(item => item.id)
+
   let nodes =
     orderedScenes
     ->Belt.Array.keep(scene => includedSceneIds->Belt.MutableSet.String.has(scene.id))
     ->Belt.Array.mapWithIndex((idx, scene) => {
       {
         id: nodeIdForScene(scene.id),
-        timelineId: None,
+        timelineId: timelineIdForScene(scene.id),
         representedSceneId: scene.id,
         sourceSceneId: scene.id,
         linkId: scene.id,
