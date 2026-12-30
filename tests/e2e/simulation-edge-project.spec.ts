@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import path from 'path';
-import { loadProjectZipAndWait, resetClientState, setupAuthentication } from './e2e-helpers';
+import { loadProjectZipAndWait, readSceneHotspotSummary, resetClientState, setupAuthentication } from './e2e-helpers';
 
 // The only test in this file asserts that simulation advances scenes, which
 // needs a tour with hotspots to advance along. edge.zip is a single scene with
@@ -41,17 +41,15 @@ test.describe('Simulation Play Button: Edge Project', () => {
       console.warn('Warning: Project has only one scene or scenes not loaded properly in sidebar.');
     }
 
-    // Check for hotspots/auto-forward in all scenes
-    const scenesWithMovement = await page.evaluate(() => {
-      const state = ((window as any).__RE_STATE__ ?? (window as any).store?.getState?.() ?? null);
-      const scenes = state?.project?.scenes ?? [];
-      return scenes.map((s: any, i: number) => ({
-        index: i,
-        name: s.name,
-        hotspotCount: s.hotspots?.length ?? 0,
-        isAutoForward: s.isAutoForward || false
-      })).filter((s: any) => s.hotspotCount > 0 || s.isAutoForward);
-    });
+    // Check for hotspots/auto-forward in all scenes. Scenes live in
+    // __RE_STATE__.inventory (a Belt map) ordered by sceneOrder - there is no
+    // state.project.scenes, and reading it reported zero hotspots on a healthy
+    // project.
+    const sceneSummary = await readSceneHotspotSummary(page);
+    const scenesWithMovement = sceneSummary.scenes.filter(
+      (s) => s.hotspotCount > 0 || s.isAutoForward,
+    );
+    console.log(`State scene summary: ${JSON.stringify(sceneSummary)}`);
     console.log(`Scenes with movement (hotspots or AF): ${scenesWithMovement.length} / ${sceneCount}`);
     if (scenesWithMovement.length > 0) {
       console.log(`First scene with movement: index ${scenesWithMovement[0].index}, count: ${scenesWithMovement[0].hotspotCount}, AF: ${scenesWithMovement[0].isAutoForward}`);

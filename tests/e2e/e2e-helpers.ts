@@ -552,3 +552,46 @@ export async function nameAllRooms(page: Page, names?: string[]) {
     await page.waitForTimeout(500);
   }
 }
+
+/* Read scenes and their hotspots out of the builder's own state.
+   __RE_STATE__ has no `project` key: scenes live in `inventory`, a Belt map
+   (a balanced tree of {l, v, r} nodes), ordered by `sceneOrder`. Specs that
+   read state.project.scenes read undefined and report zero hotspots on a
+   perfectly healthy project, so use this instead. */
+export async function readSceneHotspotSummary(page: Page) {
+  return page.evaluate(() => {
+    const st: any = (window as any).__RE_STATE__ ?? (window as any).store?.getState?.() ?? null;
+    const nodes: any[] = [];
+    const walk = (node: any) => {
+      if (!node || typeof node !== 'object') return;
+      walk(node.l);
+      if (node.v !== undefined) nodes.push(node.v);
+      walk(node.r);
+    };
+    walk(st?.inventory ?? null);
+    const byId = new Map<string, any>();
+    for (const n of nodes) {
+      const scene = n?.scene ?? n;
+      if (scene && typeof scene === 'object' && scene.id) byId.set(String(scene.id), scene);
+    }
+    const order: string[] = Array.isArray(st?.sceneOrder) ? st.sceneOrder : [];
+    const scenes = order.map((id, index) => {
+      const scene = byId.get(String(id)) ?? {};
+      const hotspots = Array.isArray(scene.hotspots) ? scene.hotspots : [];
+      return {
+        index,
+        id: String(id),
+        name: scene.name ?? null,
+        hotspotCount: hotspots.length,
+        linkIds: hotspots.map((h: any) => h?.linkId ?? null),
+        isAutoForward: !!scene.isAutoForward,
+      };
+    });
+    return {
+      sceneCount: scenes.length,
+      totalHotspots: scenes.reduce((acc, s) => acc + s.hotspotCount, 0),
+      scenes,
+      activeIndex: st?.activeIndex ?? null,
+    };
+  });
+}
