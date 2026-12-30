@@ -97,15 +97,42 @@ let initialize = (id, config) => {
                the view the person is left looking at, and recording it made the
                restore land a few degrees short of the camera. Record once the
                camera has settled instead. */
-            let settleId = Window.setTimeout(() => {
+            /* Pannellum's inertia keeps the camera moving for an unpredictable
+               time after mouseup - measured here at more than 450ms, which is
+               why a fixed delay recorded a value short of the resting camera.
+               Poll instead and record once the camera has stopped moving, with
+               a ceiling so a viewer that never settles still gets a write. */
+            let lastYaw = ref(Viewer.getYaw(v))
+            let stableSamples = ref(0)
+            let ticks = ref(0)
+            let tick = () => {
+              ticks := ticks.contents + 1
               if Viewer.isLoaded(v) {
-                ViewerState.recordSessionViewForCurrentScene(
-                  Viewer.getYaw(v),
-                  Viewer.getPitch(v),
-                )
+                let yaw = Viewer.getYaw(v)
+                let pitch = Viewer.getPitch(v)
+                if Math.abs(yaw -. lastYaw.contents) < 0.01 {
+                  stableSamples := stableSamples.contents + 1
+                } else {
+                  stableSamples := 0
+                }
+                lastYaw := yaw
+                if stableSamples.contents >= 2 || ticks.contents >= 20 {
+                  ViewerState.recordSessionViewForCurrentScene(yaw, pitch)
+                  true
+                } else {
+                  false
+                }
+              } else {
+                true
               }
-            }, 450)
-            let _ = settleId
+            }
+            let rec loop = () => {
+              if !tick() {
+                let _ = Window.setTimeout(loop, 100)
+                ()
+              }
+            }
+            let _ = Window.setTimeout(loop, 100)
             let _ = AppContext.getBridgeState()
             AppContext.getBridgeDispatch()(
               Actions.UpdateViewMirror(finalYaw, finalPitch),

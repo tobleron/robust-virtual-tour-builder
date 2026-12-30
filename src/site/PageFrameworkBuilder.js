@@ -25,6 +25,21 @@ function syncBuilderBootOverlay() {
   if (!overlay) return;
   const active = Boolean(window.__VTB_BOOT_PROJECT_PENDING__);
   overlay.hidden = !active;
+  if (active) {
+    /* The overlay blocks the stage while a tour loads, so it has to say so.
+       It used to be an eight-per-cent tint and nothing else: the stage looked
+       ready and silently ignored the pointer, which reads as a broken builder
+       rather than a loading one. */
+    const message = window.__VTB_BOOT_PROJECT_MESSAGE__ || 'Opening your tour...';
+    if (overlay.dataset.message !== message) {
+      overlay.dataset.message = message;
+      overlay.innerHTML =
+        '<div class="builder-boot-overlay-card">' +
+        '<span class="builder-boot-overlay-spinner" aria-hidden="true"></span>' +
+        '<span class="builder-boot-overlay-text">' + escapeHtml(message) + '</span>' +
+        '</div>';
+    }
+  }
   document.body.classList.toggle('project-load-mode', active);
 }
 

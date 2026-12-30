@@ -95,6 +95,40 @@ body.builder-overlay-mode {
   z-index: 85;
   background: rgba(7, 18, 36, 0.08);
   pointer-events: auto;
+  /* It swallows the pointer while a tour loads, so it says what it is doing. */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.builder-boot-overlay[hidden] {
+  display: none;
+}
+
+.builder-boot-overlay-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 18px;
+  border-radius: 12px;
+  background: rgba(7, 18, 36, 0.82);
+  color: #f8fafc;
+  font-size: 13px;
+  font-weight: 500;
+  box-shadow: 0 10px 30px rgba(7, 18, 36, 0.25);
+}
+
+.builder-boot-overlay-spinner {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid rgba(248, 250, 252, 0.35);
+  border-top-color: #f8fafc;
+  animation: builder-boot-spin 0.8s linear infinite;
+}
+
+@keyframes builder-boot-spin {
+  to { transform: rotate(360deg); }
 }
 
 .builder-modal-backdrop {

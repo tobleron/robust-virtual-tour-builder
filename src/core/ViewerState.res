@@ -84,6 +84,14 @@ showing. Empty id means the viewer has not loaded a scene yet. */
    slightly different camera than the one that was left. */
 let recordSessionViewForCurrentScene = (yaw, pitch) => {
   let sceneId = state.contents.sessionViewSceneId
+  if sceneId == "" {
+    Logger.warn(
+      ~module_="SessionView",
+      ~message="SESSION_VIEW_SKIPPED_NO_SCENE",
+      ~data=Some({"yaw": Float.toString(yaw)}),
+      (),
+    )
+  }
   if sceneId != "" {
     Dict.set(state.contents.sessionViews, sceneId, {"yaw": yaw, "pitch": pitch})
     Logger.warn(
