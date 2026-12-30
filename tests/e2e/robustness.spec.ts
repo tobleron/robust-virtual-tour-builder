@@ -378,34 +378,45 @@ test.describe('Application Robustness', () => {
 
     test('Retry with Exponential Backoff', async ({ page }) => {
       let attemptCount = 0;
-      await page.route('**/api/project/save', async (route) => {
+      const attemptTimes: number[] = [];
+      // A save is a snapshot sync: measured 9:28pm, the request the save button
+      // produces is POST /api/project/snapshot/sync. The old mock watched
+      // /api/project/save, which this app no longer calls, so it counted zero.
+      await page.route('**/api/project/snapshot/sync', async route => {
         attemptCount++;
-        // Fail enough times to reach attempt 2 (Call 1 + Retry 1 + Retry 2)
+        attemptTimes.push(Date.now());
+        // Fail twice so the client has to retry, then succeed: the save still
+        // has to land.
         if (attemptCount < 3) {
           await route.fulfill({ status: 500, body: 'Temporary Error' });
         } else {
-          await route.fulfill({ status: 200, body: '{}' });
+          // The shape the app decodes for a sync (ProjectApi.snapshotSyncDecoder);
+          // an empty object fails the decode and the save reads as an error.
+          await route.fulfill({
+            status: 200,
+            json: { sessionId: 'test-session-id', updatedAt: new Date().toISOString(), sceneCount: 1, hotspotCount: 0 },
+          });
         }
       });
 
-      const saveBtn = page.getByRole('button', { name: 'Save to Server', exact: true });
-      await saveBtn.click();
+      // The save control opens the Save Project dialog; the dialog's server
+      // button is what makes the request. Clicking the control alone saved
+      // nothing, which is why this test used to measure no attempts at all.
+      await confirmServerSave(page);
 
-      // Check if retries are happening by verifying attemptCount on server side
-      await expect.poll(async () => attemptCount).toBeGreaterThan(1);
+      await expect.poll(() => attemptCount, { timeout: 30000 }).toBe(3);
 
-      // Expected: Shows retry notification on 2nd attempt (Retry #2)
-      // Note: First retry happens quickly. Second one backs off.
-      // Relax expectation to allow for race conditions in notification display
-      const retryNotification = page.locator('text=/Retrying request.../i');
-      if (await retryNotification.isVisible()) {
-        await expect(retryNotification).toBeVisible();
-      } else {
-      }
+      // The gap between attempts has to grow, or it is a loop, not a backoff.
+      expect(attemptTimes.length).toBe(3);
+      const firstGap = attemptTimes[1] - attemptTimes[0];
+      const secondGap = attemptTimes[2] - attemptTimes[1];
+      expect(
+        secondGap,
+        `retry gaps did not grow (${firstGap}ms then ${secondGap}ms)`,
+      ).toBeGreaterThan(firstGap);
 
-      // Expected: Eventually succeeds
-      await expect(page.locator('text=/Project saved successfully/i')).toBeVisible({ timeout: 15000 });
-      expect(attemptCount).toBe(3);
+      // The save lands once the retries succeed, and the person is told so.
+      await expect(page.locator('text=/All changes saved/i').first()).toBeVisible({ timeout: 15000 });
     });
   });
 
