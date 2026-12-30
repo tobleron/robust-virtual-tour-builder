@@ -10,6 +10,23 @@ let wait = (ms: int): Promise.t<unit> =>
     let _ = Window.setTimeout(() => resolve(), ms)
   })
 
+/* The toast is rendered on a frame after the dispatch. A fixed 100ms was enough
+on an idle machine and not on a loaded one: the test then read zero alerts and
+failed, with nothing wrong in the app. Wait for the condition with a deadline. */
+let waitFor = (check: unit => bool, timeoutMs: int): Promise.t<bool> =>
+  Promise.make((resolve, _reject) => {
+    let started = Date.now()
+    let rec tick = () =>
+      if check() {
+        resolve(true)
+      } else if Date.now() - started > timeoutMs->Int.toFloat {
+        resolve(false)
+      } else {
+        let _ = Window.setTimeout(tick, 25)
+      }
+    tick()
+  })
+
 describe("notification announcements", () => {
   testAsync("a toast is announced once, by its own live region", async t => {
     NotificationManager.clear()
@@ -31,18 +48,19 @@ describe("notification announcements", () => {
       dismissible: true,
       createdAt: Date.now(),
     })
-    await wait(100)
+    let alertCount = () =>
+      JsHelpers.from(Dom.querySelectorAll(container, "[role=\"alert\"]"))->Array.length
+    let appeared = await waitFor(() => alertCount() == 1, 5000)
 
     switch Nullable.toOption(Dom.getElementById("viewer-notifications-container")) {
     | Some(host) =>
       t
       ->expect(Dom.getAttribute(host, "aria-live")->Nullable.toOption->Option.getOr(""))
       ->Expect.toBe("")
-      t
-      ->expect(JsHelpers.from(Dom.querySelectorAll(container, "[role=\"alert\"]"))->Array.length)
-      ->Expect.toBe(1)
     | None => t->expect(false)->Expect.toBe(true)
     }
+    t->expect(appeared)->Expect.toBe(true)
+    t->expect(alertCount())->Expect.toBe(1)
 
     NotificationManager.clear()
     Dom.removeElement(container)

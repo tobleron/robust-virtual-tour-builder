@@ -90,6 +90,22 @@ describe("ViewerUI", () => {
       let _ = Window.setTimeout(() => resolve(), ms)
     })
 
+  /* Poll a condition instead of sleeping a fixed time: the fixed sleeps were
+  what made this file fail under a loaded machine. */
+  let waitFor = (check: unit => bool, timeoutMs: int): Promise.t<bool> =>
+    Promise.make((resolve, _reject) => {
+      let started = Date.now()
+      let rec tick = () =>
+        if check() {
+          resolve(true)
+        } else if Date.now() - started > timeoutMs->Int.toFloat {
+          resolve(false)
+        } else {
+          let _ = Window.setTimeout(tick, 25)
+        }
+      tick()
+    })
+
   beforeEach(() => {
     OperationLifecycle.reset()
     InteractionGuard.clear()
@@ -321,11 +337,14 @@ describe("ViewerUI", () => {
       }),
     )
 
-    await wait(100)
-
-    // Search for GO button specifically
-    let goBtn = Dom.querySelector(Dom.documentBody, "button.bg-primary\\/10")
-    t->expect(Nullable.toOption(goBtn)->Belt.Option.isSome)->Expect.toBe(true)
+    /* The menu is rendered on a React frame after the EventBus dispatch. A
+    fixed 100ms was enough on an idle machine and not on a loaded one, where the
+    test read "no button" and failed with nothing wrong in the app. Wait for the
+    condition with a deadline instead of for a duration. */
+    let hasGoButton = () =>
+      Dom.querySelector(Dom.documentBody, "button.bg-primary\\/10")->Nullable.toOption->Belt.Option.isSome
+    let appeared = await waitFor(hasGoButton, 5000)
+    t->expect(appeared)->Expect.toBe(true)
 
     Dom.removeElement(container)
   })
