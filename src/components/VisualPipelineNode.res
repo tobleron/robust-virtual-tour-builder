@@ -13,9 +13,6 @@ let make = (
   ~onHoverStart: (option<Types.scene>, string) => unit,
   ~onHoverEnd: unit => unit,
 ) => {
-  ignore(onHoverStart)
-  ignore(onHoverEnd)
-
   let handleClick = (e: ReactEvent.Mouse.t) => {
     ReactEvent.Mouse.preventDefault(e)
     if !interactionDisabled {
@@ -38,14 +35,19 @@ let make = (
     }
   }
 
+  /* The hover preview lives above this node: VisualPipeline keeps the preview
+     state and passes these callbacks down, and this component ignored them, so
+     hovering a square could never show the thumbnail it was written to show.
+     onHoverStart carries the scene and the link, which is what the preview
+     needs to find the thumbnail. */
   let localHandleMouseEnter = _e => {
-    /* Hover effects disabled */
-    ()
+    if !interactionDisabled {
+      onHoverStart(scene, item.linkId)
+    }
   }
 
   let localHandleMouseLeave = _e => {
-    /* Hover effects disabled */
-    ()
+    onHoverEnd()
   }
 
   let color = if isAutoForward {

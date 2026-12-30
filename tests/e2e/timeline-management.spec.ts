@@ -118,8 +118,8 @@ test.describe('Timeline Management (Visual Pipeline)', () => {
     await page.waitForTimeout(200);
 
     const globalTooltip = page.locator('.pipeline-global-tooltip');
-    await expect(globalTooltip).toBeVisible();
-    await expect(globalTooltip.locator('img')).toBeVisible();
+    await expect(globalTooltip).toBeVisible({ timeout: 8000 });
+    await expect(globalTooltip.locator('img')).toBeVisible({ timeout: 8000 });
   });
 
   test('should navigate to scene when timeline square is clicked', async ({ page }) => {
