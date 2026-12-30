@@ -181,12 +181,7 @@ pub(super) fn write_shared_assets(
     let mut lib_names: Vec<String> = package_assets.lib_assets.keys().cloned().collect();
     lib_names.sort();
     let notices = third_party_notices(&lib_names)?;
-    super::write_zip_file(
-        zip,
-        options,
-        "THIRD-PARTY-NOTICES.txt",
-        notices.as_bytes(),
-    )?;
+    super::write_zip_file(zip, options, "THIRD-PARTY-NOTICES.txt", notices.as_bytes())?;
 
     Ok(())
 }
@@ -549,11 +544,8 @@ mod third_party_notice_tests {
 
     #[test]
     fn a_package_ships_one_pannellum_notice_for_its_two_files() {
-        let text = third_party_notices(&[
-            "pannellum.css".to_string(),
-            "pannellum.js".to_string(),
-        ])
-        .expect("pannellum has a notice");
+        let text = third_party_notices(&["pannellum.css".to_string(), "pannellum.js".to_string()])
+            .expect("pannellum has a notice");
         assert!(text.contains("Permission is hereby granted"));
         assert!(text.contains("Copyright (c) 2011-2026 Matthew Petroff"));
         assert_eq!(
@@ -565,11 +557,9 @@ mod third_party_notice_tests {
 
     #[test]
     fn a_library_without_a_notice_stops_the_export() {
-        let error = third_party_notices(&[
-            "pannellum.js".to_string(),
-            "mystery.min.js".to_string(),
-        ])
-        .expect_err("an unknown library must not ship unattributed");
+        let error =
+            third_party_notices(&["pannellum.js".to_string(), "mystery.min.js".to_string()])
+                .expect_err("an unknown library must not ship unattributed");
         assert!(error.contains("mystery.min.js"));
     }
 }
