@@ -152,7 +152,12 @@ test.describe('T1790: Second Scene Waypoint Animation Edge Case', () => {
         return {
           time: Date.now(),
           activeIndex: state?.activeIndex ?? -1,
-          activeSceneId: state?.inventory?.[state?.sceneOrder?.[state?.activeIndex]]?.scene?.name ?? null,
+          /* __RE_STATE__.inventory is a Belt red-black tree, so indexing it by
+             scene id returns undefined - every snapshot in this test recorded a
+             null active scene and any assertion built on it measured nothing.
+             The app publishes window.__VTB_SCENES__, one entry per scene in
+             scene order, which is the same thing the sidebar shows. */
+          activeSceneId: ((window as any).__VTB_SCENES__ ?? [])[state?.activeIndex ?? -1]?.name ?? null,
           visitedLinkIds: state?.simulation?.visitedLinkIds ?? [],
           simulationStatus: state?.simulation?.status ?? 'unknown',
           navigationFsm: state?.navigationState?.navigationFsm ?? 'unknown',
