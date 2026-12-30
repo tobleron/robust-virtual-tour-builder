@@ -294,10 +294,16 @@ let _ = describe("TourTemplates", () => {
     t->expectToContain(html, "function resetAutoTourManifestCursor()")
     t->expectToContain(html, "function resolveAutoTourManifestStep(sceneId)")
     t->expectToContain(html, "function buildPlaybackTargetFromAutoTourStep(sceneId)")
-    t->expectToContain(
-      html,
-      "if (resolvedSceneId && homeSceneId && autoTourManifestCursor > 0 && resolvedSceneId === homeSceneId) {",
+    /* The home-scene early return used to be asserted here, which locked the
+    defect in: it ended an auto tour the moment the route came back to the first
+    scene, even with steps left. What must be present instead is the exhaustion
+    check, which is what actually ends a tour. */
+    t
+    ->expect(
+      String.includes(html, "autoTourManifestCursor > 0 && resolvedSceneId === homeSceneId"),
     )
+    ->Expect.toBe(false)
+    t->expectToContain(html, "if (Number.isInteger(startIndex) && startIndex >= autoTourSteps.length) return -1;")
     t->expectToContain(html, "fromManifest: true,")
     t->expectToContain(html, "const manifestPlaybackTarget =")
     t->expectToContain(
