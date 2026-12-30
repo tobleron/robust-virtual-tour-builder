@@ -92,10 +92,10 @@ test.describe('T1790: Second Scene Waypoint Animation Edge Case', () => {
         await page.keyboard.down('Alt');
         await stage.click({ position: { x: Math.round(box.width / 2), y: Math.round(box.height / 2) } });
         await page.keyboard.up('Alt');
-        if (await page.locator('[role="dialog"]').first().isVisible({ timeout: 8000 }).catch(() => false)) {
+        if (await page.locator('[role="dialog"]').first().isVisible({ timeout: 20000 }).catch(() => false)) {
           await page.selectOption('#link-target', { index: 1 }).catch(() => {});
-          await page.getByRole('button', { name: 'Save Link' }).click({ timeout: 8000 }).catch(() => {});
-          await page.waitForTimeout(1200);
+          await page.getByRole('button', { name: 'Save Link' }).click({ timeout: 20000 }).catch(() => {});
+          await page.waitForTimeout(1500);
         }
       }
     } catch (error) {
@@ -103,6 +103,11 @@ test.describe('T1790: Second Scene Waypoint Animation Edge Case', () => {
     }
     const timelineLength = await page.evaluate(() => ((window as any).__RE_STATE__?.timeline ?? []).length);
     console.log('Timeline entries after setup:', timelineLength);
+    /* Fail here, not four assertions later. The setup above is silent when the
+       dialog does not open in time, and the tests then report a simulation that
+       never advanced - which reads as a product bug. If the link was not made,
+       say so. */
+    expect(timelineLength, 'setup must leave the tour with a timeline step to walk').toBeGreaterThan(0);
     
     // Debug: Check viewer containers
     console.log('=== Checking Viewer Containers ===');
