@@ -295,7 +295,6 @@ pub(super) async fn load_dashboard_project(
         .cloned()
         .ok_or(AppError::Unauthorized("Authentication required".into()))?;
     let session_id = path.into_inner();
-    let user_root = StorageManager::get_user_path(&user.id).map_err(AppError::IoError)?;
     let project_dir =
         StorageManager::get_user_project_path(&user.id, &session_id).map_err(AppError::IoError)?;
     let project_data = project_snapshot::read_snapshot(&project_dir)?;
