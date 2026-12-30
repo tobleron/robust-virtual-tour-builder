@@ -31,6 +31,13 @@ let make = React.memo((
   let (targetSceneId, setTargetSceneId) = React.useState(_ => None)
   let currentSceneId = Belt.Array.get(SceneInventory.getActiveScenes(state.inventory, state.sceneOrder), state.activeIndex)->Option.map(s => s.id)
 
+  /* handleMenuOpenChange is memoised with no deps, so it keeps the closure it
+     was built with. Read the live scene id through a ref instead: the captured
+     one is whatever was active when this component first mounted, which is why
+     the menu used to rename the previous room. */
+  let currentSceneIdRef = React.useRef(currentSceneId)
+  currentSceneIdRef.current = currentSceneId
+
   let activeScenes = SceneInventory.getActiveScenes(state.inventory, state.sceneOrder)
   let snapshotIndex = switch targetSceneId {
   | Some(id) => activeScenes->Belt.Array.getIndexBy(s => s.id == id)
@@ -40,7 +47,7 @@ let make = React.memo((
   let handleMenuOpenChange = React.useMemo0(() =>
     isOpen => {
       if isOpen {
-        setTargetSceneId(_ => currentSceneId)
+        setTargetSceneId(_ => currentSceneIdRef.current)
       }
       setIsLabelMenuOpen(_ => isOpen)
       if !isOpen {
