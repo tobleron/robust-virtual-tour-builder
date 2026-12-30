@@ -75,7 +75,11 @@ test.describe('T1533 hotspot overlap reproduction (layan_complete_tour.zip)', ()
     // necessarily the one under the pointer.
     const hotspotMainButton = page.locator('[id^="hs-react-"] .hs-hotspot-control--center').first();
     await expect(hotspotMainButton).toBeVisible({ timeout: 45000 });
-    await hotspotMainButton.hover();
+    // Hover has the same actionability problem as the click did: when another
+    // hotspot control covers the point, Playwright refuses. Hover the point.
+    const hoverBox = await hotspotMainButton.boundingBox();
+    if (!hoverBox) throw new Error('A01 hotspot has no box to hover');
+    await page.mouse.move(hoverBox.x + hoverBox.width / 2, hoverBox.y + hoverBox.height / 2);
     await page.waitForTimeout(2000);
 
     const overlapProbe = await page.evaluate((): OverlapProbe => {
