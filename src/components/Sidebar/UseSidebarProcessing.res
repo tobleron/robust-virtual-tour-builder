@@ -80,6 +80,15 @@ let useTourNameSync = (sceneSlice: AppContext.sceneSlice, dispatch: AppContext.d
     lastScenes.current = scenesKey
     if projectReplaced {
       note("projectReplaced", actual, local)
+      /* A different set of rooms is not always a different project: an upload
+         landing, a rename pass or a reorder changes the key while the project
+         and its name stay put. The name the project reports has not moved, so
+         typing in the field belongs to the project still on screen, and
+         resetting the field here threw it away - a name typed in the window an
+         upload opens was replaced by the auto-generated one. */
+      if actual == expected && dirty.current {
+        note("projectReplaced-kept-typing", actual, local)
+      } else {
       dirty.current = false
       lastStateTourName.current = actual
       expectedTourName.current = actual
@@ -87,6 +96,7 @@ let useTourNameSync = (sceneSlice: AppContext.sceneSlice, dispatch: AppContext.d
         setLocalName(_ => actual)
       }
       dirty.current = false
+      }
     } else if actual != lastStateTourName.current {
       note("adopted", actual, local)
       lastStateTourName.current = actual
