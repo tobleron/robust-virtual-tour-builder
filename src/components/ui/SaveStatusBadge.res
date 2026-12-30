@@ -21,7 +21,10 @@ let make = (~onRetry: unit => unit, ~onLoadTheirs: unit => unit) => {
   | SaveStatus.Failed(_) | SaveStatus.Paused | SaveStatus.Conflict => "text-red-600"
   }
 
-  <div className="flex items-center gap-2" dataTestId="save-status">
+  /* Announced to screen readers: save state is the one status the editor
+     keeps changing, and the builder had no live region at all once a project
+     was open (the only one existed in the empty shell). */
+  <div className="flex items-center gap-2" dataTestId="save-status" role="status" ariaLive=#polite>
     {if draftNotice {
       /* The project on screen is not the last thing the person worked on, and
          the difference is only on this device. Say so instead of claiming the
