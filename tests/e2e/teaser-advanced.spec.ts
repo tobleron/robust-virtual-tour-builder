@@ -61,6 +61,27 @@ test.describe('Teaser Advanced Features', () => {
     // The links have to reach the project, not just close the dialog: the
     // viewer renders one hotspot per saved link, and each one carries a target.
     await expect(page.locator('[id^="hs-react-"]')).toHaveCount(3, { timeout: 15000 });
+
+    await nameAllRooms(page);
+  }
+
+  // A project with unnamed rooms cannot be teased or exported, and the app says
+  // so: "Export blocked: Scenes 1, 2 have no room name yet. Name each room from
+  // the ... menu on its scene row". The refusal is correct, so the project these
+  // tests build has to name its rooms before it asks for a teaser.
+  async function nameAllRooms(page: any) {
+    const rows = page.locator('.scene-item');
+    const count = await rows.count();
+    for (let i = 0; i < count; i++) {
+      const row = rows.nth(i);
+      await row.locator('button[aria-label^="Actions for"]').click();
+      await page.getByText('Name this room', { exact: true }).click();
+      const input = page.getByTestId('scene-room-name-input');
+      await expect(input).toBeVisible({ timeout: 5000 });
+      await input.fill(`Room ${i + 1}`);
+      await input.press('Enter');
+      await expect(input).toBeHidden({ timeout: 5000 });
+    }
   }
 
   test('should use Cinematic style (default, only working style)', async ({ page }) => {
