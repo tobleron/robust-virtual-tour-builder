@@ -212,6 +212,8 @@ let flushNow = (~state: state, ~reason: string) => {
   }
 }
 
+let discarding = ref(false)
+
 let initSubscriber = (
   ~getState: unit => state,
   ~onChange: state => unit,
@@ -238,7 +240,7 @@ let initSubscriber = (
     }
 
     switch (localAutosaveEnabled, lastSaveTimeout.contents) {
-    | (true, Some(_)) => performSave(state)
+    | (true, Some(_)) if !discarding.contents => performSave(state)
     | _ => ()
     }
   }
@@ -252,6 +254,15 @@ let initSubscriber = (
 
 let clearSession = () => {
   PersistenceLayerRecovery.clearSession(~legacyKey=key, ~manifestKey, ~sliceKey)
+}
+
+/* Throwing the local copy away on purpose (the person chose the server's
+   version). The unload flush has to stand down too: it runs on the reload that
+   follows and would otherwise write the discarded state straight back as a
+   draft, which is why the badge kept saying the work was not saved. */
+let discardLocalCopy = () => {
+  discarding := true
+  clearSession()
 }
 
 let decodeManifest = (json: JSON.t): option<sliceManifest> => {

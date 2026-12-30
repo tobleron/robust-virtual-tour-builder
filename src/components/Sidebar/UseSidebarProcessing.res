@@ -2,7 +2,14 @@ open ReBindings
 
 @scope(("window", "location")) @val external reload: unit => unit = "reload"
 
-let reloadPage = () => reload()
+let reloadPage = () => {
+  /* "Load theirs" means the person chose the server's copy. Clear the local
+     autosave first: without this the reload restores the draft that was just
+     discarded and the badge keeps saying the work is not saved, over a project
+     the person explicitly picked. */
+  PersistenceLayer.discardLocalCopy()
+  reload()
+}
 
 /* Which scenes are on screen, as one string: a different set of rooms means a
    different project arrived, however the slice was rebuilt. */

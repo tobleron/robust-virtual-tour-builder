@@ -96,7 +96,19 @@ let make = React.memo((
             )
             SaveStatus.requestRetry()
           }}
-          onLoadTheirs={() => UseSidebarProcessing.reloadPage()}
+          onLoadTheirs={() => {
+            /* "Load theirs" means the person chose the server's copy, so the
+               draft for this project has to go with it. The draft record lives
+               in localStorage (DraftRecord), not in the autosave store: leaving
+               it behind is why the next load found a draft it could not apply
+               and the badge said "Not saved - last session's changes were not
+               restored" over a project they had just picked. */
+            switch AppStateBridge.getState().sessionId {
+            | Some(id) => DraftRecord.clear(~projectId=id)
+            | None => ()
+            }
+            UseSidebarProcessing.reloadPage()
+          }}
         />
       </div>
     </div>
