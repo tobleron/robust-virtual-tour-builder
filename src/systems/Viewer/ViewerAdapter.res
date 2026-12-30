@@ -22,7 +22,70 @@ a project, an autosave payload, or anything the server stores. */
 let recordSessionView = (v, yaw, pitch) =>
   ViewerState.recordSessionView(getSceneId(asCustom(v))->Option.getOr(""), yaw, pitch)
 
+/* Exactly one pair of stage handlers per container, and that pair belongs to
+the viewer it was created for. initialize() runs more than once for a load and
+the container element is reused, so attaching handlers on every call stacked a
+new pair each time: one mouseup then ran three handlers, whose viewers were not
+the one on screen, and each wrote its own - zero - camera into the session view.
+Detaching before attaching makes the attach idempotent, and destroy removes only
+the pair it owns. */
+let detachStageHandlers = (_element, _v): unit =>
+  %raw(`(function(el, viewer){
+    var prev = el.__vtbStageHandlers;
+    if (prev) {
+      el.removeEventListener("mousedown", prev.down);
+      el.removeEventListener("mouseup", prev.up);
+      if (prev.viewer && prev.viewer.__vtbStageHandlers === prev) {
+        prev.viewer.__vtbStageHandlers = null;
+      }
+      el.__vtbStageHandlers = null;
+    }
+    if (viewer && viewer.__vtbStageHandlers) {
+      var own = viewer.__vtbStageHandlers;
+      if (own.element) {
+        own.element.removeEventListener("mousedown", own.down);
+        own.element.removeEventListener("mouseup", own.up);
+        if (own.element.__vtbStageHandlers === own) {
+          own.element.__vtbStageHandlers = null;
+        }
+      }
+      viewer.__vtbStageHandlers = null;
+    }
+  })(_element, _v)`)
+
+let registerStageHandlers = (_element, _v, _down, _up): unit =>
+  %raw(`(function(el, viewer, downHandler, upHandler){
+    var record = { element: el, down: downHandler, up: upHandler, viewer: viewer };
+    el.__vtbStageHandlers = record;
+    viewer.__vtbStageHandlers = record;
+  })(_element, _v, _down, _up)`)
+
+/* One viewer DOM per container. A second load creates a new viewer in the same
+element, and pannellum appends its own container instead of replacing what is
+already there, so the first load's canvas stayed behind and #panorama-a ended up
+holding two. Whatever a previous viewer left in the container is removed first;
+this is the same idempotence the stage handlers get below. */
+let clearStaleViewerDom = (_id): unit =>
+  %raw(`(function(containerId){
+    var el = document.getElementById(containerId);
+    if (!el) return;
+    /* Pannellum puts its own nodes straight into the target element:
+       div.pnlm-render-container (holding the canvas), div.pnlm-ui, and in some
+       versions a div.pnlm-container wrapper. Measured after a second load:
+       two div.pnlm-render-container children, each with a canvas. Remove any
+       direct child pannellum owns, plus a bare canvas, and leave anything the
+       app itself put there alone. */
+    var kids = Array.prototype.slice.call(el.children);
+    for (var i = 0; i < kids.length; i++) {
+      var node = kids[i];
+      var cls = typeof node.className === "string" ? node.className : "";
+      var isPannellum = node.tagName === "CANVAS" || cls === "pnlm-container" || cls.indexOf("pnlm-") === 0 || cls.indexOf("pnlm-") > 0;
+      if (isPannellum && node.parentNode === el) el.removeChild(node);
+    }
+  })(_id)`)
+
 let initialize = (id, config) => {
+  clearStaleViewerDom(id)
   let v = Pannellum.viewer(id, config)
 
   let lastDown = ref(None)
@@ -30,15 +93,15 @@ let initialize = (id, config) => {
   let elOpt = Dom.getElementById(id)
   switch Nullable.toOption(elOpt) {
   | Some(element) =>
-    Dom.addEventListener(element, "mousedown", e => {
+    let handleDown = e => {
       let clientX = e->Dom.clientX->Int.toFloat
       let clientY = e->Dom.clientY->Int.toFloat
       lastDown := Some((clientX, clientY, Date.now()))
       // A press always precedes a real click, so it clears any stale flag.
       ViewerState.state := {...ViewerState.state.contents, ignoreNextStageClick: false}
-    })
+    }
 
-    Dom.addEventListener(element, "mouseup", e => {
+    let handleUp = e => {
       if Viewer.isLoaded(v) {
         let clientX = e->Dom.clientX->Int.toFloat
         let clientY = e->Dom.clientY->Int.toFloat
@@ -105,7 +168,12 @@ let initialize = (id, config) => {
         }
       }
       lastDown := None
-    })
+    }
+
+    detachStageHandlers(element, v)
+    Dom.addEventListener(element, "mousedown", handleDown)
+    Dom.addEventListener(element, "mouseup", handleUp)
+    registerStageHandlers(element, v, handleDown, handleUp)
   | None => Logger.warn(~module_="ViewerSystem", ~message="CONTAINER_NOT_FOUND_FOR_EVENTS", ())
   }
 
@@ -138,6 +206,18 @@ let destroy = v => {
       } catch(e) {
         logDestroyWarning(e);
       }
+
+      try {
+        var stage = v.__vtbStageHandlers;
+        if (stage && stage.element) {
+          stage.element.removeEventListener("mousedown", stage.down);
+          stage.element.removeEventListener("mouseup", stage.up);
+          if (stage.element.__vtbStageHandlers === stage) {
+            stage.element.__vtbStageHandlers = null;
+          }
+        }
+        v.__vtbStageHandlers = null;
+      } catch(e) {}
 
       try {
         v._sceneId = null;
