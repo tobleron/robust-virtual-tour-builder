@@ -155,6 +155,14 @@ test.describe('Export Templates', () => {
     expect(names).toContain('web_only/index.html');
     expect(names).toContain('web_only/libs/pannellum.js');
     expect(names).toContain('web_only/libs/pannellum.css');
+
+    // A published package is a copy, and MIT asks for its notice to travel with
+    // every copy. The one-line comment at the top of the bundled file names the
+    // project; it is not the permission notice.
+    expect(names).toContain('THIRD-PARTY-NOTICES.txt');
+    const notices = await zip.file('THIRD-PARTY-NOTICES.txt')!.async('string');
+    expect(notices).toContain('Permission is hereby granted');
+    expect(notices).toContain('Copyright (c) 2011-2026 Matthew Petroff');
     expect(names.some(n => n.startsWith('web_only/assets/images/') && n.endsWith('.webp'))).toBe(true);
     // The desktop build is the Standalone HTML option and is off by default.
     expect(names.some(n => n.startsWith('desktop/'))).toBe(false);

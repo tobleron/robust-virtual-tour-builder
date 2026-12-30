@@ -62,6 +62,76 @@ pub(super) fn write_root_launcher(
     )
 }
 
+/// A published package is a copy, and MIT asks for its notice to travel with
+/// every copy. The bundled viewer carries only a one-line comment naming the
+/// project, so the notice has to be written into the package itself.
+///
+/// The list is built from the libraries the package actually ships, not from a
+/// list kept by hand: a library that arrives without a notice stops the export
+/// rather than shipping unattributed.
+const PANNELLUM_NOTICE: &str = "Pannellum 2.5.7
+https://github.com/mpetroff/pannellum
+
+MIT License
+
+Copyright (c) 2011-2026 Matthew Petroff
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of
+this software and associated documentation files (the \"Software\"), to deal in
+the Software without restriction, including without limitation the rights to
+use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software is furnished to do so,
+subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
+IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.";
+
+fn notice_for_library(lib_name: &str) -> Option<&'static str> {
+    if lib_name == "pannellum.js" || lib_name == "pannellum.css" {
+        Some(PANNELLUM_NOTICE)
+    } else {
+        None
+    }
+}
+
+/// The text of THIRD-PARTY-NOTICES.txt for a package shipping `lib_names`.
+pub(super) fn third_party_notices(lib_names: &[String]) -> Result<String, String> {
+    let mut libraries: Vec<&str> = Vec::new();
+    for name in lib_names {
+        let notice = notice_for_library(name).ok_or_else(|| {
+            format!(
+                "The package ships {name}, which has no third-party notice. An export will not publish a copy of a library without its licence notice; add the notice to package_output.rs before shipping it."
+            )
+        })?;
+        if !libraries.contains(&notice) {
+            libraries.push(notice);
+        }
+    }
+    libraries.sort();
+
+    let mut text = String::from(
+        "THIRD-PARTY NOTICES\n\n\
+         This package includes the third-party components listed below. Each is distributed\n\
+         under its own licence, reproduced here in full. This file covers those components\n\
+         only; it is not the licence for the tour itself.\n",
+    );
+    for notice in libraries {
+        text.push_str("\n");
+        text.push_str(&"-".repeat(78));
+        text.push_str("\n");
+        text.push_str(notice);
+        text.push_str("\n");
+    }
+    Ok(text)
+}
+
 pub(super) fn write_shared_assets(
     zip: &mut ZipWriter<std::fs::File>,
     options: SimpleFileOptions,
@@ -107,6 +177,16 @@ pub(super) fn write_shared_assets(
             )?;
         }
     }
+
+    let mut lib_names: Vec<String> = package_assets.lib_assets.keys().cloned().collect();
+    lib_names.sort();
+    let notices = third_party_notices(&lib_names)?;
+    super::write_zip_file(
+        zip,
+        options,
+        "THIRD-PARTY-NOTICES.txt",
+        notices.as_bytes(),
+    )?;
 
     Ok(())
 }
@@ -460,5 +540,36 @@ mod tests {
         assert!(minified_str.contains("Hello Tour"));
         assert!(!minified_str.contains("const value = 1 + 2;"));
         assert!(!minified_str.contains('\n'));
+    }
+}
+
+#[cfg(test)]
+mod third_party_notice_tests {
+    use super::*;
+
+    #[test]
+    fn a_package_ships_one_pannellum_notice_for_its_two_files() {
+        let text = third_party_notices(&[
+            "pannellum.css".to_string(),
+            "pannellum.js".to_string(),
+        ])
+        .expect("pannellum has a notice");
+        assert!(text.contains("Permission is hereby granted"));
+        assert!(text.contains("Copyright (c) 2011-2026 Matthew Petroff"));
+        assert_eq!(
+            text.matches("MIT License").count(),
+            1,
+            "the same library shipped as two files is one notice, not two"
+        );
+    }
+
+    #[test]
+    fn a_library_without_a_notice_stops_the_export() {
+        let error = third_party_notices(&[
+            "pannellum.js".to_string(),
+            "mystery.min.js".to_string(),
+        ])
+        .expect_err("an unknown library must not ship unattributed");
+        assert!(error.contains("mystery.min.js"));
     }
 }
