@@ -131,8 +131,12 @@ let script = `
     function findAutoTourManifestStepIndex(sceneId, startIndex) {
       const resolvedSceneId = resolveExistingSceneId(sceneId) ?? normalizeSceneId(sceneId);
       if (!resolvedSceneId || autoTourSteps.length === 0) return -1;
+      /* Past the last step there is nothing left to play. Clamping the start
+      index to the last step instead made an exhausted route find its final step
+      again, so the tour repeated it rather than ending. */
+      if (Number.isInteger(startIndex) && startIndex >= autoTourSteps.length) return -1;
       const normalizedStartIndex = Number.isInteger(startIndex) && startIndex >= 0
-        ? Math.min(startIndex, autoTourSteps.length - 1)
+        ? startIndex
         : 0;
       return autoTourSteps.findIndex((step, idx) => {
         if (idx < normalizedStartIndex) return false;
@@ -168,10 +172,11 @@ let script = `
     }
     function buildPlaybackTargetFromAutoTourStep(sceneId) {
       const resolvedSceneId = resolveExistingSceneId(sceneId) ?? normalizeSceneId(sceneId);
-      const homeSceneId = resolveExistingSceneId(firstSceneId);
-      if (resolvedSceneId && homeSceneId && autoTourManifestCursor > 0 && resolvedSceneId === homeSceneId) {
-        return null;
-      }
+      /* No special case for the home scene. A route may come back to the first
+      scene and carry on from it, and this used to return null the moment the
+      tour was home again after the first step, which ended the tour at the
+      return. What ends a tour is having no further step in the manifest, which
+      resolveAutoTourManifestStep already answers. */
       const step = resolveAutoTourManifestStep(sceneId);
       if (!step || !step.hotspot) return null;
       const targetSceneId = resolveExistingSceneId(step?.targetSceneId) ?? normalizeSceneId(step?.targetSceneId);
