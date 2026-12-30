@@ -267,6 +267,19 @@ let make = React.memo((
        level down: the person knows they cannot publish, not what to do about
        it. This names the rooms holding the tour, and goes the moment the last
        one has a name. */
+    /* The Teaser button is disabled until the tour has three links, and a
+       disabled button that does not say why is the dead click one level down:
+       the person knows they cannot make a teaser, not what to do about it.
+       This says what is missing and goes as soon as the links are there. */
+    {if !teaserReady && Array.length(unnamedRooms) == 0 {
+      <p dataTestId="teaser-gate-notice" className="text-[11px] leading-tight text-amber-200/90 px-1">
+        {React.string(
+          "A teaser needs at least three links between rooms to walk. Add a link from the viewer, then try again.",
+        )}
+      </p>
+    } else {
+      React.null
+    }}
     {if Array.length(unnamedRooms) > 0 {
       let first = Belt.Array.getUnsafe(unnamedRooms, 0)
       let message = if Array.length(unnamedRooms) == 1 {
