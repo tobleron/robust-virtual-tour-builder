@@ -150,19 +150,27 @@ let restoreNewerLocalDraft = (
             | None => false
             }) =>
           PendingDraftRestore.assetsResolve(~sessionId, ~projectData=session.projectData)
-          ->Promise.then(ok => {
-            if ok {
-              PendingDraftRestore.stage(
-                ~projectId=sessionId,
-                ~baseVersion=record.baseVersion,
-                ~projectData=session.projectData,
-              )
-              bootNote("RESTORE staged: same base, assets resolve")
-              PendingDraftRestore.reload()
-            } else {
-              SaveStatus.setDraftNotRestored(true)
-              bootNote("draft kept: its images do not resolve")
-            }
+          ->Promise.then(allAssetsResolve => {
+            /* Advisory, not fatal. A draft whose image has not uploaded yet is
+               still the only copy of the person's work, and the viewer already
+               says "this panorama is missing" honestly when a scene image fails
+               to load (ViewerMissingImages marks the url and the card renders).
+               Discarding a whole edit because one room's photo is not on the
+               server yet loses typed work to protect a file that will arrive -
+               and it fires in the ordinary case, not just the exotic one. */
+            PendingDraftRestore.stage(
+              ~projectId=sessionId,
+              ~baseVersion=record.baseVersion,
+              ~projectData=session.projectData,
+            )
+            bootNote(
+              if allAssetsResolve {
+                "RESTORE staged: same base, assets resolve"
+              } else {
+                "RESTORE staged: same base, some images unresolved (the viewer marks them)"
+              },
+            )
+            PendingDraftRestore.reload()
             Promise.resolve()
           })
           ->ignore
