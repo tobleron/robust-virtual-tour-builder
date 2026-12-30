@@ -95,6 +95,12 @@ test.describe('Full Workflow: Upload -> Link -> Export', () => {
     });
     await expect(dialog.getByText(/no room name yet/i)).toBeVisible({ timeout: 30000 });
 
+    // The refusal dialog is modal: leaving it open makes the sidebar
+    // non-interactive, and the next load then waits out its own timeout
+    // ("Sidebar did not become interactive"). Close it first.
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden({ timeout: 15000 });
+
     // 4. Export a tour that passes the same gate: the labelled fixture has room
     // names on both scenes and a link in each direction.
     await loadProjectZipAndWait(page, LABELLED_TOUR, 90000);
@@ -176,6 +182,8 @@ test.describe('Full Workflow: Upload -> Link -> Export', () => {
     expect(desktopHtml).toContain('mode-shortcut-key');
     expect(desktopHtml).toContain('viewer-floor-tags-export');
     expect(desktopHtml).toContain('FLOOR_TAG_SHORTCUT_PAGE_SIZE');
-    expect(desktopHtml).toMatch(/"floor"\s*:\s*"first"/);
+    // The tour data is embedded as a JS object literal with template-string
+    // values, so the floor reads floor:`first`, not "floor":"first".
+    expect(desktopHtml).toMatch(/floor\s*:\s*[`"]first[`"]/);
   });
 });
