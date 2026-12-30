@@ -1,11 +1,13 @@
 open Vitest
 
-/* The session working view is UI runtime state: it is recorded only for the
-scene the camera is armed on, and it is cleared by the same reset that clears
-the rest of the viewer state, which is what runs on project load, project
-switch and new project. */
+/* The session working view is UI runtime state: it is recorded under the
+viewer's own scene id, which is the scene whose camera was dragged. It used to
+also require that id to match an "armed" scene, and that comparison could only
+ever drop a real write - a drag that ended during a swap reported an id the
+armed field had not caught up with yet, so the write vanished. Only an empty id,
+which means the viewer has not loaded a scene, is skipped. */
 describe("SessionView", () => {
-  test("records only for the armed scene", t => {
+  test("records under the viewer's own scene id", t => {
     ViewerState.resetState()
     ViewerState.state := {...ViewerState.state.contents, sessionViewSceneId: "scene-a"}
 
@@ -14,8 +16,9 @@ describe("SessionView", () => {
     ViewerState.recordSessionView("", 7.0, 0.0)
 
     t->expect(Dict.get(ViewerState.state.contents.sessionViews, "scene-a")->Option.isSome)->Expect.toBe(true)
-    t->expect(Dict.get(ViewerState.state.contents.sessionViews, "scene-b")->Option.isSome)->Expect.toBe(false)
-    t->expect(Dict.keysToArray(ViewerState.state.contents.sessionViews)->Array.length)->Expect.toBe(1)
+    t->expect(Dict.get(ViewerState.state.contents.sessionViews, "scene-b")->Option.isSome)->Expect.toBe(true)
+    t->expect(Dict.get(ViewerState.state.contents.sessionViews, "")->Option.isSome)->Expect.toBe(false)
+    t->expect(Dict.keysToArray(ViewerState.state.contents.sessionViews)->Array.length)->Expect.toBe(2)
   })
 
   test("resetState clears the session views", t => {
