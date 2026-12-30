@@ -168,7 +168,17 @@ test.describe('T1533 hotspot overlap reproduction (layan_complete_tour.zip)', ()
       [clickX, clickY] as [number, number],
     );
     console.log('TOP_AT_POINT ' + JSON.stringify(topAtPoint));
+    // The overlap assertion: what sits on top at the hotspot's own centre has to
+    // be a hotspot control, not the SVG guide overlay underneath it.
+    expect(topAtPoint.hotspot, JSON.stringify(topAtPoint)).toBeTruthy();
+
     await page.mouse.click(clickX, clickY);
+
+    // In the builder a hotspot click opens its action menu, and the menu's GO is
+    // what navigates; a plain click only navigates in the exported tour.
+    const goButton = page.getByRole('button', { name: 'GO' });
+    await expect(goButton).toBeVisible({ timeout: 20000 });
+    await goButton.click();
     await waitForNavigationStabilization(page, 45000);
     await page.waitForFunction(
       () => {
