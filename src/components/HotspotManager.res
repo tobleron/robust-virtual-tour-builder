@@ -109,19 +109,8 @@ let handleAddHotspot = async (sceneIndex: int, hotspot: Types.hotspot) => {
   )
 }
 
-let handleDeleteHotspot = async (sceneIndex: int, hotspotIndex: int) => {
-  let _ = await OptimisticAction.execute(
-    ~action=Actions.RemoveHotspot(sceneIndex, hotspotIndex),
-    ~apiCall=state => {
-      switch state.sessionId {
-      | Some(sid) =>
-        let projectData = ProjectSystem.encodeProjectFromState(state)
-        Api.ProjectApi.saveProject(sid, projectData)
-      | None => Promise.resolve(Ok())
-      }
-    },
-  )
-}
+let handleDeleteHotspot = (sceneIndex: int, hotspotIndex: int) =>
+  HotspotDeleteAction.deleteHotspot(sceneIndex, hotspotIndex)
 
 let handleUpdateSceneMetadata = async (sceneIndex: int, metadata: JSON.t) => {
   let _ = await OptimisticAction.execute(

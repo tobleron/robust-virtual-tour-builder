@@ -162,7 +162,7 @@ let handleDeleteClick = (
   e,
   ~sceneIndex: int,
   ~hotspotIndex: int,
-  ~dispatch: Actions.action => unit,
+  ~dispatch as _dispatch: Actions.action => unit,
   ~setFlickerRed: (bool => bool) => unit,
   ~setIsDeleteCollapsing: (bool => bool) => unit,
   ~setIsDeleting: (bool => bool) => unit,
@@ -187,7 +187,12 @@ let handleDeleteClick = (
               setIsDeleting(_ => true)
               let _ = setTimeout(
                 () => {
-                  dispatch(Actions.RemoveHotspot(sceneIndex, hotspotIndex))
+                  /* One delete, two ways in. This is the hover control's route
+                     and the menu's "Delete Link" is the other; both used to
+                     carry their own implementation, and only the menu's saved
+                     the removal to the project. The animation is this route's
+                     own; the deletion is the shared one. */
+                  HotspotDeleteAction.deleteHotspot(sceneIndex, hotspotIndex)->ignore
                   NotificationManager.dispatch({
                     id: "",
                     importance: Info,

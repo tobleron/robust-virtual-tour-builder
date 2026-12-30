@@ -355,7 +355,9 @@ let make = (
               </span>
             </div>
             // LEFT BUTTON (Delete)
-            <div
+            <button
+              type_="button"
+              ariaLabel="Delete Hotspot"
               className={`hs-hotspot-control hs-hotspot-control--secondary hs-hotspot-control--delete absolute inset-0 rounded-md flex items-center justify-center z-10 cursor-pointer
                          transition-all duration-300 ease-out 
                          opacity-0 translate-x-0
@@ -375,7 +377,7 @@ let make = (
               title="Delete Hotspot"
             >
               <LucideIcons.Trash2.make className="text-white" size=14 strokeWidth=3.0 />
-            </div>
+            </button>
           </>
         : React.null}
     </div>
