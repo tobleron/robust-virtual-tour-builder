@@ -99,7 +99,7 @@ test.describe('Performance & Load Testing', () => {
         // Wait for the last item to be rendered (virtualized)
         // The list renders labels with spaces normalized to underscores
         // ("125_Scene_30"), so the old /Scene 199/ pattern could never match.
-        await expect(page.locator('.scene-item h4', { hasText: /Scene[ _]199/ })).toBeVisible({ timeout: 10000 });
+        await expect(page.locator('.scene-item h2', { hasText: /Scene[ _]199/ })).toBeVisible({ timeout: 10000 });
 
         const end = Date.now();
 
@@ -114,7 +114,7 @@ test.describe('Performance & Load Testing', () => {
              if (sidebar) sidebar.scrollTop = 100 * 72;
         });
 
-        const item100 = page.locator('.scene-item h4', { hasText: /Scene[ _]100/ });
+        const item100 = page.locator('.scene-item h2', { hasText: /Scene[ _]100/ });
         await item100.click();
 
         // Check parent for active state.
@@ -199,7 +199,7 @@ test.describe('Performance & Load Testing', () => {
             // Wait for item to appear and click
             // Labels render with underscores ("Scene_5"), so match either form
             // and anchor the end so "Scene 5" cannot match "Scene 50".
-            const item = page.locator('.scene-item h4', {
+            const item = page.locator('.scene-item h2', {
                 hasText: new RegExp(`Scene[ _]${targetIndex}(?![0-9])`),
             });
             await item.click();
