@@ -96,6 +96,25 @@ test.describe('ESC Key Universal Cancel', () => {
        90s for a package, inside a 120s default budget: it ran out of clock
        before it ran out of app. The budget is the only thing changed here. */
     test.setTimeout(300000);
+    /* Two named rooms with no link between them is not a tour the exporter
+       accepts - it refuses with "Export blocked: Missing link: Room 1" before
+       any package is built, and this test then waited out its 90s for a
+       download that was never coming. The subject here is ESC, not validation,
+       so the project is made valid first, the way the other tests in this file
+       do. */
+    /* Every room needs a way out for the exporter to accept the tour, and a
+       link belongs to the room it was drawn from. Room 1 is made active first
+       so the link starts there; a single link drawn from whichever room
+       happened to be active left Room 1 with no outgoing link and the export
+       blocked. */
+    await page.locator('.scene-item').first().click();
+    await waitForNavigationStabilization(page);
+    await createSingleLink(page);
+    await page.locator('.scene-item').nth(1).click();
+    await waitForNavigationStabilization(page);
+    await createSingleLink(page);
+    await page.locator('.scene-item').first().click();
+    await waitForNavigationStabilization(page);
     const download = await startPublishExport(page, 90000);
     await page.waitForTimeout(300);
     await page.keyboard.press('Escape');
