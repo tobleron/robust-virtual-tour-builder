@@ -77,6 +77,32 @@ test.describe('T1790: Second Scene Waypoint Animation Edge Case', () => {
     
     // Wait a bit for viewer to initialize
     await page.waitForTimeout(5000);
+
+    /* A tour loaded from a package carries its links but no timeline entries -
+       measured: two scenes, two hotspots, timeline length 0 - so the simulation
+       has no step to advance and activeTimelineStepId stays null for the whole
+       run. Adding one link in the app builds one, which is what makes the
+       timeline assertions in these tests mean anything. Measured after this:
+       timeline length 1, and the simulation reports two distinct step values
+       while it visits both scenes. */
+    try {
+      const stage = page.locator('#viewer-stage');
+      const box = await stage.boundingBox();
+      if (box) {
+        await page.keyboard.down('Alt');
+        await stage.click({ position: { x: Math.round(box.width / 2), y: Math.round(box.height / 2) } });
+        await page.keyboard.up('Alt');
+        if (await page.locator('[role="dialog"]').first().isVisible({ timeout: 8000 }).catch(() => false)) {
+          await page.selectOption('#link-target', { index: 1 }).catch(() => {});
+          await page.getByRole('button', { name: 'Save Link' }).click({ timeout: 8000 }).catch(() => {});
+          await page.waitForTimeout(1200);
+        }
+      }
+    } catch (error) {
+      console.log('ERROR adding a link for the timeline:', error);
+    }
+    const timelineLength = await page.evaluate(() => ((window as any).__RE_STATE__?.timeline ?? []).length);
+    console.log('Timeline entries after setup:', timelineLength);
     
     // Debug: Check viewer containers
     console.log('=== Checking Viewer Containers ===');
