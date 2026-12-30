@@ -178,10 +178,16 @@ test.describe('Timeline Management (Visual Pipeline)', () => {
     await hotspot.hover();
     await page.waitForTimeout(500);
 
-    const trashBtn = page.locator('button[aria-label*="Delete"], button[title*="Delete"], .trash-icon');
-    if (await trashBtn.isVisible()) {
-      await trashBtn.click();
-    }
+    /* The delete that exists. Hovering a hotspot reveals PreviewArrow's delete
+       control - a div titled "Delete Hotspot", not a button - and this test
+       looked for a button and then skipped the click when it found none, so it
+       deleted nothing and blamed the timeline for keeping a square that was
+       still linked. The other delete, HotspotActionMenu's "Delete Link", needs
+       the hotspot opened, which is a different gesture. */
+    const trashBtn = page.locator('[title="Delete Hotspot"]').first();
+    await expect(trashBtn).toBeVisible({ timeout: 10000 });
+    await trashBtn.click();
+    await expect(page.locator('[id^="hs-react-"]')).toHaveCount(0, { timeout: 10000 });
 
     await page.waitForTimeout(1000); // Allow UI to update
     const newSquareCount = await page.locator('.pipeline-node').count();
@@ -226,10 +232,17 @@ test.describe('Timeline Management (Visual Pipeline)', () => {
     await uploadImageAndWaitForSceneCount(page, IMAGE_PATH_3, 3);
     await waitForNavigationStabilization(page);
 
+    /* The order the app holds, not the order of one heading tag. This read used
+       to look for '.scene-item h4' and the sidebar renders its label in an h2,
+       so both reads came back [] and the assertion compared empty with empty -
+       a red name that said nothing about whether dragging reorders anything.
+       __VTB_SCENES__ is published in scene order (AppEffects.res). */
     const getSceneOrder = async () => {
       return await page.evaluate(() => {
-        const items = document.querySelectorAll('.scene-item h4');
-        return Array.from(items).map(el => el.textContent?.trim() || '');
+        // @ts-ignore
+        const scenes = window.__VTB_SCENES__;
+        if (!Array.isArray(scenes)) return null;
+        return scenes.map((s: any) => s.name || s.label || '');
       });
     };
 
