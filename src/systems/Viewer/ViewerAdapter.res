@@ -36,16 +36,6 @@ in the capture phase. That handler acts ONLY for a drag; a click is left to the
 layer handler exactly as before, because letting the document handler take
 clicks changed what a click meant during a project load and left the second load
 with no canvas at all (viewer-mount:38, Expected 1 Received 0). */
-let attachDocumentMouseUp = (_handler): unit =>
-  %raw(`(function(handler){
-    document.addEventListener("mouseup", handler, true);
-  })(_handler)`)
-
-let detachDocumentMouseUp = (_handler): unit =>
-  %raw(`(function(handler){
-    document.removeEventListener("mouseup", handler, true);
-  })(_handler)`)
-
 let detachStageHandlers = (_element, _v): unit =>
   %raw(`(function(el, viewer){
     var prev = el.__vtbStageHandlers;
@@ -77,6 +67,7 @@ let registerStageHandlers = (_element, _v, _down, _up, _documentUp): unit =>
     var record = { element: el, down: downHandler, up: upHandler, documentUp: documentUpHandler, viewer: viewer };
     el.__vtbStageHandlers = record;
     viewer.__vtbStageHandlers = record;
+    if (documentUpHandler) document.addEventListener("mouseup", documentUpHandler, true);
   })(_element, _v, _down, _up, _documentUp)`)
 
 /* One viewer DOM per container. A second load creates a new viewer in the same
@@ -233,7 +224,6 @@ let initialize = (id, config) => {
        click keeps going to the layer exactly as before. It was defined and
        never attached, which is why the edge case broke with the commit that
        split the two paths. */
-    attachDocumentMouseUp(handleUpFromDocument)
   | None => Logger.warn(~module_="ViewerSystem", ~message="CONTAINER_NOT_FOUND_FOR_EVENTS", ())
   }
 
