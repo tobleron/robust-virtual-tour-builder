@@ -27,14 +27,28 @@ the viewer it was created for. initialize() runs more than once for a load and
 the container element is reused, so attaching handlers on every call stacked a
 new pair each time: one mouseup then ran three handlers, whose viewers were not
 the one on screen, and each wrote its own - zero - camera into the session view.
-Detaching before attaching makes the attach idempotent, and destroy removes only
-the pair it owns. */
+
+The press is observed on the container, but the RELEASE is observed on the
+document in the capture phase. Pannellum stops a drag's mouseup at the document,
+so it never reaches the panorama layer: measured on a drag, mouseup reached
+window and document and stopped there, while a click reached the layer. A
+layer-level release handler therefore never ran for the gesture that matters. */
+let attachDocumentMouseUp = (_handler): unit =>
+  %raw(`(function(handler){
+    document.addEventListener("mouseup", handler, true);
+  })(_handler)`)
+
+let detachDocumentMouseUp = (_handler): unit =>
+  %raw(`(function(handler){
+    document.removeEventListener("mouseup", handler, true);
+  })(_handler)`)
+
 let detachStageHandlers = (_element, _v): unit =>
   %raw(`(function(el, viewer){
     var prev = el.__vtbStageHandlers;
     if (prev) {
       el.removeEventListener("mousedown", prev.down);
-      el.removeEventListener("mouseup", prev.up);
+      document.removeEventListener("mouseup", prev.up, true);
       if (prev.viewer && prev.viewer.__vtbStageHandlers === prev) {
         prev.viewer.__vtbStageHandlers = null;
       }
@@ -44,7 +58,7 @@ let detachStageHandlers = (_element, _v): unit =>
       var own = viewer.__vtbStageHandlers;
       if (own.element) {
         own.element.removeEventListener("mousedown", own.down);
-        own.element.removeEventListener("mouseup", own.up);
+        document.removeEventListener("mouseup", own.up, true);
         if (own.element.__vtbStageHandlers === own) {
           own.element.__vtbStageHandlers = null;
         }
@@ -61,20 +75,15 @@ let registerStageHandlers = (_element, _v, _down, _up): unit =>
   })(_element, _v, _down, _up)`)
 
 /* One viewer DOM per container. A second load creates a new viewer in the same
-element, and pannellum appends its own container instead of replacing what is
-already there, so the first load's canvas stayed behind and #panorama-a ended up
-holding two. Whatever a previous viewer left in the container is removed first;
-this is the same idempotence the stage handlers get below. */
+element, and pannellum writes its own nodes straight into that element instead
+of replacing what is there, so the first load's render container and canvas
+stayed behind and #panorama-a ended up holding two. Measured after a second
+load: two div.pnlm-render-container children, each with a canvas. Whatever
+pannellum owns is removed first; anything the app put there is left alone. */
 let clearStaleViewerDom = (_id): unit =>
   %raw(`(function(containerId){
     var el = document.getElementById(containerId);
     if (!el || !el.children) return;
-    /* Pannellum puts its own nodes straight into the target element:
-       div.pnlm-render-container (holding the canvas), div.pnlm-ui, and in some
-       versions a div.pnlm-container wrapper. Measured after a second load:
-       two div.pnlm-render-container children, each with a canvas. Remove any
-       direct child pannellum owns, plus a bare canvas, and leave anything the
-       app itself put there alone. */
     var kids = Array.prototype.slice.call(el.children);
     for (var i = 0; i < kids.length; i++) {
       var node = kids[i];
@@ -102,7 +111,18 @@ let initialize = (id, config) => {
     }
 
     let handleUp = e => {
-      if Viewer.isLoaded(v) {
+      /* The document sees every release, including ones on pannellum's own
+      controls and on hotspot markers, which used to stop at the layer. Those
+      are not stage gestures: leave them alone and let the drag press expire. */
+      let onStageUi = %raw(`(function(target){
+        try {
+          if (!target || !target.closest) return false;
+          return !!target.closest(".pnlm-hotspot, .pnlm-controls-container, .pnlm-load-box, [role=dialog]");
+        } catch (err) { return false; }
+      })(e.target)`)
+      if onStageUi {
+        lastDown := None
+      } else if Viewer.isLoaded(v) {
         let clientX = e->Dom.clientX->Int.toFloat
         let clientY = e->Dom.clientY->Int.toFloat
 
@@ -172,7 +192,7 @@ let initialize = (id, config) => {
 
     detachStageHandlers(element, v)
     Dom.addEventListener(element, "mousedown", handleDown)
-    Dom.addEventListener(element, "mouseup", handleUp)
+    attachDocumentMouseUp(handleUp)
     registerStageHandlers(element, v, handleDown, handleUp)
   | None => Logger.warn(~module_="ViewerSystem", ~message="CONTAINER_NOT_FOUND_FOR_EVENTS", ())
   }
