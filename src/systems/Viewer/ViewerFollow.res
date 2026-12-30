@@ -47,7 +47,6 @@ let rec updateFollowLoop = (~getState: unit => state) => {
       vOpt->Option.forEach(v => {
         let yaw = Viewer.getYaw(v)
         let pitch = Viewer.getPitch(v)
-        ViewerState.recordSessionView(Viewer.getSceneId(v)->Option.getOr(""), yaw, pitch)
         AppContext.getBridgeDispatch()(Actions.UpdateViewMirror(yaw, pitch))
       })
     }
@@ -130,7 +129,6 @@ let rec updateFollowLoop = (~getState: unit => state) => {
           vOpt->Option.forEach(v => {
             let yaw = Viewer.getYaw(v)
             let pitch = Viewer.getPitch(v)
-            ViewerState.recordSessionView(Viewer.getSceneId(v)->Option.getOr(""), yaw, pitch)
             AppContext.getBridgeDispatch()(Actions.UpdateViewMirror(yaw, pitch))
           })
         }

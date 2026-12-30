@@ -73,39 +73,24 @@ let state = ref({
   mouseVelocityY: 0.0,
 })
 
-/* The session working view is written from the viewer's own scene id at every
-point the camera actually moves, so it cannot land on a scene the camera is not
-showing. Empty id means the viewer has not loaded a scene yet. */
-/* The camera's own value at the moment a drag ends, written onto the scene the
-   session is working on. The viewer-id form below drops the write when the
-   viewer reports an id the session has not recorded, which is exactly the
-   moment a drag ends during a swap - so the stored view fell back to the
-   throttled mirror, up to 250ms behind, and coming back to the room showed a
-   slightly different camera than the one that was left. */
-let recordSessionViewForCurrentScene = (yaw, pitch) => {
-  let sceneId = state.contents.sessionViewSceneId
-  if sceneId == "" {
-    Logger.warn(
-      ~module_="SessionView",
-      ~message="SESSION_VIEW_SKIPPED_NO_SCENE",
-      ~data=Some({"yaw": Float.toString(yaw)}),
-      (),
-    )
-  }
+/* One writer, keyed by the viewer's own scene id. No comparison against the
+"current" scene: the id comes from the viewer that was dragged, which is the
+scene whose view it is, so a guard here could only ever drop a real write. */
+let recordSessionView = (sceneId, yaw, pitch) =>
   if sceneId != "" {
     Dict.set(state.contents.sessionViews, sceneId, {"yaw": yaw, "pitch": pitch})
     Logger.warn(
       ~module_="SessionView",
       ~message="SESSION_VIEW_STORED",
-      ~data=Some({"scene": sceneId, "yaw": Float.toString(yaw)}),
+      ~data=Some({
+        "scene": sceneId,
+        "yaw": Float.toString(yaw),
+        "pitch": Float.toString(pitch),
+      }),
       (),
     )
-  }
-}
-
-let recordSessionView = (sceneId, yaw, pitch) =>
-  if sceneId != "" && sceneId == state.contents.sessionViewSceneId {
-    Dict.set(state.contents.sessionViews, sceneId, {"yaw": yaw, "pitch": pitch})
+  } else {
+    Logger.warn(~module_="SessionView", ~message="SESSION_VIEW_SKIPPED_NO_SCENE", ())
   }
 
 let resetState = () => {
