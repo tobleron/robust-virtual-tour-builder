@@ -154,8 +154,11 @@ test.describe('Feature Deep Dive & Comprehensive Tests', () => {
         await expect(page.locator('.scene-item').first()).toBeVisible();
         await page.locator('.scene-item').first().click();
 
-        // Check if button is still active (active state has specific border/bg)
-        await expect(floorOneBtn).toHaveClass(/bg-\[#ea580c\]/);
+        /* The active floor control is marked by the app's own state class,
+           viewer-control--active (FloorNavigation.res:57), not by a colour
+           utility. The colour assertion pinned a style that the control no
+           longer uses, so it failed on a floor that had in fact persisted. */
+        await expect(floorOneBtn).toHaveClass(/viewer-control--active/);
     });
 
     test('6.5: Accessibility - ESC Key Resilience', async ({ page }) => {
