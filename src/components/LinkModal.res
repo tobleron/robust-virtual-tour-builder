@@ -285,17 +285,16 @@ let showLinkModal = (
         HotspotManager.handleAddHotspot(state.activeIndex, newHotspot)->ignore
 
         // Part 5 Helper: Auto-register in timeline for Visual Pipeline visibility
-        let timelineItemJson = JsonParsers.Encoders.timelineItem({
-          id: "step_" ++ newLinkId ++ "_" ++ Date.now()->Float.toString,
-          linkId: newLinkId,
-          sceneId: switch Belt.Array.get(scenes, state.activeIndex) {
-          | Some(s) => s.id
-          | None => ""
-          },
-          targetScene: targetSceneId->Option.getOr(targetName),
-          transition: "fade",
-          duration: 1000,
-        })
+        let timelineItemJson = JsonParsers.Encoders.timelineItem(
+          TimelineDerivation.itemForLink(
+            ~linkId=newLinkId,
+            ~sceneId=switch Belt.Array.get(scenes, state.activeIndex) {
+            | Some(s) => s.id
+            | None => ""
+            },
+            ~targetScene=targetSceneId->Option.getOr(targetName),
+          ),
+        )
         dispatch(Actions.AddToTimeline(timelineItemJson))
 
         // Use setTimeout to ensure state updates properly after hotspot is added

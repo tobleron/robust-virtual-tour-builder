@@ -98,7 +98,16 @@ module Project = {
           | Some(id) => Some(id)
           | None => state.sessionId
           },
-          timeline: pd.timeline,
+          /* A package made without this app carries links but no timeline, and
+             an empty timeline means the simulation has no step to walk: an
+             imported tour could not leave its first scene. The timeline is
+             rebuilt from the links with the same construction the UI uses when a
+             link is saved. A package that does carry a timeline keeps it. */
+          timeline: if Belt.Array.length(pd.timeline) > 0 {
+            pd.timeline
+          } else {
+            TimelineDerivation.fromScenes(inventoryWithSeq, pd.sceneOrder)
+          },
           logo: pd.logo,
           marketingComment: pd.marketingComment,
           marketingPhone1: pd.marketingPhone1,
