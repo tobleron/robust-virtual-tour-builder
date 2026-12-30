@@ -814,7 +814,6 @@ pub(super) async fn load_project_snapshot(
         .cloned()
         .ok_or(AppError::Unauthorized("Authentication required".into()))?;
     let (session_id, snapshot_id) = path.into_inner();
-    let user_root = StorageManager::get_user_path(&user.id).map_err(AppError::IoError)?;
     let project_dir =
         StorageManager::get_user_project_path(&user.id, &session_id).map_err(AppError::IoError)?;
 
@@ -824,11 +823,7 @@ pub(super) async fn load_project_snapshot(
         .find(|entry| entry.snapshot_id == snapshot_id)
         .ok_or_else(|| AppError::ValidationError("Snapshot not found".into()))?;
 
-    project_assets::repair_missing_project_assets(
-        &user_root,
-        &project_dir,
-        &snapshot.project_data,
-    )?;
+    project_assets::report_missing_project_assets(&project_dir, &snapshot.project_data)?;
 
     Ok(HttpResponse::Ok().json(SnapshotRestoreResponse {
         session_id,

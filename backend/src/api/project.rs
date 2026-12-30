@@ -126,12 +126,11 @@ fn find_existing_project_asset(project_dir: &Path, filename: &str) -> Option<Pat
     project_assets::find_existing_project_asset(project_dir, filename)
 }
 
-fn repair_missing_project_assets(
-    user_root: &Path,
+fn report_missing_project_assets(
     project_dir: &Path,
     project_data: &serde_json::Value,
 ) -> Result<(), AppError> {
-    project_assets::repair_missing_project_assets(user_root, project_dir, project_data)
+    project_assets::report_missing_project_assets(project_dir, project_data)
 }
 
 fn read_snapshot(project_dir: &Path) -> Result<serde_json::Value, AppError> {

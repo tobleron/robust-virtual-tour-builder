@@ -291,18 +291,13 @@ pub(super) async fn duplicate_dashboard_project(
         .cloned()
         .ok_or(AppError::Unauthorized("Authentication required".into()))?;
     let source_session_id = path.into_inner();
-    let user_root = StorageManager::get_user_path(&user.id).map_err(AppError::IoError)?;
     let source_project_dir = StorageManager::get_user_project_path(&user.id, &source_session_id)
         .map_err(AppError::IoError)?;
     let source_project_data = project_snapshot::validate_snapshot_project(
         &project_snapshot::read_snapshot(&source_project_dir)?,
     )?;
 
-    project_assets::repair_missing_project_assets(
-        &user_root,
-        &source_project_dir,
-        &source_project_data,
-    )?;
+    project_assets::report_missing_project_assets(&source_project_dir, &source_project_data)?;
 
     let duplicate_session_id = Uuid::new_v4().to_string();
     let duplicate_project_dir = StorageManager::ensure_project_dir(&user.id, &duplicate_session_id)

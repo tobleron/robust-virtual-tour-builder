@@ -10,7 +10,7 @@ use crate::models::{AppError, User};
 use crate::services::media::StorageManager;
 use crate::services::project;
 
-use super::{SNAPSHOT_FILENAME, project_snapshot};
+use super::project_snapshot;
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -74,8 +74,20 @@ pub(super) fn find_existing_project_asset(project_dir: &Path, filename: &str) ->
     None
 }
 
-pub(super) fn repair_missing_project_assets(
-    user_root: &Path,
+/// A project's assets come from that project and nowhere else.
+///
+/// This used to walk the user's other project directories and copy a file with
+/// a matching name into this one, to "repair" a reference whose file was gone.
+/// Auto-generated names collide across tours - 001_Untagged.webp, image.jpg -
+/// so the walk put another tour's photo into this one, and the app went on
+/// saying all changes were saved. That is a confident wrong answer about
+/// somebody's listing, which is worse than an honest gap.
+///
+/// Nothing inside a single project directory is a second copy of an image (the
+/// snapshot store holds JSON only), so there is no within-project repair to do
+/// here: a referenced file that is gone is reported, and the viewer shows the
+/// missing-image card.
+pub(super) fn report_missing_project_assets(
     project_dir: &Path,
     project_data: &serde_json::Value,
 ) -> Result<(), AppError> {
@@ -85,56 +97,18 @@ pub(super) fn repair_missing_project_assets(
         return Ok(());
     }
 
-    let mut missing_files: Vec<String> = referenced_files
+    let missing_files: Vec<String> = referenced_files
         .into_iter()
         .filter(|filename| find_existing_project_asset(project_dir, filename).is_none())
         .collect();
 
-    if missing_files.is_empty() {
-        return Ok(());
-    }
-
-    let mut candidate_dirs: Vec<PathBuf> = std::fs::read_dir(user_root)
-        .map_err(AppError::IoError)?
-        .filter_map(|entry| entry.ok())
-        .filter_map(|entry| {
-            entry
-                .file_type()
-                .ok()
-                .filter(|file_type| file_type.is_dir())
-                .map(|_| entry.path())
-        })
-        .filter(|path| path != project_dir)
-        .collect();
-
-    candidate_dirs.sort_by(|a, b| {
-        let a_time = std::fs::metadata(a.join(SNAPSHOT_FILENAME))
-            .and_then(|metadata| metadata.modified())
-            .ok();
-        let b_time = std::fs::metadata(b.join(SNAPSHOT_FILENAME))
-            .and_then(|metadata| metadata.modified())
-            .ok();
-        b_time.cmp(&a_time)
-    });
-
-    for candidate_dir in candidate_dirs {
-        let remaining = missing_files.clone();
-        for filename in remaining {
-            if let Some(source) = find_existing_project_asset(&candidate_dir, &filename) {
-                let target = if filename == "logo_upload" {
-                    project_dir.join("logo_upload")
-                } else {
-                    let images_dir = project_dir.join("images");
-                    std::fs::create_dir_all(&images_dir).map_err(AppError::IoError)?;
-                    images_dir.join(&filename)
-                };
-                std::fs::copy(source, target).map_err(AppError::IoError)?;
-                missing_files.retain(|item| item != &filename);
-            }
-        }
-        if missing_files.is_empty() {
-            break;
-        }
+    if !missing_files.is_empty() {
+        tracing::warn!(
+            module = "ProjectAssets",
+            project = %project_dir.display(),
+            missing = ?missing_files,
+            "PROJECT_ASSETS_MISSING"
+        );
     }
 
     Ok(())
@@ -325,7 +299,7 @@ pub(super) async fn load_dashboard_project(
     let project_dir =
         StorageManager::get_user_project_path(&user.id, &session_id).map_err(AppError::IoError)?;
     let project_data = project_snapshot::read_snapshot(&project_dir)?;
-    repair_missing_project_assets(&user_root, &project_dir, &project_data)?;
+    report_missing_project_assets(&project_dir, &project_data)?;
     /* The version this tab is now editing. Without it the first save from a
     freshly opened tab has no baseline and is written unconditionally, which
     is exactly how a second tab silently replaced the first. */
@@ -335,4 +309,67 @@ pub(super) async fn load_dashboard_project(
         "projectData": project_data,
         "updatedAt": updated_at
     })))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn project_json(filename: &str) -> serde_json::Value {
+        serde_json::json!({
+            "logo": serde_json::Value::Null,
+            "scenes": [{
+                "name": "Room 1",
+                "file": format!("assets/images/{filename}"),
+            }],
+            "inventory": [],
+        })
+    }
+
+    fn temp_root() -> PathBuf {
+        std::env::temp_dir().join(format!("vtb-project-assets-{}", uuid::Uuid::new_v4()))
+    }
+
+    /* The regression this guards: a tour whose referenced file is gone used to
+    have another tour's file with the same name copied into it, so a broker
+    opened a client's tour and saw a different listing's room, with the app
+    saying all changes were saved. */
+    #[test]
+    fn a_missing_asset_is_not_copied_in_from_another_project() {
+        let root = temp_root();
+        let project = root.join("project-a");
+        let other_project = root.join("project-b");
+        std::fs::create_dir_all(project.join("images")).unwrap();
+        std::fs::create_dir_all(other_project.join("images")).unwrap();
+        std::fs::write(
+            other_project.join("images").join("image.jpg"),
+            b"a different tour's photo",
+        )
+        .unwrap();
+
+        report_missing_project_assets(&project, &project_json("image.jpg")).unwrap();
+
+        assert!(
+            !project.join("images").join("image.jpg").exists(),
+            "a file from another project must never appear in this one"
+        );
+        std::fs::remove_dir_all(&root).ok();
+    }
+
+    #[test]
+    fn a_present_asset_is_left_untouched() {
+        let root = temp_root();
+        let project = root.join("project-a");
+        std::fs::create_dir_all(project.join("images")).unwrap();
+        let own_file = project.join("images").join("image.jpg");
+        std::fs::write(&own_file, b"this tour's own photo").unwrap();
+
+        report_missing_project_assets(&project, &project_json("image.jpg")).unwrap();
+
+        assert_eq!(
+            std::fs::read(&own_file).unwrap(),
+            b"this tour's own photo".to_vec()
+        );
+        std::fs::remove_dir_all(&root).ok();
+    }
 }
