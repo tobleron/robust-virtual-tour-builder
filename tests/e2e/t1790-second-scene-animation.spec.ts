@@ -10,7 +10,12 @@ test.use({ headless: false });
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const FIXTURES_DIR = path.join(__dirname, 'fixtures');
-const EDGE_ZIP_PATH = path.resolve(process.cwd(), 'tests/e2e/fixtures/edge.zip');
+/* This suite is about a waypoint animating in the SECOND scene after a
+   transition, so the tour it loads has to have a second scene and a way to reach
+   it. edge.zip has one scene and no hotspots at all - measured from its own
+   project.json - so the simulation could only ever sit on scene 1 and the test's
+   "at least two scenes visited" was impossible before it started. */
+const EDGE_ZIP_PATH = path.resolve(process.cwd(), 'tests/e2e/fixtures/tour_linked.vt.zip');
 
 test.describe('T1790: Second Scene Waypoint Animation Edge Case', () => {
 
