@@ -81,51 +81,57 @@ test.describe('Simulation & Teaser', () => {
   test('should enforce one auto-forward link per scene', async ({ page }) => {
     test.setTimeout(180000);
 
-    
-    // Create first link
-    const linkModeBtn = page.locator('#viewer-utility-bar button[aria-label="Add Link"]');
-    await expect(linkModeBtn).toBeVisible();
-    await linkModeBtn.click();
-    
-    // Place first hotspot
-    await page.locator('#viewer-stage').click({ position: { x: 400, y: 300 } });
-    
-    // Wait for link modal
-    await expect(page.locator('[role="dialog"]')).toBeVisible({ timeout: 10000 });
-    
-    // Select a target scene
-    await page.selectOption('#link-target', { index: 1 });
-    
-    // Enable auto-forward on first link
-    const autoForwardToggle = page.locator('button:has-text("Auto-Forward")');
-    await expect(autoForwardToggle).toBeVisible();
-    await autoForwardToggle.click();
-    
-    // Save first link
-    const saveBtn = page.locator('button:has-text("Save")');
-    await saveBtn.click();
-    
-    
-    // Create second link
-    await linkModeBtn.click();
-    await page.locator('#viewer-stage').click({ position: { x: 600, y: 300 } });
-    
-    // Wait for link modal
-    await expect(page.locator('[role="dialog"]')).toBeVisible({ timeout: 10000 });
+    // Auto-forward is not set in the link dialog: the link dialog has no such
+    // control (LinkModal sends isAutoForward: None). It is a toggle on the
+    // hotspot's own action menu, reached by clicking the hotspot's centre
+    // control, and the validation lives there too (HotspotActionMenu
+    // handleToggleAutoForward). Measured 9:47pm: the centre control opens the
+    // menu, the toggle reads MANUAL, and clicking it says "Auto-forward: ENABLED".
+    const centreControls = page.locator('.hs-hotspot-control--center');
+
+    // Scene 1 already has one hotspot in this fixture. Turn its auto-forward on.
+    await centreControls.first().click();
+    const toggle = page.locator('[title="Toggle Auto-Forward"]').first();
+    await expect(toggle).toBeVisible({ timeout: 10000 });
+    await toggle.click();
+    await expect(page.locator('text=/Auto-forward: ENABLED/i').first()).toBeVisible({ timeout: 10000 });
+
+    // Add a second hotspot to the same scene, the way the app makes one: Alt
+    // click on the stage opens the link dialog.
+    const box = await page.locator('#viewer-stage').boundingBox();
+    const x = Math.round((box?.width ?? 800) * 0.7);
+    const y = Math.round((box?.height ?? 500) * 0.5);
+    await page.keyboard.down('Alt');
+    await page.locator('#viewer-stage').click({ position: { x, y } });
+    await page.keyboard.up('Alt');
+    await expect(page.locator('[role="dialog"]')).toBeVisible({ timeout: 15000 });
     await page.selectOption('#link-target', { index: 2 });
-    
-    
-    // Try to enable auto-forward on second link - should show error
-    await autoForwardToggle.click();
-    
-    // Wait for error toast
-    const errorToast = page.locator('[role="alert"]:has-text("Only one auto-forward")');
-    await expect(errorToast).toBeVisible({ timeout: 5000 });
-    
-    
-    // The auto-forward toggle should still be in off state (or modal closed with error)
-    // Save the second link (it should be non-auto-forward)
-    await saveBtn.click();
-    
+    await page.getByRole('button', { name: 'Save Link' }).click();
+    await expect(page.locator('[role="dialog"]')).toBeHidden({ timeout: 15000 });
+
+    // Asking the second hotspot to auto-forward must be refused, and say why.
+    // Pick the control nearest where the second hotspot was placed rather than
+    // by index: the DOM order of the controls is not the order they sit in the
+    // scene, and clicking the wrong one toggles the first hotspot off instead.
+    await expect(centreControls.first()).toBeVisible({ timeout: 15000 });
+    const wantedX = (box?.x ?? 0) + x;
+    const wantedY = (box?.y ?? 0) + y;
+    let target = centreControls.first();
+    let best = Infinity;
+    for (let i = 0; i < (await centreControls.count()); i++) {
+      const candidate = centreControls.nth(i);
+      const b = await candidate.boundingBox();
+      if (!b) continue;
+      const distance = Math.hypot(b.x + b.width / 2 - wantedX, b.y + b.height / 2 - wantedY);
+      if (distance < best) {
+        best = distance;
+        target = candidate;
+      }
+    }
+    await target.click();
+    const secondToggle = page.locator('[title="Toggle Auto-Forward"]').first();
+    await expect(secondToggle).toBeVisible({ timeout: 10000 });
+    await secondToggle.click();
+    await expect(page.locator('text=/Only one auto-forward link per scene/i').first()).toBeVisible({ timeout: 10000 });
   });
 });
