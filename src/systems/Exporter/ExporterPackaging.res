@@ -98,6 +98,19 @@ let appendScenes = async (
           | None => s.file
           }
 
+          let _ = %raw(`(function (o, hint) {
+            try {
+              var w = window;
+              var h = w.__VTB_EXPORT_ASSETS__ || (w.__VTB_EXPORT_ASSETS__ = []);
+              var tag = 'none';
+              var u = '';
+              if (o) { if (o.TAG !== undefined) { tag = o.TAG; } else { tag = 'obj'; } }
+              if (o && o._0 && typeof o._0 === 'string') { u = o._0.slice(0, 120); }
+              h.push({kind: 'source', name: hint, tag: tag, url: u});
+              if (h.length > 50) h.shift();
+            } catch (e) {}
+            return 0;
+          })`)(sourceFile, s.name)
           let blobResult = switch sourceFile {
           | Blob(b) => Ok(b)
           | File(f) => Ok(UiHelpers.fileToBlob(File(f)))
@@ -124,6 +137,15 @@ let appendScenes = async (
 
           switch blobResult {
           | Ok(fileBlob) =>
+            let _ = %raw(`(function (b, hint) {
+              try {
+                var w = window;
+                var h = w.__VTB_EXPORT_ASSETS__ || (w.__VTB_EXPORT_ASSETS__ = []);
+                h.push({kind: 'blob', name: hint, type: (b && b.type) || '', size: (b && b.size) || 0});
+                if (h.length > 50) h.shift();
+              } catch (e) {}
+              return 0;
+            })`)(fileBlob, s.name)
             switch await ExporterPackagingAssets.optimizeBlobAsWebp(
               ~blob=fileBlob,
               ~filenameHint=s.name,

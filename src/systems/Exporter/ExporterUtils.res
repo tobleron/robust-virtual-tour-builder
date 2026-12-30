@@ -75,7 +75,22 @@ let fetchSceneUrlBlob = async (
     let response = await Fetch.fetch(url, Fetch.requestInit(~method="GET", ~headers, ~signal?, ()))
     if Fetch.ok(response) {
       let b = await Fetch.blob(response)
-      Ok(b)
+      /* A 200 is not an image. The dev server answers an app-relative path with
+         index.html and a 200, and the exporter handed that HTML to the image
+         decoder, which reported "the source image could not be decoded" three
+         layers away from the cause. Fail here, and say what arrived and from
+         where: a fallback that answers 200 with the wrong thing is worse than a
+         404, because every layer above it reports the wrong error. */
+      let contentType = Blob.type_(b)->String.toLowerCase
+      if String.includes(contentType, "image/") || contentType == "" {
+        Ok(b)
+      } else {
+        Error(
+          "NotAnImage: " ++ url ++ " answered " ++ Belt.Int.toString(Fetch.status(response)) ++
+          " with " ++ contentType ++
+          " (" ++ Float.toString(Blob.size(b)) ++ " bytes)",
+        )
+      }
     } else {
       let body = await Fetch.text(response)
       Error("HttpError: Status " ++ Belt.Int.toString(Fetch.status(response)) ++ " - " ++ body)
