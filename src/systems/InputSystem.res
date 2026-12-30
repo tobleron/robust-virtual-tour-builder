@@ -58,7 +58,10 @@ let handleMouseMove = (~getState: unit => state, ~dispatch, e: Dom.event) => {
         let yaw = Viewer.getYaw(v)
         let pitch = Viewer.getPitch(v)
         let s = getState()
-        ViewerState.recordSessionView(Viewer.getSceneId(v)->Option.getOr(""), yaw, pitch)
+        /* The mirror only. The session view has one writer - the settle path in
+           ViewerAdapter - because a throttled sample queued during a drag used
+           to land after the settle write and put the older value back, which is
+           why the restore always equalled the last throttled step. */
         if Math.abs(yaw -. s.activeYaw) > 0.01 || Math.abs(pitch -. s.activePitch) > 0.01 {
           lastMirrorSyncMs := nowMs
           dispatch(

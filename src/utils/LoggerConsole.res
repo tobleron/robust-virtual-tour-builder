@@ -1,6 +1,14 @@
 /* src/utils/LoggerConsole.res */
 
 let enabled = ref(Constants.isDebugBuild())
+
+/* A production build emits nothing, so a decision log is unreadable exactly
+   where the evidence is wanted. A test build can opt in before the app boots
+   with window.__VTB_DECISION_LOGS__ = true. */
+let optedIn = () =>
+  %raw(`Boolean(typeof window !== 'undefined' && window.__VTB_DECISION_LOGS__ === true)`)
+
+let isEnabled = () => enabled.contents || optedIn()
 let minLevel = ref(LoggerCommon.Info)
 let enabledModules = ref(Belt.Set.String.empty)
 
@@ -11,7 +19,7 @@ let logToConsole = (
   ~data: option<JSON.t>,
 ) => {
   if (
-    enabled.contents &&
+    isEnabled() &&
     LoggerCommon.levelPriority(level) >= LoggerCommon.levelPriority(minLevel.contents)
   ) {
     let hasFilter = Belt.Set.String.size(enabledModules.contents) > 0
