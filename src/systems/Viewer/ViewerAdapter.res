@@ -248,6 +248,25 @@ let destroy = v => {
     (v, logDestroyWarning) => {
       if (!v) return;
       if (v.__destroyed) return;
+      /* The listeners are the viewer's own business, so they go with it. The
+         pool's registration and the armed cleanup timer do not: the load path
+         destroys an instance it is about to replace, and clearing its slot there
+         left the pool with no instance for the container that was about to
+         become active - the viewer then never became ready and the page sat on
+         "viewer_not_ready" until the test timed out. Those two stay at the sites
+         that know the slot is finished, and docs/VIEWER-LIFECYCLE.md says so. */
+      try {
+        var own = v.__vtbStageHandlers;
+        if (own) {
+          if (own.element) {
+            own.element.removeEventListener("mousedown", own.down);
+            own.element.removeEventListener("mouseup", own.up);
+            if (own.element.__vtbStageHandlers === own) own.element.__vtbStageHandlers = null;
+          }
+          if (own.documentUp) document.removeEventListener("mouseup", own.documentUp, true);
+          v.__vtbStageHandlers = null;
+        }
+      } catch (e) {}
       v.__destroyed = true;
       try {
         if (v.destroy) {

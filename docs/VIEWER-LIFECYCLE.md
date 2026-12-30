@@ -53,9 +53,16 @@ from five places, not two implementations.
   exists for that and none of the destroy sites calls it, so a slot can keep
   pointing at a viewer whose `__destroyed` is true. `ViewerPool.getActiveViewer()`
   can then return a destroyed instance.
-- They do not detach the stage handlers. `detachStageHandlers` runs on the next
-  attach for the same element, so a destroyed viewer's element keeps its
-  listeners until something re-wires that container.
+- ~~They do not detach the stage handlers.~~ Fixed: `ViewerAdapter.destroy` now
+  removes the listeners the viewer owns, through the record it carries. That is
+  the viewer's own business, so it belongs with the destroy.
+- They do not cancel the armed timer, and they do not clear the registration.
+  Both stay at the sites that know the slot is finished. A first attempt put the
+  pool clear inside the shared teardown and it broke the load path: the loader
+  destroys the instance it is about to replace, so clearing that slot left the
+  container with no instance and the viewer never became ready
+  ("viewer_not_ready", then a test timeout). Reverted, and the reason recorded
+  here rather than re-learned.
 - The armed cleanup timer is cancelled only by `ViewerPool.reset` and by
   `clearCleanupTimeout`; a timer left armed by one project can fire into the next
   one, which the comment in `reset` records as a real bug that was fixed there.
