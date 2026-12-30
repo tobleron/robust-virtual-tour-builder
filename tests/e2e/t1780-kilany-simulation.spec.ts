@@ -127,21 +127,33 @@ test.describe('T1780: Kilany Project Simulation', () => {
     const simBtn = page.locator('#viewer-utility-bar button:has([class*="lucide-play"])');
     await simBtn.click();
 
-    // Wait for simulation to complete (look for "Simulation Complete" toast)
-    const completeToast = page.locator('[role="alert"]:has-text("Simulation Complete")');
+    // Wait for simulation to complete (look for "Simulation Complete" toast).
+    // The toast's role follows its importance: role=alert only for errors and
+    // warnings, role=status for everything else (Notification component). This
+    // one is dispatched with importance Success, so it is a status - the old
+    // alert locator could never match it.
+    const completeToast = page.locator('[role="status"]:has-text("Simulation Complete")');
     
     // Wait up to 2 minutes for completion
     await expect(completeToast).toBeVisible({ timeout: 120000 });
 
-    // Get final state
-    const finalState = await page.evaluate(() => {
-      const state = (window as any).__RE_STATE__;
-      return {
-        activeIndex: state?.activeIndex ?? -1,
-        visitedLinkIds: state?.simulation?.visitedLinkIds ?? [],
-        simulationStatus: state?.simulation?.status ?? 'unknown',
-      };
-    });
+    // The completion toast is dispatched before the status settles, so reading
+    // the state once right after it caught the simulation still "Running". Ask
+    // for the state the test is actually about, with a bound: a simulation that
+    // never stops must still fail here.
+    const readState = () =>
+      page.evaluate(() => {
+        const state = (window as any).__RE_STATE__;
+        return {
+          activeIndex: state?.activeIndex ?? -1,
+          visitedLinkIds: state?.simulation?.visitedLinkIds ?? [],
+          simulationStatus: state?.simulation?.status ?? 'unknown',
+        };
+      });
+    await expect
+      .poll(async () => (await readState()).simulationStatus, { timeout: 10000 })
+      .toBe('Idle');
+    const finalState = await readState();
 
     console.log('=== Final Simulation State ===');
     console.log(`Active scene: ${finalState.activeIndex}`);
