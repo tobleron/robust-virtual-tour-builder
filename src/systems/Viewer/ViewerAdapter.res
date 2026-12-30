@@ -225,6 +225,15 @@ let initialize = (id, config) => {
     Dom.addEventListener(element, "mousedown", handleDown)
     Dom.addEventListener(element, "mouseup", handleUp)
     registerStageHandlers(element, v, handleDown, handleUp, handleUpFromDocument)
+    /* A drag that is released near the stage edge lands on whatever is under
+       the pointer there, not on the layer, so the layer's mouseup never fires
+       and the release is lost - the session view is not recorded and a person
+       who pans to the end of a room loses that view on the next scene change.
+       The document sees every release; this handler acts only for a drag, so a
+       click keeps going to the layer exactly as before. It was defined and
+       never attached, which is why the edge case broke with the commit that
+       split the two paths. */
+    attachDocumentMouseUp(handleUpFromDocument)
   | None => Logger.warn(~module_="ViewerSystem", ~message="CONTAINER_NOT_FOUND_FOR_EVENTS", ())
   }
 
