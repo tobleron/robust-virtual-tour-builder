@@ -64,17 +64,6 @@ let useTourNameSync = (sceneSlice: AppContext.sceneSlice, dispatch: AppContext.d
      project that just left. */
   let dirty = React.useRef(false)
   let lastScenes = React.useRef(scenesKey(sceneSlice))
-  /* The project's identity, not its room list. Adding a room changes the set of
-     scenes on a project that has not changed, and treating that as "a different
-     project arrived" threw away whatever was typed in the name field: on a new
-     project, naming it right after the images land reset the field to the
-     generated name. */
-  let sessionIdOf = () =>
-    switch AppStateBridge.getState().sessionId {
-    | Some(id) => id
-    | None => ""
-    }
-  let lastSessionId = React.useRef(sessionIdOf())
   let setLocalTourName = (next: string) => {
     note("typed", sceneSlice.tourName, next)
     dirty.current = true
@@ -87,18 +76,8 @@ let useTourNameSync = (sceneSlice: AppContext.sceneSlice, dispatch: AppContext.d
     let expected = expectedTourName.current
 
     let scenesKey = scenesKey(sceneSlice)
-    let currentSessionId = sessionIdOf()
-    /* A replacement is a different project, which is a different session. When
-       the session is not known yet (first paint), fall back to the room list so
-       a project arriving under the field still wins. */
-    let projectReplaced =
-      if lastSessionId.current != "" && currentSessionId != "" {
-        currentSessionId != lastSessionId.current
-      } else {
-        scenesKey != lastScenes.current
-      }
+    let projectReplaced = scenesKey != lastScenes.current
     lastScenes.current = scenesKey
-    lastSessionId.current = currentSessionId
     if projectReplaced {
       note("projectReplaced", actual, local)
       dirty.current = false
