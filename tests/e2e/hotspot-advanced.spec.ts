@@ -91,7 +91,7 @@ test.describe('Hotspot Advanced Features', () => {
     await expect(page.locator('[role="dialog"]')).toBeHidden({ timeout: 10000 });
 
     // Arrow is now part of the hotspot in React layer
-    const hotspotArrow = page.locator('[id^="hs-react-"] .hs-hotspot-base');
+    const hotspotArrow = page.locator('[id^="hs-react-"] .hs-hotspot-control').first();
     await expect(hotspotArrow).toBeVisible({ timeout: 5000 });
   });
 

@@ -3,7 +3,7 @@ import path from 'node:path';
 import fs from 'node:fs';
 import { clickStartBuildingIfVisible, resetClientState, waitForNavigationStabilization, setupAuthentication } from './e2e-helpers';
 
-const TEST_ZIP = path.resolve(process.cwd(), 'tests/e2e/fixtures/tour.vt.zip');
+const TEST_ZIP = path.resolve(process.cwd(), 'tests/e2e/fixtures/tour_linked.vt.zip');
 
 type CursorProbe = {
   hasHotspotRoot: boolean;
@@ -89,11 +89,16 @@ test.describe('edge case: first scene waypoint cursor unlock (test.zip)', () => 
 
     await waitForNavigationStabilization(page, 45000);
 
-    // Use first waypoint arrow in first scene (edge case scope).
-    const firstArrow = page.locator('#viewer-hotspot-lines [id^="arrow_"]').first();
+    /* The waypoint arrow is rendered by the React hotspot layer now, not as an
+       SVG arrow_* element inside #viewer-hotspot-lines - that selector is from
+       the old renderer and matches nothing on any project, so this spec waited
+       45 seconds for an element that no longer exists. */
+    const firstArrow = page.locator('#react-hotspot-layer [id^="hs-react-"] .hs-hotspot-control').first();
     await expect(firstArrow).toBeVisible({ timeout: 45000 });
     const clicked = await page.evaluate(() => {
-      const arrow = document.querySelector<SVGElement>('#viewer-hotspot-lines [id^="arrow_"]');
+      const arrow = document.querySelector<HTMLElement>(
+        '#react-hotspot-layer [id^="hs-react-"] .hs-hotspot-control',
+      );
       if (!arrow) {
         return false;
       }
