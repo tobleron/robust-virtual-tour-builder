@@ -189,7 +189,12 @@ test.describe('Export Templates', () => {
       await addLinkBtn.click();
       await createHotspotAtViewerCenter(page);
 
-      await expect(page.locator('[role="dialog"]')).toBeVisible({ timeout: 15000 });
+      /* Clicking Add Link and then the stage can leave two dialogs on screen -
+         the linking affordance and the link editor - and the bare [role="dialog"]
+         locator then resolves to two elements, which strict mode refuses. The
+         dialog this test means is the one holding the link target. */
+      const linkDialog = page.locator('[role="dialog"]:has(#link-target)');
+      await expect(linkDialog).toBeVisible({ timeout: 15000 });
       await page.selectOption('#link-target', { index: 1 });
       
       // Enable auto-forward
@@ -201,11 +206,9 @@ test.describe('Export Templates', () => {
       /* 'button:has-text("Save")' matches Save to Server, Save Offline and Save
          Link at once, and strict mode refuses an ambiguous locator. The link
          dialog's own button is the one this test means. */
-      const saveBtn = page
-        .locator('[role="dialog"]')
-        .getByRole('button', { name: /^Save Link$/ });
+      const saveBtn = linkDialog.getByRole('button', { name: /^Save Link$/ });
       await saveBtn.click();
-      await expect(page.locator('[role="dialog"]')).toBeHidden({ timeout: 10000 });
+      await expect(linkDialog).toBeHidden({ timeout: 10000 });
     }
 
     const download = await triggerExportDownload(page);
