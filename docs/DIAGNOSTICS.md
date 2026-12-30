@@ -46,3 +46,25 @@ Probes that click the stage to read the camera change the camera, open hotspot
 menus and navigate. Read state that the interaction does not touch (a viewer
 handle, a mirror written on release) or the measurement contaminates the thing
 it measures.
+
+## A fallback that answers 200 with the wrong thing is worse than a 404.
+
+A 404 stops the layer that asked. A 200 carrying the wrong body travels: the
+fetch succeeds, the next layer tries to use bytes it cannot use, and the error
+that reaches a person names the wrong thing entirely. This cost an hour on the
+export path. A scene restored from a saved project carried `originalFile:
+Url("")`, the exporter preferred the original, fetched the empty string, and the
+dev server answered that with `index.html` and a 200 - 4113 bytes of HTML. The
+image decoder then failed and the app said "the source image could not be
+decoded", which sends anyone reading it to image formats, formats, codecs and
+fixtures, none of which were involved. The same shape appears wherever a
+single-page app has a catch-all route: any path that is not a file is a
+successful page. Three rules follow.
+
+- Check what arrived, not just the status. `fetchSceneUrlBlob` now refuses a 200
+  whose content type is not an image, and its message names the URL, the status,
+  the type and the size.
+- An empty value is not a value. Preferring `Some(f)` over `f` without asking
+  whether `f` holds anything is how `Url("")` won over the real file. Skip it.
+- When an error names something, check the name before believing it. "Could not
+  be decoded" was true of the bytes and false about the cause.
