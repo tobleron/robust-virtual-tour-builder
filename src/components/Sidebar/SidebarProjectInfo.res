@@ -31,6 +31,10 @@ let make = React.memo((
         className="w-14 h-auto min-h-14 flex flex-col items-center justify-center gap-1 rounded-xl transition-all hover:brightness-110 hover:shadow-lg hover-lift active-push group overflow-hidden relative focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none sidebar-upload-btn shrink-0 text-white disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:brightness-100 disabled:hover:shadow-none"
         onClick={_ => onUploadClick()}
         disabled={disabled}
+        /* The cover button carried no accessible name: its only text is the
+           hidden "Add" span and the image has alt="", so a keyboard user landed
+           on a button a screen reader could only call "button". */
+        ariaLabel="Add or change the project cover image"
       >
         {if coverUrl != "" && !coverFailed {
           <img

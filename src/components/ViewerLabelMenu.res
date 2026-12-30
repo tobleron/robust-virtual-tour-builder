@@ -74,6 +74,9 @@ let make = React.memo((
           variant="ghost"
           className="viewer-control viewer-control--orb viewer-control--utility viewer-control--label viewer-control--danger"
           disabled=isDisabled
+          /* The tooltip is a visual hint, not an accessible name: the button is
+             icon-only, so a keyboard user landed on a nameless "button". */
+          ariaLabel="Set scene label"
         >
           <LucideIcons.Hash size=18 strokeWidth=3.0 />
         </Shadcn.Button>
