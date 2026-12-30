@@ -77,6 +77,14 @@ module URL = {
 
 /* Constants - Updated by scripts/sync-sw.cjs */
 let cacheName = "vtb-cache-v5.4.1"
+
+/* The cache generation is bumped whenever the caching rules or the shape of
+what goes in the cache changes. Bumping it makes the activate step delete the
+previous worker's cache, so files an older worker stored under the old rules do
+not keep being served to people who already had that worker installed. It is
+deliberately separate from the app version: most releases change neither. */
+let cacheGeneration = "-r2"
+let effectiveCacheName = cacheName ++ cacheGeneration
 let manualAssets = [
   "/",
   "/index.html",
@@ -128,7 +136,7 @@ addEventListener("install", (event: ExtendableEvent.t) => {
   Logger.info(~module_="ServiceWorker", ~message="INSTALL_START", ())
 
   let installPromise = ServiceWorkerMainSupport.installPromise(
-    ~cacheName,
+    ~cacheName=effectiveCacheName,
     ~manualAssets,
     ~openCache=name => caches->CacheStorage.open_(name),
     ~addAll=(cache, assets) => cache->Cache.addAll(assets),
@@ -158,7 +166,7 @@ addEventListener("activate", (event: ExtendableEvent.t) => {
   Logger.info(~module_="ServiceWorker", ~message="ACTIVATE_START", ())
 
   let activatePromise = ServiceWorkerMainSupport.activatePromise(
-    ~cacheName,
+    ~cacheName=effectiveCacheName,
     ~runtimeStaleMaxAgeMs,
     ~cacheKeys=() => caches->CacheStorage.keys(),
     ~deleteCache=name => caches->CacheStorage.delete(name),
@@ -205,6 +213,15 @@ addEventListener("fetch", (event: FetchEvent.t) => {
     if isApi {
       // API requests: network-first and no SW cache.
       event->FetchEvent.respondWith(performFetch())
+    } else if !hasHashedAssetName(pathname) && !isNavigation {
+      /* Project file content lives here: the panoramas, tiles and derivatives
+      the builder serves for a tour. None of it carries a content hash, so a
+      cached copy outlives a replaced or deleted file and the page shows a
+      picture the server no longer has - confidently wrong, which is worse than
+      a blank stage. These requests are network only: nothing is read from the
+      cache and nothing is written to it, so a 404 or a dropped connection
+      reaches the page and the missing-image card can say what happened. */
+      event->FetchEvent.respondWith(performFetch())
     } else {
       let isImmutable = hasHashedAssetName(pathname)
 
@@ -219,7 +236,7 @@ addEventListener("fetch", (event: FetchEvent.t) => {
             let responseToCache = response->Response.clone
             let _ =
               caches
-              ->CacheStorage.open_(cacheName)
+              ->CacheStorage.open_(effectiveCacheName)
               ->Promise.then(
                 cache => {
                   cache->Cache.put(request, responseToCache)
