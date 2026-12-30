@@ -68,7 +68,7 @@ this is the same idempotence the stage handlers get below. */
 let clearStaleViewerDom = (_id): unit =>
   %raw(`(function(containerId){
     var el = document.getElementById(containerId);
-    if (!el) return;
+    if (!el || !el.children) return;
     /* Pannellum puts its own nodes straight into the target element:
        div.pnlm-render-container (holding the canvas), div.pnlm-ui, and in some
        versions a div.pnlm-container wrapper. Measured after a second load:
