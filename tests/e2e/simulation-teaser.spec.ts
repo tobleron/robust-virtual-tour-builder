@@ -64,11 +64,26 @@ test.describe('Simulation & Teaser', () => {
 
     const teaserBtn = page.getByLabel('Create Teaser');
     await expect(teaserBtn).toBeVisible();
+    // The button is disabled until the tour has three links between rooms
+    // (SidebarActions gate). tour_sim has three, so wait for the enabled state
+    // rather than clicking a dead button and blaming the overlay.
+    await expect(teaserBtn).toBeEnabled({ timeout: 60000 });
     await teaserBtn.click();
 
-    // Verify it's running via overlay existence
-    const overlay = page.locator('#teaser-overlay');
-    await expect(overlay).toBeAttached({ timeout: 10000 });
+    // Create Teaser opens the "Teaser Settings" modal; generation starts from
+    // its "Generate Teaser" button (SidebarActionsSupport.teaserModalConfig),
+    // and #teaser-overlay only exists once startRecording has run
+    // (TeaserRecorder.res:331).
+    await page.getByRole('button', { name: 'Generate Teaser' }).click();
+
+    // The running teaser shows itself in the sidebar processing card with a
+    // frame counter. #teaser-overlay is not the signal: that element is created
+    // by TeaserRecorder.startRecording, which only the MediaRecorder fallback
+    // calls - the WebCodecs path renders frames without it (measured: a full
+    // 1056-frame run with no #teaser-overlay in the document at any sample).
+    const progressCard = page.locator('.sidebar-processing-card');
+    await expect(progressCard).toBeVisible({ timeout: 20000 });
+    await expect(progressCard).toContainText(/Rendering frame \d+ \/ \d+/i, { timeout: 20000 });
 
     const downloadPromise = page.waitForEvent('download', { timeout: 240000 });
 
