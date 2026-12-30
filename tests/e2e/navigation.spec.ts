@@ -58,10 +58,15 @@ test.describe('Navigation Engine', () => {
 
     const initialLabel = await page.locator('#v-scene-persistent-label').textContent();
 
-    // Click the first hotspot
+    // Click the first hotspot. In the editor a click opens the hotspot menu
+    // (click selects and edits, GO moves you); navigation is the menu's GO
+    // action. The assertion below is unchanged: the scene label must move.
     const hotspot = page.locator('[id^="hs-react-"]').first();
     await expect(hotspot).toBeVisible({ timeout: 10000 });
     await hotspot.click();
+    const go = page.getByRole('menuitem', { name: /^GO$/i }).or(page.getByRole('button', { name: /^GO$/i })).first();
+    await expect(go).toBeVisible({ timeout: 15000 });
+    await go.click();
 
     await page.waitForFunction(
       (oldLabel) => {

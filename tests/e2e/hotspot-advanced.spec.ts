@@ -43,6 +43,10 @@ test.describe('Hotspot Advanced Features', () => {
     const stageBox = await page.locator('#viewer-stage').boundingBox();
     if (!stageBox) throw new Error('Viewer stage not found');
     await page.mouse.move(stageBox.x + 300, stageBox.y + 300);
+    /* The draft exists from the first click on the stage. Moving the pointer
+       alone draws nothing (measured: isLinking true, draft none until a click),
+       so this click is what the editor's gesture actually is. */
+    await page.mouse.click(stageBox.x + 300, stageBox.y + 300);
     await page.waitForTimeout(500);
 
     await page.mouse.move(stageBox.x + 500, stageBox.y + 300);
