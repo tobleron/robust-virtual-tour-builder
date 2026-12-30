@@ -256,6 +256,12 @@ let destroy = v => {
          "viewer_not_ready" until the test timed out. Those two stay at the sites
          that know the slot is finished, and docs/VIEWER-LIFECYCLE.md says so. */
       try {
+        var w = window;
+        var c = w.__VTB_DESTROY_COUNT__ || (w.__VTB_DESTROY_COUNT__ = { n: 0, last: '' });
+        c.n = c.n + 1;
+        c.last = (v.__vtbStageHandlers && v.__vtbStageHandlers.element && v.__vtbStageHandlers.element.id) || '';
+      } catch (e) {}
+      try {
         var own = v.__vtbStageHandlers;
         if (own) {
           if (own.element) {
