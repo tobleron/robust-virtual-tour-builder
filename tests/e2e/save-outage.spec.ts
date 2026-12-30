@@ -1,7 +1,7 @@
 import { test, expect, Page } from '@playwright/test';
 import path from 'path';
 import { setupAIObservability } from './ai-helper';
-import { loadProjectZipAndWait, resetClientState, setupAuthentication, waitForBuilderShellReady } from './e2e-helpers';
+import { dumpSaveDiagnostics, loadProjectZipAndWait, resetClientState, setupAuthentication, waitForBuilderShellReady } from './e2e-helpers';
 
 const LINKED_ZIP = path.resolve(process.cwd(), 'tests/e2e/fixtures/tour_linked.vt.zip');
 
@@ -35,6 +35,13 @@ function failSyncUntilCleared(page: Page) {
  * gave up, so any outage longer than about half a minute left the tour unsaved
  * with the badge saying "retrying" and nothing retrying.
  */
+
+test.afterEach(async ({ page }, testInfo) => {
+  if (testInfo.status !== testInfo.expectedStatus) {
+    await dumpSaveDiagnostics(page, 'outage:' + testInfo.title.slice(0, 40));
+  }
+});
+
 test('a save that failed during an outage recovers on its own', async ({ page }) => {
   test.setTimeout(240000);
   await openSavedProject(page);

@@ -595,3 +595,25 @@ export async function readSceneHotspotSummary(page: Page) {
     };
   });
 }
+
+/* When a save spec fails, the question is always "why did nothing get sent".
+   The app records the save gate's inputs on every pass, so print them instead
+   of guessing from a count of requests. */
+export async function dumpSaveDiagnostics(page: Page, label: string) {
+  try {
+    const info = await page.evaluate(() => {
+      const gate = ((window as any).__VTB_SAVE_GATE__ ?? []).slice(-6);
+      const logs = ((window as any).__VTB_LOGS__ ?? []).slice(-40);
+      const saveLogs = logs.filter((r: any) => /Save|Draft|Sync|snapshot/i.test(String(r?.module ?? '') + ' ' + String(r?.message ?? '')));
+      return {
+        gate,
+        saveLogs: saveLogs.map((r: any) => ({ module: r.module, message: r.message, data: r.data })),
+        badge: document.querySelector('[data-testid="save-status"]')?.textContent ?? null,
+        boot: ((window as any).__BOOTDBG__ ?? []).slice(-8),
+      };
+    });
+    console.log('SAVE_DIAG ' + label + ' ' + JSON.stringify(info).slice(0, 3000));
+  } catch (error) {
+    console.log('SAVE_DIAG ' + label + ' FAILED ' + String(error).slice(0, 200));
+  }
+}

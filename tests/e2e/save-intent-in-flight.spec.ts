@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import path from 'path';
 import { setupAIObservability } from './ai-helper';
 import {
+  dumpSaveDiagnostics,
   loadProjectZipAndWait,
   resetClientState,
   setupAuthentication,
@@ -15,6 +16,13 @@ const LINKED_ZIP = path.resolve(process.cwd(), 'tests/e2e/fixtures/tour_linked.v
    so anything typed during the request was marked clean and never sent - no
    draft, no restore, just a slow connection and a person typing. This holds a
    save open on purpose, edits during it, then lets the save finish. */
+
+test.afterEach(async ({ page }, testInfo) => {
+  if (testInfo.status !== testInfo.expectedStatus) {
+    await dumpSaveDiagnostics(page, 'intent:' + testInfo.title.slice(0, 40));
+  }
+});
+
 test('an edit made while a save is in flight is still sent', async ({ page }) => {
   test.setTimeout(300000);
   await setupAIObservability(page);
