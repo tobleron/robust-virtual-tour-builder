@@ -113,6 +113,14 @@ let build = (
   ~traversal: option<traversal>=None,
 ): graph => {
   let includedSceneIds = Belt.MutableSet.String.make()
+  /* No timeline, no steps. The pipeline used to draw a node for the scene a
+     person is standing in even when the tour had no links at all - a step the
+     simulation has nothing to walk, and a picture of a timeline that does not
+     exist. What the pipeline shows and what the simulation walks are the same
+     list, or the display is lying. */
+  if Belt.Array.length(timeline) == 0 {
+    ()
+  } else {
   switch traversal {
   | Some(trace) =>
     trace.sceneOrder->Belt.Array.forEach(sceneId => {
@@ -124,6 +132,7 @@ let build = (
         includedSceneIds->Belt.MutableSet.String.add(scene.id)
       }
     })
+  }
   }
 
   let timelineOrder = Belt.MutableMap.String.make()
