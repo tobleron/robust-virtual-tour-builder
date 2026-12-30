@@ -178,9 +178,17 @@ test.describe('T1790: Second Scene Waypoint Animation Edge Case', () => {
       await page.waitForTimeout(500);
     }
 
-    // Stop simulation
-    await stopBtn.click();
-    console.log('[T1790] Simulation stopped');
+    /* Stop it only if it is still running. This test polls for sixty seconds,
+       and a two-scene simulation finishes on its own inside that window - the
+       stop button is then gone, and clicking it waited out the whole test
+       budget. The subject here is the waypoint animation the snapshots record,
+       not the stop control. */
+    if (await stopBtn.isVisible().catch(() => false)) {
+      await stopBtn.click();
+      console.log('[T1790] Simulation stopped');
+    } else {
+      console.log('[T1790] Simulation had already ended; nothing to stop');
+    }
 
     // Print ALL captured console logs
     console.log('\n=== T1790: Browser Console Logs ===');
