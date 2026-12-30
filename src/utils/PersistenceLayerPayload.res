@@ -198,20 +198,44 @@ let extractFromSlice = (_json: JSON.t, _key: string): option<JSON.t> =>
     return Object.prototype.hasOwnProperty.call(json, key) ? json[key] : undefined;
   })(_json, _key)`)
 
+/* Read an explicitly-null JSON value as an absent one. */
+let flattenOption = (value: option<option<'a>>): option<'a> =>
+  switch value {
+  | Some(Some(inner)) => Some(inner)
+  | _ => None
+  }
+
 let decodeMetadataSlice = (json: JSON.t): option<metadataSliceDecoded> =>
   switch JsonCombinators.Json.decode(
     json,
     JsonCombinators.Json.Decode.object(field => {
       tourName: field.required("tourName", JsonCombinators.Json.Decode.string),
       lastUsedCategory: field.required("lastUsedCategory", JsonCombinators.Json.Decode.string),
-      sessionId: field.optional("sessionId", JsonCombinators.Json.Decode.string),
+      /* A slice written before the encoder was fixed spells an absent value as
+      an explicit null. Read it as absent rather than failing the whole slice,
+      so sessions saved by older builds still recover incrementally. */
+      sessionId: flattenOption(
+        field.optional(
+          "sessionId",
+          JsonCombinators.Json.Decode.option(JsonCombinators.Json.Decode.string),
+        ),
+      ),
       nextSceneSequenceId: field.required("nextSceneSequenceId", JsonCombinators.Json.Decode.int),
-      logo: field.optional(
-        "logo",
-        JsonCombinators.Json.Decode.object((sub): logoSlice => {
-          kind: sub.required("kind", JsonCombinators.Json.Decode.string),
-          url: sub.optional("url", JsonCombinators.Json.Decode.string),
-        }),
+      logo: flattenOption(
+        field.optional(
+          "logo",
+          JsonCombinators.Json.Decode.option(
+            JsonCombinators.Json.Decode.object((sub): logoSlice => {
+              kind: sub.required("kind", JsonCombinators.Json.Decode.string),
+              url: flattenOption(
+                sub.optional(
+                  "url",
+                  JsonCombinators.Json.Decode.option(JsonCombinators.Json.Decode.string),
+                ),
+              ),
+            }),
+          ),
+        ),
       ),
     }),
   ) {
