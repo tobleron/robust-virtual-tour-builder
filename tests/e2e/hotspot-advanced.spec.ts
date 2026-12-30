@@ -52,6 +52,17 @@ test.describe('Hotspot Advanced Features', () => {
     await page.mouse.move(stageBox.x + 500, stageBox.y + 300);
     await page.waitForTimeout(500);
 
+    /* The red line is the CAMERA path: with the camera where it started, the
+       path is a single point and its bounding box is 0x0, so there is nothing
+       to see and nothing for toBeVisible to find (measured: d="M 429 267.8 L
+       429 267.8", box 0x0). Pan the camera with the draft open - link mode
+       survives a drag - and the camera path becomes a real line. */
+    await page.mouse.move(stageBox.x + 400, stageBox.y + 400);
+    await page.mouse.down();
+    await page.mouse.move(stageBox.x + 620, stageBox.y + 400, { steps: 12 });
+    await page.mouse.up();
+    await page.waitForTimeout(700);
+
     // Check for draft lines by ID
     await expect(page.locator('#link_draft_red')).toBeVisible();
     await expect(page.locator('#link_draft_yellow')).toBeVisible();
