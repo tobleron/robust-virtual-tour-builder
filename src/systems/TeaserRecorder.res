@@ -148,8 +148,15 @@ let startDeterministicEncode = (~fps: float, ~width: int, ~height: int) => {
   started
 }
 
+/* Option.getOr evaluates its default eagerly, so the old one-liner created a
+   throwaway canvas on every frame whether the ghost canvas existed or not -
+   measured at one canvas per frame over a 1056-frame teaser (1079 created, one
+   live). The fallback is only needed when there is no canvas at all. */
 let encodeDeterministicFrame = (canvas: Nullable.t<Dom.element>, frameIndex: int, fps: float) =>
-  encoderFrame(canvas->Nullable.toOption->Option.getOr(Dom.createElement("canvas")), frameIndex, fps)
+  switch canvas->Nullable.toOption {
+  | Some(c) => encoderFrame(c, frameIndex, fps)
+  | None => encoderFrame(Dom.createElement("canvas"), frameIndex, fps)
+  }
 
 // One place builds the sentence the user sees when the encoder cannot finish,
 // so the failure names the cause and the way out instead of a raw exception.
