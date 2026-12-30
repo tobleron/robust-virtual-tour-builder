@@ -89,6 +89,7 @@ module SceneTagTab = {
       <div className="flex gap-1.5">
         <input
           type_="text"
+          dataTestId="room-name-input"
           placeholder="Name..."
           value={customLabel}
           onChange={e => {
