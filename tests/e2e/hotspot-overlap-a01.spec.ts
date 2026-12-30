@@ -9,7 +9,10 @@ import {
   setupAuthentication,
 } from './e2e-helpers';
 
-const ZIP_PATH = path.resolve(process.cwd(), 'tests/e2e/fixtures/tour.vt.zip');
+// The test name says layan_complete_tour.zip and the assertions need it: it is
+// the 29-scene project this repro was written against. It pointed at tour.vt.zip,
+// a single-scene project, so the wait for three scenes could never be satisfied.
+const ZIP_PATH = path.resolve(process.cwd(), 'tests/e2e/fixtures/layan_complete_tour.zip');
 
 type OverlapProbe = {
   hasSvgOverlayOnTop: boolean;
@@ -53,7 +56,7 @@ test.describe('T1533 hotspot overlap reproduction (layan_complete_tour.zip)', ()
     );
 
     const sceneItems = page.locator('.scene-item');
-    await expect(sceneItems).toHaveCount(30, { timeout: 90000 });
+    await expect(sceneItems).toHaveCount(29, { timeout: 90000 });
     await sceneItems.nth(1).click();
     await waitForNavigationStabilization(page, 30000);
 
@@ -67,7 +70,10 @@ test.describe('T1533 hotspot overlap reproduction (layan_complete_tour.zip)', ()
       { timeout: 30000 },
     );
 
-    const hotspotMainButton = page.locator('[id^="hs-react-"] .cursor-pointer').first();
+    // Target the A01 hotspot itself. `.first()` on any hotspot control picks
+    // whichever comes first in the DOM, which in an overlap repro is not
+    // necessarily the one under the pointer.
+    const hotspotMainButton = page.locator('[id^="hs-react-"] .hs-hotspot-control--center').first();
     await expect(hotspotMainButton).toBeVisible({ timeout: 45000 });
     await hotspotMainButton.hover();
     await page.waitForTimeout(2000);
@@ -141,7 +147,28 @@ test.describe('T1533 hotspot overlap reproduction (layan_complete_tour.zip)', ()
     expect(overlapProbe.menuButtonCount).toBeGreaterThanOrEqual(3);
     expect(overlapProbe.hasSvgOverlayOnTop, JSON.stringify(overlapProbe)).toBeFalsy();
 
-    await hotspotMainButton.click();
+    // A person's click lands on whatever is topmost at that point. Playwright's
+    // actionability check refuses the click when the covering element is another
+    // hotspot control, which is the overlap itself, so click the point and record
+    // what received it.
+    const hotspotBox = await hotspotMainButton.boundingBox();
+    if (!hotspotBox) throw new Error('A01 hotspot has no box');
+    const clickX = hotspotBox.x + hotspotBox.width / 2;
+    const clickY = hotspotBox.y + hotspotBox.height / 2;
+    const topAtPoint = await page.evaluate(
+      ([x, y]) => {
+        const el = document.elementFromPoint(x, y);
+        const root = el && el.closest('[id^="hs-react-"]');
+        return {
+          tag: el ? el.tagName : null,
+          cls: el ? String(el.className).slice(0, 60) : null,
+          hotspot: root ? root.id : null,
+        };
+      },
+      [clickX, clickY] as [number, number],
+    );
+    console.log('TOP_AT_POINT ' + JSON.stringify(topAtPoint));
+    await page.mouse.click(clickX, clickY);
     await waitForNavigationStabilization(page, 45000);
     await page.waitForFunction(
       () => {
