@@ -93,9 +93,20 @@ let appendScenes = async (
       switch sceneList {
       | list{} => Ok()
       | list{s, ...rest} => {
+          /* An empty original is not an original. A scene restored from a
+             saved project can carry originalFile: Url(""), and preferring it
+             meant fetching "" - which the dev server answers with index.html
+             and a 200, so the export decoded an HTML page and reported "the
+             source image could not be decoded". The empty one is skipped and
+             the scene's own file is used. */
+          let hasImage = f =>
+            switch f {
+            | Blob(_) | File(_) => true
+            | Url(u) => u != ""
+            }
           let sourceFile = switch s.originalFile {
-          | Some(f) => f
-          | None => s.file
+          | Some(f) if hasImage(f) => f
+          | _ => s.file
           }
 
           let _ = %raw(`(function (o, hint) {
@@ -106,7 +117,9 @@ let appendScenes = async (
               var u = '';
               if (o) { if (o.TAG !== undefined) { tag = o.TAG; } else { tag = 'obj'; } }
               if (o && o._0 && typeof o._0 === 'string') { u = o._0.slice(0, 120); }
-              h.push({kind: 'source', name: hint, tag: tag, url: u});
+              var dump = '';
+              try { dump = JSON.stringify(o).slice(0, 200); } catch (e2) { dump = 'unserializable'; }
+              h.push({kind: 'source', name: hint, tag: tag, url: u, dump: dump});
               if (h.length > 50) h.shift();
             } catch (e) {}
             return 0;
@@ -114,6 +127,11 @@ let appendScenes = async (
           let blobResult = switch sourceFile {
           | Blob(b) => Ok(b)
           | File(f) => Ok(UiHelpers.fileToBlob(File(f)))
+          | Url("") =>
+            Error(
+              "Scene '" ++ s.name ++
+              "' has no image: the project holds no file for this scene. Re-import the panorama.",
+            )
           | Url(url) =>
             let initial = await ExporterUtils.fetchSceneUrlBlob(~url, ~authToken, ~signal?)
             switch initial {
