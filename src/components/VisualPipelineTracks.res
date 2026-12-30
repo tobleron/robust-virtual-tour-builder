@@ -90,7 +90,6 @@ let make = (
   ~isSystemLocked: bool,
   ~branchYOffsetForRank: int => float,
   ~handleNodeActivate: string => unit,
-  ~handleNodeRemove: string => unit,
   ~showHoverPreview: (option<Types.scene>, string) => unit,
   ~hideHoverPreview: unit => unit,
 ) => <>
@@ -131,7 +130,6 @@ let make = (
             scene=representedScene
             isAutoForward={isAutoForward(~sourceScene, ~linkId=node.linkId)}
             onActivate=handleNodeActivate
-            onRemove=handleNodeRemove
             onHoverStart=showHoverPreview
             onHoverEnd=hideHoverPreview
           />

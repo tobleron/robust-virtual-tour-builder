@@ -97,19 +97,29 @@ test.describe('Feature Deep Dive & Comprehensive Tests', () => {
             .toEqual([before[1], before[2], before[0]]);
     });
 
-    test('6.2: Visual Pipeline - Removal via Context Menu', async ({ page }) => {
+    test('6.2: Visual Pipeline - one node per room and no route edit from the picture', async ({ page }) => {
         test.setTimeout(180000);
         await setupThreeScenes(page);
 
+        // The pipeline is a scene map, not a route view: three rooms, three
+        // nodes, whatever the links are. Its nodes carry scene ids
+        // ("pipeline-node-scene_<hash>"), measured 8:51pm.
         const nodes = page.locator('.pipeline-node');
-        expect(await nodes.count()).toBe(2);
+        expect(await nodes.count()).toBe(3);
 
-        // Right click first node
-        page.on('dialog', dialog => dialog.accept()); // Confirm removal
+        const timeline = () =>
+            page.evaluate(() => (((window as any).__RE_STATE__?.timeline ?? []) as { id: string }[]).map(t => t.id));
+        const before = await timeline();
+        expect(before.length, 'the fixture should give the route two steps').toBe(2);
+
+        // Right-clicking a node must not edit the route: the picture shows rooms,
+        // so a control there cannot mean "remove this step".
+        page.on('dialog', dialog => dialog.accept());
         await nodes.first().click({ button: 'right' });
+        await page.waitForTimeout(1000);
 
-        // Verify one node remains
-        await expect(nodes).toHaveCount(1, { timeout: 10000 });
+        await expect(nodes).toHaveCount(3, { timeout: 10000 });
+        expect(await timeline(), 'right-clicking a pipeline node changed the route').toEqual(before);
     });
 
     test('6.3: Metadata Sync - Rename & Label Propagation', async ({ page }) => {

@@ -1,4 +1,3 @@
-open Actions
 open VisualPipelineNavigation
 
 let handleNodeActivate = (
@@ -37,25 +36,3 @@ let handleNodeActivate = (
   }
 }
 
-let handleNodeRemove = (
-  ~isSystemLocked: bool,
-  ~displayNodes: array<VisualPipelineGraph.node>,
-  ~dispatch,
-  itemId: string,
-) => {
-  if isSystemLocked {
-    ()
-  } else {
-    switch displayNodes->Belt.Array.getBy(node => node.id == itemId) {
-    | Some({timelineId: Some(timelineId)}) =>
-      Logger.info(
-        ~module_="VisualPipeline",
-        ~message="REMOVE_STEP",
-        ~data=Some({"id": itemId, "timelineId": timelineId}),
-        (),
-      )
-      dispatch(RemoveFromTimeline(timelineId))
-    | _ => ()
-    }
-  }
-}

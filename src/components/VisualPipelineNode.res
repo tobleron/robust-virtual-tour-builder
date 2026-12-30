@@ -9,7 +9,6 @@ let make = (
   ~scene: option<Types.scene>,
   ~isAutoForward: bool,
   ~onActivate: string => unit,
-  ~onRemove: string => unit,
   ~onHoverStart: (option<Types.scene>, string) => unit,
   ~onHoverEnd: unit => unit,
 ) => {
@@ -25,13 +24,6 @@ let make = (
     if !interactionDisabled && (key == "Enter" || key == " ") {
       ReactEvent.Keyboard.preventDefault(e)
       onActivate(item.nodeId)
-    }
-  }
-
-  let handleContextMenu = (e: ReactEvent.Mouse.t) => {
-    ReactEvent.Mouse.preventDefault(e)
-    if !interactionDisabled {
-      onRemove(item.nodeId)
     }
   }
 
@@ -73,7 +65,6 @@ let make = (
     ariaLabel={"Timeline step: " ++ scene->Option.map(ts => ts.name)->Option.getOr("Unknown")}
     onClick=handleClick
     onKeyDown=handleKeyDown
-    onContextMenu=handleContextMenu
     onMouseEnter=localHandleMouseEnter
     onMouseLeave=localHandleMouseLeave
     onFocus={_ => ()}

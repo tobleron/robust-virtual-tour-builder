@@ -24,7 +24,6 @@ let renderTracks = (
   ~pipelineScenes,
   ~isSystemLocked,
   ~handleNodeActivate,
-  ~handleNodeRemove,
   ~showHoverPreview,
   ~hideHoverPreview,
 ) =>
@@ -39,7 +38,6 @@ let renderTracks = (
     isSystemLocked
     branchYOffsetForRank
     handleNodeActivate
-    handleNodeRemove
     showHoverPreview
     hideHoverPreview
   />
@@ -100,9 +98,6 @@ let make = () => {
   )
   let handleNodeActivate = (itemId: string) =>
     VisualPipelineActions.handleNodeActivate(~isSystemLocked, ~displayNodes, ~dispatch, itemId)
-
-  let handleNodeRemove = (itemId: string) =>
-    VisualPipelineActions.handleNodeRemove(~isSystemLocked, ~displayNodes, ~dispatch, itemId)
 
   let groupedItems = React.useMemo3(
     () =>
@@ -199,7 +194,6 @@ let make = () => {
       ~pipelineScenes=pipelineSlice.scenes,
       ~isSystemLocked,
       ~handleNodeActivate,
-      ~handleNodeRemove,
       ~showHoverPreview,
       ~hideHoverPreview,
     )
