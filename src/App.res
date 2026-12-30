@@ -255,6 +255,7 @@ module InnerApp = {
     AppEffects.useExposeState(~state)
     AppEffects.useExposeScenes(~state)
     AppEffects.useExposeLifecycleBridges()
+    AppEffects.useExposeCircuitBreakers()
 
     React.useEffect1(() => {
       let loadProjectFn = data => dispatch(Actions.LoadProject(data))

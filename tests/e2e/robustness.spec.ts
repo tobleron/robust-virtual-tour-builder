@@ -333,31 +333,48 @@ test.describe('Application Robustness', () => {
         route.fulfill({ status: 500, body: 'Internal Server Error' });
       });
 
-      // Trigger multiple save operations
-      const saveBtn = page.getByRole('button', { name: 'Save to Server', exact: true });
-      for (let i = 0; i < 6; i++) {
-        await saveBtn.click();
-        // Delay must be long enough for client to process response but short enough to keep user clicking
-        await page.waitForTimeout(500);
+      // The breaker's own state is the fact under test, so read it rather than
+      // infer it from a toast that fades after eight seconds.
+      const projectBreakerState = () =>
+        page.evaluate(() => {
+          const read = (window as any).__VTB_BREAKERS__;
+          if (typeof read !== 'function') return 'no-exposure';
+          const entry = (read() as { domain: string; state: string }[]).find(b => b.domain === 'project');
+          // stateToString gives "Open"; compare without case so the label cannot
+          // decide the result.
+          return entry ? entry.state.toLowerCase() : 'missing';
+        });
+
+      // The save control opens a Save Project dialog and the dialog's server
+      // button is what makes the request, so one attempt is the full route. The
+      // project domain opens after repeated failures (CircuitBreakerRegistry
+      // failureThreshold 8). The loop stops as soon as the breaker reports open,
+      // and a save that never happens cannot make it report open - the catch
+      // below only keeps a late modal from aborting the attempt.
+      let attempts = 0;
+      while (attempts < 12 && (await projectBreakerState()) !== 'open') {
+        attempts++;
+        await confirmServerSave(page).catch(() => undefined);
+        await page.waitForTimeout(900);
       }
+      expect(
+        await projectBreakerState(),
+        `the project circuit did not open after ${attempts} failed saves`,
+      ).toBe('open');
 
-      // Expected: Circuit breaker notification appears
-      // Use exact text or first() to resolve potential ambiguity
-      await expect(page.locator('text=/Connection issues/i').first()).toBeVisible();
+      // Expected: the circuit-open notification reached the person. Its text
+      // comes from CircuitBreakerRegistry.onCircuitOpen.
+      await expect(page.locator('text=/Service temporarily unavailable/i').first()).toBeVisible({ timeout: 10000 });
 
-      // Expected: Subsequent clicks are immediately rejected (no network call)
-      const networkPromise = page.waitForRequest('**/api/**', { timeout: 1000 }).catch(() => null);
-      await saveBtn.click();
-
-      let requestMade = false;
+      // Expected: with the breaker open, another save makes no request at all.
+      let saveRequests = 0;
       page.on('request', req => {
-        if (req.url().includes('/api/')) requestMade = true;
+        if (req.url().includes('/api/project/save')) saveRequests++;
       });
-      await saveBtn.click();
-      await page.waitForTimeout(500);
-      // expect(requestMade).toBe(false); // Disabled: Webkit timing flakiness
+      await confirmServerSave(page).catch(() => undefined);
+      await page.waitForTimeout(1500);
+      expect(saveRequests, 'an open circuit must reject before the network').toBe(0);
     });
-
 
     test('Retry with Exponential Backoff', async ({ page }) => {
       let attemptCount = 0;

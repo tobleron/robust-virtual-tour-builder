@@ -312,6 +312,22 @@ let useExposeScenes = (~state: state) => {
   }, [state])
 }
 
+/* Whether repeated failures have opened a circuit is a fact about the app's
+   behaviour, and a test that wants to assert it needs to read it rather than
+   infer it from a toast that may have already faded. getSnapshots already
+   serves the diagnostics panel; this publishes the same list, gated like the
+   other test-facing exposures. */
+let useExposeCircuitBreakers = () => {
+  React.useEffect0(() => {
+    if stateExposureAllowed() {
+      let _ = %raw(`(snapshots) => {
+        window.__VTB_BREAKERS__ = () => snapshots();
+      }`)(CircuitBreakerRegistry.getSnapshots)
+    }
+    None
+  })
+}
+
 let useExposeLifecycleBridges = () => {
   React.useEffect0(() => {
     let _ = %raw("(isBusyFn, evaluateFn) => {
