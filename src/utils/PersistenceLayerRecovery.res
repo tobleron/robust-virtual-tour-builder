@@ -74,9 +74,51 @@ let checkIncrementalRecovery = (
             }),
           )
         | _ =>
+          /* Name the slice that came back missing, not just the fact that we
+          fell back: without the reason this warning repeated on every save and
+          nobody could tell which part of the incremental write was broken. */
+          let missingSlices =
+            (switch inventoryJson {
+            | Some(_) => ""
+            | None => "inventory "
+            }) ++
+            (switch sceneOrderJson {
+            | Some(_) => ""
+            | None => "sceneOrder "
+            }) ++
+            (switch timelineJson {
+            | Some(_) => ""
+            | None => "timeline "
+            }) ++
+            (switch metadata {
+            | Some(_) => ""
+            | None => "metadata "
+            })
+          let sliceStates =
+            "inventory=" ++
+            (switch inventoryJson {
+            | Some(_) => "ok"
+            | None => "none"
+            }) ++
+            " sceneOrder=" ++
+            (switch sceneOrderJson {
+            | Some(_) => "ok"
+            | None => "none"
+            }) ++
+            " timeline=" ++
+            (switch timelineJson {
+            | Some(_) => "ok"
+            | None => "none"
+            }) ++
+            " metadata=" ++
+            (switch metadata {
+            | Some(_) => "ok"
+            | None => "none"
+            })
           Logger.warn(
             ~module_="Persistence",
             ~message="Incremental autosave reconstruction failed, falling back to legacy payload",
+            ~data=Some({"missingSlices": missingSlices, "sliceStates": sliceStates}),
             (),
           )
           Promise.resolve(None)

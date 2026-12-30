@@ -27,34 +27,48 @@ type metadataSliceDecoded = {
   logo: option<logoSlice>,
 }
 
-let encodeMetadataSlice = (state: state): JSON.t =>
-  JsonCombinators.Json.Encode.object([
+let encodeMetadataSlice = (state: state): JSON.t => {
+  /* An absent value is written by leaving the key out. The reader's optional
+  fields do not accept an explicit null, so writing null here made the metadata
+  slice unreadable by its own decoder and every incremental recovery fell back
+  to the legacy payload. */
+  let base = [
     ("tourName", JsonCombinators.Json.Encode.string(state.tourName)),
     ("lastUsedCategory", JsonCombinators.Json.Encode.string(state.lastUsedCategory)),
-    (
-      "sessionId",
-      switch state.sessionId {
-      | Some(id) => JsonCombinators.Json.Encode.string(id)
-      | None => JsonCombinators.Json.Encode.null
-      },
-    ),
     ("nextSceneSequenceId", JsonCombinators.Json.Encode.int(state.nextSceneSequenceId)),
-    (
-      "logo",
-      switch state.logo {
-      | Some(Blob(_)) =>
-        JsonCombinators.Json.Encode.object([("kind", JsonCombinators.Json.Encode.string("blob"))])
-      | Some(File(_)) =>
-        JsonCombinators.Json.Encode.object([("kind", JsonCombinators.Json.Encode.string("file"))])
-      | Some(Url(url)) =>
-        JsonCombinators.Json.Encode.object([
-          ("kind", JsonCombinators.Json.Encode.string("url")),
-          ("url", JsonCombinators.Json.Encode.string(url)),
-        ])
-      | None => JsonCombinators.Json.Encode.null
-      },
-    ),
-  ])
+  ]
+  let withSessionId = switch state.sessionId {
+  | Some(id) => Belt.Array.concat(base, [("sessionId", JsonCombinators.Json.Encode.string(id))])
+  | None => base
+  }
+  let withLogo = switch state.logo {
+  | Some(Blob(_)) =>
+    Belt.Array.concat(
+      withSessionId,
+      [("logo", JsonCombinators.Json.Encode.object([("kind", JsonCombinators.Json.Encode.string("blob"))]))],
+    )
+  | Some(File(_)) =>
+    Belt.Array.concat(
+      withSessionId,
+      [("logo", JsonCombinators.Json.Encode.object([("kind", JsonCombinators.Json.Encode.string("file"))]))],
+    )
+  | Some(Url(url)) =>
+    Belt.Array.concat(
+      withSessionId,
+      [
+        (
+          "logo",
+          JsonCombinators.Json.Encode.object([
+            ("kind", JsonCombinators.Json.Encode.string("url")),
+            ("url", JsonCombinators.Json.Encode.string(url)),
+          ]),
+        ),
+      ],
+    )
+  | None => withSessionId
+  }
+  JsonCombinators.Json.Encode.object(withLogo)
+}
 
 let signatureOfJson = (value: JSON.t): string => JsonCombinators.Json.stringify(value)
 
