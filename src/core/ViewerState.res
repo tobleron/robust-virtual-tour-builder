@@ -86,6 +86,12 @@ let recordSessionViewForCurrentScene = (yaw, pitch) => {
   let sceneId = state.contents.sessionViewSceneId
   if sceneId != "" {
     Dict.set(state.contents.sessionViews, sceneId, {"yaw": yaw, "pitch": pitch})
+    Logger.warn(
+      ~module_="SessionView",
+      ~message="SESSION_VIEW_STORED",
+      ~data=Some({"scene": sceneId, "yaw": Float.toString(yaw)}),
+      (),
+    )
   }
 }
 

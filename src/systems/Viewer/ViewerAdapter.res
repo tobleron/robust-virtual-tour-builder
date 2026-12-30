@@ -92,7 +92,20 @@ let initialize = (id, config) => {
             /* This is the last moment the drag's view is known, so it is where
             the session view is recorded: the throttled write above can be up to
             250ms behind, and a fast drag never gets a second write. */
-            ViewerState.recordSessionViewForCurrentScene(finalYaw, finalPitch)
+            /* Pannellum keeps moving after mouseup: the drag's inertia carries
+               the camera on for a moment. The value at mouseup is therefore not
+               the view the person is left looking at, and recording it made the
+               restore land a few degrees short of the camera. Record once the
+               camera has settled instead. */
+            let settleId = Window.setTimeout(() => {
+              if Viewer.isLoaded(v) {
+                ViewerState.recordSessionViewForCurrentScene(
+                  Viewer.getYaw(v),
+                  Viewer.getPitch(v),
+                )
+              }
+            }, 450)
+            let _ = settleId
             let _ = AppContext.getBridgeState()
             AppContext.getBridgeDispatch()(
               Actions.UpdateViewMirror(finalYaw, finalPitch),
