@@ -75,16 +75,16 @@ test.describe('Multi-Floor Management', () => {
     // so the old locator resolved to nothing and the clicks below never happened.
     const readFloors = () =>
       page.evaluate(() => {
+        // The app publishes one entry per scene, in scene order, with the fields
+        // the suite checks: window.__VTB_SCENES__ (AppEffects.res). __RE_STATE__
+        // holds the inventory as a Belt map - a red-black tree - so reading
+        // inventory[sceneId] there returns undefined, and undefined reads exactly
+        // like "this scene has no floor". That is what made this test report
+        // [null, null, null] while the app was writing the floor correctly.
         // @ts-ignore
-        const state = window.__RE_STATE__;
-        if (!state) return null;
-        return state.sceneOrder.map((id: string) => {
-          // __RE_STATE__ publishes inventory as a plain object once serialized, so a
-          // Map's .get is not always there.
-          const inv: any = state.inventory;
-          const entry = typeof inv.get === 'function' ? inv.get(id) : inv[id];
-          return entry && entry.scene ? entry.scene.floor : null;
-        });
+        const scenes = window.__VTB_SCENES__;
+        if (!Array.isArray(scenes)) return null;
+        return scenes.map((s: any) => s.floor ?? null);
       });
 
     const scenes = page.locator('.scene-item');
