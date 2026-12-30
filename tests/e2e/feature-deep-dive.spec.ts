@@ -120,19 +120,31 @@ test.describe('Feature Deep Dive & Comprehensive Tests', () => {
         const sceneItem = page.locator('.scene-item').first();
         await sceneItem.click();
 
-        const renameInput = page.locator('input.sidebar-scene-name-input').first();
+        // The name field only exists while the row is in rename mode, and the
+        // chip that opens it is offered only on an unnamed active row. The route
+        // every row has is its Actions menu.
+        await sceneItem.getByRole('button', { name: /^Actions for / }).click();
+        await page.getByRole('menuitem', { name: /Name this room/i }).click();
+        const renameInput = page.getByTestId('scene-room-name-input').first();
         await renameInput.fill('Grand Entrance');
         await renameInput.press('Enter');
 
-        // Verify label in Viewer HUD
-        await expect(page.locator('#v-scene-persistent-label')).toHaveText('# Grand Entrance', { timeout: 10000 });
+        // Verify label in Viewer HUD. The HUD renders the room number and the
+        // name as two spans ("# 1" and "Grand Entrance"), so textContent reads
+        // "# 1Grand Entrance"; assert the name span rather than that join.
+        await expect(page.locator('#v-scene-persistent-label .viewer-persistent-label-seq')).toHaveText('# 1', { timeout: 10000 });
+        await expect(page.locator('#v-scene-persistent-label .viewer-persistent-label-name')).toHaveText('Grand Entrance', { timeout: 10000 });
 
-        // Verify tooltip in Visual Pipeline
+        // Verify the pipeline node carries the same name. The pipeline's hover
+        // reveal is a thumbnail, not a text tooltip (VisualPipelineChrome), and
+        // the name it carries is the scene's file name, so that is what to read.
         const pipelineNode = page.locator('.pipeline-node').first();
         await pipelineNode.hover();
-        // Tooltip reveal is intentionally delayed to avoid hover flicker.
+        // Reveal is intentionally delayed to avoid hover flicker.
         await page.waitForTimeout(650);
-        await expect(page.locator('.tooltip-text').first()).toHaveText('Grand Entrance');
+        // The name reaches the file name, so the label appears with underscores:
+        // "001_Grand_Entrance.webp preview".
+        await expect(page.locator('.pipeline-global-tooltip .tooltip-thumb')).toHaveAttribute('alt', /Grand_Entrance/);
     });
 
     test('6.4: Floor Navigation - Metadata Persistence', async ({ page }) => {
