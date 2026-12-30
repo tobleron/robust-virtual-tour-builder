@@ -79,7 +79,7 @@ test.describe('Hotspot Move', () => {
     expect(Math.abs((after?.y ?? 0) - (before?.y ?? 0))).toBeLessThanOrEqual(2);
   });
 
-  test('cancels hotspot move via center button', async ({ page }) => {
+  test('cancels hotspot move with ESC, which is the cancel the app offers', async ({ page }) => {
     const hotspot = await firstHotspot(page);
     const before = await hotspot.boundingBox();
     expect(before).not.toBeNull();
@@ -87,12 +87,21 @@ test.describe('Hotspot Move', () => {
     await hotspot.hover();
     await hotspot.locator('[title="Move Hotspot"]').click();
     await expect(page.getByText('Move Mode Active')).toBeVisible({ timeout: 5000 });
+    /* The app says what cancels a move: "Click anywhere on the panorama to place
+       the link. ESC to cancel." There is no Cancel Move control in the DOM while
+       a move is active - measured, zero elements titled that - and the hotspot
+       itself is covered by the move overlay, so hovering it to reopen the drawer
+       waits forever. This test used to do exactly that, then read
+       window.store.getState(), which does not exist in this app. */
+    const movingBefore = await page.evaluate(() => (window as any).__RE_STATE__?.movingHotspot ?? null);
+    expect(movingBefore, 'move mode must be on before it can be cancelled').not.toBeNull();
 
-    await hotspot.click();
-    await page.waitForTimeout(400);
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(600);
 
-    const movingHotspot = await page.evaluate(() => (window as any).store?.getState?.()?.movingHotspot ?? null);
-    expect(movingHotspot).toBeNull();
+    await expect(page.getByText('Move Mode Active')).toBeHidden({ timeout: 5000 });
+    const movingAfter = await page.evaluate(() => (window as any).__RE_STATE__?.movingHotspot ?? null);
+    expect(movingAfter).toBeNull();
 
     const after = await hotspot.boundingBox();
     expect(after).not.toBeNull();
