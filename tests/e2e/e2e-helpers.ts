@@ -500,9 +500,14 @@ export async function createHotspotAtViewerCenter(page: Page) {
     if (!armed) await addLink.click();
   }
 
-  await page.keyboard.down('Alt');
+  /* A plain click, then ENTER. The Alt+click this helper used never placed a
+     hotspot: with the tool armed the hint bar reads "Click to set waypoint, then
+     ENTER to save hotspot button", and a click alone sets a waypoint that is
+     discarded unless ENTER commits it. Five specs went red on CI the first time
+     this helper asserted, all on the same count - the tool was armed and the
+     click landed, and nothing was committed. */
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
-  await page.keyboard.up('Alt');
+  await page.keyboard.press('Enter');
 
   await expect
     .poll(async () => markers.count(), { timeout: 15000 })
