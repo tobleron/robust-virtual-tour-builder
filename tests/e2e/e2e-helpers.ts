@@ -486,32 +486,33 @@ export async function openLinkModalAt(page: Page, x: number, y: number) {
  * The assertion is a count comparison rather than a bare visibility check,
  * because several fixtures already carry a hotspot on the first scene. */
 export async function createHotspotAtViewerCenter(page: Page) {
+  const linkEditor = page.locator('[role="dialog"]:has(#link-target)');
+  /* Already open means a waypoint has already been placed: call sites that use
+     the helper twice in one flow would otherwise click the open dialog instead
+     of the stage. */
+  if (await linkEditor.isVisible().catch(() => false)) return;
+
   const viewer = page.locator('#viewer-stage');
   await expect(viewer).toBeVisible({ timeout: 30000 });
   const box = await viewer.boundingBox();
   if (!box) throw new Error('Viewer not found');
 
-  const addLink = page.locator('#viewer-utility-bar button[aria-label="Add Link"]');
-  if (await addLink.isVisible().catch(() => false)) {
-    const armed = await page.getByText(/Linking mode ON/i).isVisible().catch(() => false);
-    if (!armed) await addLink.click();
+  /* Arm the link tool by its own aria-label, which flips to "Close Link Mode"
+     while it is on. Reading banner text instead meant a spec that armed the
+     tool itself got it clicked a second time and turned back off. */
+  if (!(await page.locator('button[aria-label="Close Link Mode"]').isVisible().catch(() => false))) {
+    const addLink = page.locator('button[aria-label="Add Link"]');
+    if (await addLink.isVisible().catch(() => false)) await addLink.click();
   }
 
-  /* A plain click, then ENTER. The Alt+click this helper used never placed a
-     hotspot: with the tool armed the hint bar reads "Click to set waypoint, then
-     ENTER to save hotspot button", and a click alone sets a waypoint that is
-     discarded unless ENTER commits it. Five specs went red on CI the first time
-     this helper asserted, all on the same count - the tool was armed and the
-     click landed, and nothing was committed. */
+  /* A plain click, then ENTER: the click sets a waypoint and ENTER commits it.
+     The Alt+click this helper used never placed anything. */
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
   await page.keyboard.press('Enter');
 
-  /* The proof that a waypoint was placed is the link editor opening, not a
-     marker appearing: a hotspot has no marker until its link target is saved
-     (upload-link-export-workflow saves it and then counts markers). Asserting
-     the count here failed five specs even though the gesture worked, because
-     the marker does not exist yet at this point. */
-  await expect(page.locator('[role="dialog"]:has(#link-target)')).toBeVisible({ timeout: 20000 });
+  /* The proof that a waypoint was placed is the link editor opening; a hotspot
+     has no marker until its link target is saved. */
+  await expect(linkEditor).toBeVisible({ timeout: 20000 });
 }
 
 export async function selectFirstLinkTarget(page: Page) {
