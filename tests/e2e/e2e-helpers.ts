@@ -491,9 +491,6 @@ export async function createHotspotAtViewerCenter(page: Page) {
   const box = await viewer.boundingBox();
   if (!box) throw new Error('Viewer not found');
 
-  const markers = page.locator('#react-hotspot-layer [id^="hs-react-"]');
-  const before = await markers.count();
-
   const addLink = page.locator('#viewer-utility-bar button[aria-label="Add Link"]');
   if (await addLink.isVisible().catch(() => false)) {
     const armed = await page.getByText(/Linking mode ON/i).isVisible().catch(() => false);
@@ -509,9 +506,12 @@ export async function createHotspotAtViewerCenter(page: Page) {
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
   await page.keyboard.press('Enter');
 
-  await expect
-    .poll(async () => markers.count(), { timeout: 15000 })
-    .toBeGreaterThan(before);
+  /* The proof that a waypoint was placed is the link editor opening, not a
+     marker appearing: a hotspot has no marker until its link target is saved
+     (upload-link-export-workflow saves it and then counts markers). Asserting
+     the count here failed five specs even though the gesture worked, because
+     the marker does not exist yet at this point. */
+  await expect(page.locator('[role="dialog"]:has(#link-target)')).toBeVisible({ timeout: 20000 });
 }
 
 export async function selectFirstLinkTarget(page: Page) {
