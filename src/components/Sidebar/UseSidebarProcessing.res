@@ -63,12 +63,47 @@ let useTourNameSync = (sceneSlice: AppContext.sceneSlice, dispatch: AppContext.d
      but a whole new project arriving has to win - the typing belonged to the
      project that just left. */
   let dirty = React.useRef(false)
+  /* The name the person typed that the project has not taken yet. Held across a
+     load: a load applies the project's own name when it lands, and that used to
+     overwrite both the field and the state the typing had just reached, so the
+     field and the project took turns and the save never settled. While this is
+     set and the project's name is not it, the typing wins and is pushed again. */
+  let heldTyping = React.useRef(None: option<string>)
   let lastScenes = React.useRef(scenesKey(sceneSlice))
   let setLocalTourName = (next: string) => {
     note("typed", sceneSlice.tourName, next)
     dirty.current = true
+    heldTyping.current = Some(next)
     setLocalName(_ => next)
   }
+
+  /* The field is a controlled input. A keystroke that lands on a node the load is
+     replacing never reaches React's change handler, and the next render writes the
+     project's name back over the DOM value - so the typing is gone before any
+     effect or poll can read it, which is why two earlier fixes did nothing. This
+     records the keystroke where it happens, at the document level, and calls the
+     same setter the field's own change handler calls: one source of truth, the
+     field stays controlled, and the listener never writes the field's value. */
+  let onNativeInput = React.useRef((value: string) => ignore(value))
+  onNativeInput.current = (value: string) => setLocalTourName(value)
+  React.useEffect0(() => {
+    let _ = %raw(`(function (handler) {
+      try {
+        window.__VTB_NAME_ON_INPUT__ = handler;
+        if (window.__VTB_NAME_CAPTURE_INSTALLED__) return;
+        window.__VTB_NAME_CAPTURE_INSTALLED__ = true;
+        document.addEventListener('input', function (e) {
+          try {
+            var t = e.target;
+            if (t && t.id === 'project-name-input' && typeof t.value === 'string' && window.__VTB_NAME_ON_INPUT__) {
+              window.__VTB_NAME_ON_INPUT__(t.value);
+            }
+          } catch (err) {}
+        }, true);
+      } catch (err) {}
+    })`)(onNativeInput.current)
+    None
+  })
 
   React.useEffect2(() => {
     let actual = sceneSlice.tourName
@@ -78,6 +113,21 @@ let useTourNameSync = (sceneSlice: AppContext.sceneSlice, dispatch: AppContext.d
     let scenesKey = scenesKey(sceneSlice)
     let projectReplaced = scenesKey != lastScenes.current
     lastScenes.current = scenesKey
+    switch heldTyping.current {
+    | Some(pending) if pending != actual =>
+      /* The person typed a name and the project's name has moved underneath it -
+         a load applying its own name as it lands. The typing belongs to the
+         project being loaded, so the field keeps it and it is pushed again; the
+         project's name is not adopted over it. Clearing happens below, once the
+         project reports the name the person typed. */
+      note("held-typing", actual, pending)
+      lastStateTourName.current = actual
+      expectedTourName.current = pending
+      if local != pending {
+        setLocalName(_ => pending)
+      }
+    | _ =>
+      heldTyping.current = None
     if projectReplaced {
       note("projectReplaced", actual, local)
       /* A different set of rooms is not always a different project: an upload
@@ -86,7 +136,21 @@ let useTourNameSync = (sceneSlice: AppContext.sceneSlice, dispatch: AppContext.d
          typing in the field belongs to the project still on screen, and
          resetting the field here threw it away - a name typed in the window an
          upload opens was replaced by the auto-generated one. */
-      if actual == expected && dirty.current {
+      /* The condition this branch used to rely on - the project's name has not
+         moved and the field is dirty - cannot be true during a load: a load always
+         moves the name from the placeholder to the project's own, and keystrokes
+         that land on a node being replaced never reach the change handler, so the
+         field is dirty only if they did. Read the screen instead: a value that is
+         neither the name that just arrived nor the name the project had before it
+         is the person's typing, and it is held rather than reset. */
+      let onScreen = screenTourName()
+      let looksTyped =
+        onScreen != "" && onScreen != actual && onScreen != expected
+      if looksTyped {
+        note("projectReplaced-held-screen", actual, onScreen)
+        heldTyping.current = Some(onScreen)
+        expectedTourName.current = onScreen
+      } else if actual == expected && dirty.current {
         note("projectReplaced-kept-typing", actual, local)
       } else {
       dirty.current = false
@@ -121,6 +185,7 @@ let useTourNameSync = (sceneSlice: AppContext.sceneSlice, dispatch: AppContext.d
       setLocalName(_ => actual)
       expectedTourName.current = actual
       dirty.current = false
+    }
     }
     None
   }, (sceneSlice.tourName, localTourName))
@@ -160,6 +225,7 @@ let useTourNameSync = (sceneSlice: AppContext.sceneSlice, dispatch: AppContext.d
     note("commit", sceneSlice.tourName, name)
     if name != sceneSlice.tourName {
       dirty.current = false
+      heldTyping.current = Some(name)
       expectedTourName.current = name
       setLocalName(_ => name)
       dispatch(Actions.SetTourName(name))
