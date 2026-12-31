@@ -36,6 +36,15 @@ test('a name typed while the project is still loading is not lost', async ({ pag
   await nameInput.waitFor({ state: 'attached', timeout: 30000 });
   const refused = await nameInput.isDisabled();
   const typed = 'Typed While Loading';
+  /* Registered before the typing, not after the load. The app takes the name on
+     blur, which is a moment after the fill, and the assertion below used to attach
+     its listener only after waiting for the scene count plus three seconds - so a
+     sync that fired on blur was already past and the test read zero requests for a
+     save that had happened. */
+  const syncs: string[] = [];
+  page.on('request', r => {
+    if (r.method() === 'POST' && r.url().includes('/api/project/snapshot/sync')) syncs.push(r.url());
+  });
   if (!refused) {
     await nameInput.fill(typed);
     /* A person leaves the field after typing, and that is when the app takes the
@@ -55,10 +64,6 @@ test('a name typed while the project is still loading is not lost', async ({ pag
     // The field took the typing, so the typing has to survive the load and be
     // sent. Anything else is the silent loss this spec exists for.
     expect(afterLoad).toBe(typed);
-    const syncs: string[] = [];
-    page.on('request', r => {
-      if (r.method() === 'POST' && r.url().includes('/api/project/snapshot/sync')) syncs.push(r.url());
-    });
     await expect
       .poll(() => syncs.length, { timeout: 30000 })
       .toBeGreaterThan(0);

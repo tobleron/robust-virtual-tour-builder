@@ -85,7 +85,11 @@ test.describe('Teaser Advanced Features', () => {
   }
 
   test('should use Cinematic style (default, only working style)', async ({ page }) => {
-    test.setTimeout(180000);
+    /* 300s, above the 240s download wait below. At 180s the test timed out while
+       its own wait was still counting, so a slow encode reported "Test timeout
+       exceeded" instead of waiting the budget the comment below promises - the
+       wait was raised to 240s and this number was left behind. */
+    test.setTimeout(300000);
 
     await prepareThreeHotspots(page);
 
