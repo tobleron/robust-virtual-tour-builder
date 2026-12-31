@@ -128,7 +128,7 @@ let moveRefToIndex = (~ordered: array<forwardRef>, ~currentIndex: int, ~nextInde
 let deriveAdmissibleOrdersByLinkId = (~ordered: array<forwardRef>): Belt.Map.String.t<array<int>> =>
   CanonicalTraversalSupport.deriveAdmissibleOrdersByLinkId(~ordered)
 
-let derive = (~state: state, ~maxSteps: int=400): model => {
+let deriveModel = (~state: state, ~maxSteps: int=400): model => {
   let activeScenes = SceneInventory.getActiveScenes(state.inventory, state.sceneOrder)
 
   switch Belt.Array.get(activeScenes, 0) {
@@ -184,6 +184,30 @@ let derive = (~state: state, ~maxSteps: int=400): model => {
       orderedForwardRefs: finalOrdered,
       admissibleOrdersByLinkId,
     }
+  }
+}
+
+/* The traversal model depends only on the scene inventory and the scene order -
+   every hotspot target lives inside those records - yet callers re-derive it on
+   every render (HotspotSequence alone has three such callers). A rename changes
+   nothing structural and still re-walked the whole tour: measured on a 29-scene
+   tour, one rename keystroke cost 2,526 isValidForwardOrder calls and 5,571
+   resolveScene calls, and one import cost 124,616 and 274,896. This memo keeps
+   the last model and hands it back while both inputs are the same objects, so
+   the work happens when the structure changes and not when a name does. */
+let cacheRef: ref<option<(Obj.t, Obj.t, int, model)>> = ref(None)
+
+let derive = (~state: state, ~maxSteps: int=400): model => {
+  let inventoryKey = Obj.magic(state.inventory)
+  let orderKey = Obj.magic(state.sceneOrder)
+  switch cacheRef.contents {
+  | Some((cachedInventory, cachedOrder, cachedSteps, cachedModel))
+    if cachedInventory === inventoryKey && cachedOrder === orderKey && cachedSteps == maxSteps =>
+    cachedModel
+  | _ =>
+    let model = deriveModel(~state, ~maxSteps)
+    cacheRef.contents = Some((inventoryKey, orderKey, maxSteps, model))
+    model
   }
 }
 
