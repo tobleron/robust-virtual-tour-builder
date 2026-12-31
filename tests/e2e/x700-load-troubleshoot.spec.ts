@@ -3,7 +3,11 @@ import path from 'node:path';
 import fs from 'node:fs';
 import { setupAuthentication } from './ai-helper';
 
-const ZIP_PATH = path.resolve(process.cwd(), 'tests/e2e/fixtures/tour.vt.zip');
+/* This spec asserts sceneOrderCount >= 20, so it has to load a project with
+   that many scenes. It pointed at tour.vt.zip, which holds one scene, so its own
+   wait for twenty could never be satisfied and it timed out after ten minutes
+   every run. layan_complete_tour.zip is the 29-scene project in the fixtures. */
+const ZIP_PATH = path.resolve(process.cwd(), 'tests/e2e/fixtures/layan_complete_tour.zip');
 
 async function hardReset(page: any) {
   await setupAuthentication(page, 'dev-token');
@@ -40,7 +44,7 @@ async function hardReset(page: any) {
 }
 
 test.describe('Troubleshoot x700 project load', () => {
-  test('simulates loading tests/e2e/fixtures/tour.vt.zip and captures behavior', async ({ page }) => {
+  test('simulates loading layan_complete_tour.zip and captures behavior', async ({ page }) => {
     test.setTimeout(900000);
 
     if (!fs.existsSync(ZIP_PATH)) {
