@@ -104,7 +104,11 @@ test.describe('Teaser Advanced Features', () => {
     await expect(processingCard).toBeVisible({ timeout: 15000 });
 
     // Wait for the download event, which signifies completion
-    const downloadPromise = page.waitForEvent('download', { timeout: 120000 });
+    /* 240s, the same budget simulation-teaser uses for the same operation. This
+       teaser renders in ~55s end to end locally; on a CI runner at two to three
+       times that, 120s cuts the download off mid-encode and the test reports a
+       missing download rather than a slow one. */
+    const downloadPromise = page.waitForEvent('download', { timeout: 240000 });
     const download = await downloadPromise;
     expect(download.suggestedFilename()).toContain('.webm');
   });
