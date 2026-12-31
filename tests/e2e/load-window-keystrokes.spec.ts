@@ -64,6 +64,24 @@ test('a name typed while the project is still loading is not lost', async ({ pag
     // The field took the typing, so the typing has to survive the load and be
     // sent. Anything else is the silent loss this spec exists for.
     expect(afterLoad).toBe(typed);
+    /* The field can hold a name the project has never been told about - that is
+       the loss this spec is for - so when the sync does not arrive the question is
+       which step went missing. The hook records every mount, adoption, debounce and
+       commit of the name field (UseSidebarProcessing.useTourNameSync), and this
+       prints that history with the project's own name, so a failing run says
+       whether the typing was committed at all or committed and then not saved.
+       Costs nothing when the test passes. */
+    const nameHistory = await page.evaluate(() => {
+      const w = window as any;
+      const s = w.__RE_STATE__;
+      return {
+        notes: (w.__VTB_NAME_FIELD__ || []).slice(-40),
+        projectName: s?.tourName ?? null,
+        fieldValue: (document.getElementById('project-name-input') as HTMLInputElement | null)?.value ?? null,
+        syncRequests: 0,
+      };
+    });
+    console.log('LOAD_WINDOW_DIAG ' + JSON.stringify(nameHistory));
     await expect
       .poll(() => syncs.length, { timeout: 30000 })
       .toBeGreaterThan(0);

@@ -112,8 +112,28 @@ test.describe('Teaser Advanced Features', () => {
        teaser renders in ~55s end to end locally; on a CI runner at two to three
        times that, 120s cuts the download off mid-encode and the test reports a
        missing download rather than a slow one. */
-    const downloadPromise = page.waitForEvent('download', { timeout: 240000 });
-    const download = await downloadPromise;
+    /* No fifth number. The encode takes ~55s locally and did not finish in 240s on
+       a CI runner, and raising the budget again would be guessing which of the two
+       it is: stuck, or merely starved of CPU. When the download does not arrive,
+       print what the processing card was saying at that moment - a percentage that
+       is still moving means starved, a stage that has not changed means stuck - so
+       the next decision is made on evidence rather than on a bigger timeout. */
+    let download;
+    try {
+      download = await page.waitForEvent('download', { timeout: 240000 });
+    } catch (err) {
+      const diag = await page.evaluate(() => {
+        const card = document.querySelector('.sidebar-processing-card');
+        const bar = document.querySelector('.sidebar-processing-card progress, [role="progressbar"]');
+        return {
+          cardText: card?.textContent?.slice(0, 300) ?? null,
+          progress: bar?.getAttribute('aria-valuenow') ?? bar?.getAttribute('value') ?? null,
+          overlay: !!document.querySelector('#teaser-overlay'),
+        };
+      });
+      console.log('TEASER_ENCODE_DIAG ' + JSON.stringify(diag));
+      throw err;
+    }
     expect(download.suggestedFilename()).toContain('.webm');
   });
 
