@@ -211,20 +211,20 @@ impl Resolver {
 
     /// Environment, then file, then generation.
     pub fn resolve(&self, name: &str, minimums: Minimums) -> Result<Resolved, Refusal> {
-        if let Ok(value) = std::env::var(name) {
-            if !value.trim().is_empty() {
-                if value.len() < minimums.env {
-                    return Err(Refusal::EnvTooShort {
-                        name: name.to_string(),
-                        len: value.len(),
-                        min_len: minimums.env,
-                    });
-                }
-                return Ok(Resolved {
-                    value,
-                    source: Source::Environment,
+        if let Ok(value) = std::env::var(name)
+            && !value.trim().is_empty()
+        {
+            if value.len() < minimums.env {
+                return Err(Refusal::EnvTooShort {
+                    name: name.to_string(),
+                    len: value.len(),
+                    min_len: minimums.env,
                 });
             }
+            return Ok(Resolved {
+                value,
+                source: Source::Environment,
+            });
         }
 
         let path = self.path_for(name);
