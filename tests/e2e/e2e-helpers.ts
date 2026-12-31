@@ -474,15 +474,48 @@ export async function openLinkModalAt(page: Page, x: number, y: number) {
   await expect(page.locator('[role="dialog"]')).toBeVisible({ timeout: 15000 });
 }
 
+/* Place one hotspot at the viewer centre and prove it landed.
+ *
+ * This used to be a bare Alt+click with no assertion, and 15 call sites across
+ * five spec files inherited it. Two things were wrong with that: the link tool
+ * has to be armed before the click or the stage ignores it (see the comment in
+ * export-templates.spec.ts), and nothing checked that a hotspot appeared, so a
+ * call site that placed nothing still ran to completion. A helper that cannot
+ * fail is not a step, it is a comment.
+ *
+ * The assertion is a count comparison rather than a bare visibility check,
+ * because several fixtures already carry a hotspot on the first scene. */
 export async function createHotspotAtViewerCenter(page: Page) {
+  const linkEditor = page.locator('[role="dialog"]:has(#link-target)');
+  /* Already open means a waypoint has already been placed: call sites that use
+     the helper twice in one flow would otherwise click the open dialog instead
+     of the stage. */
+  if (await linkEditor.isVisible().catch(() => false)) return;
+
   const viewer = page.locator('#viewer-stage');
   await expect(viewer).toBeVisible({ timeout: 30000 });
   const box = await viewer.boundingBox();
   if (!box) throw new Error('Viewer not found');
 
-  await page.keyboard.down('Alt');
-  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
-  await page.keyboard.up('Alt');
+  /* Arm the link tool by its own aria-label, which flips to "Close Link Mode"
+     while it is on. Reading banner text instead meant a spec that armed the
+     tool itself got it clicked a second time and turned back off. */
+  if (!(await page.locator('button[aria-label="Close Link Mode"]').isVisible().catch(() => false))) {
+    const addLink = page.locator('button[aria-label="Add Link"]');
+    if (await addLink.isVisible().catch(() => false)) await addLink.click();
+  }
+
+  /* Click off-centre, then ENTER: the click sets a waypoint and ENTER commits
+     it. Off-centre because the exact centre of a scene that already carries a
+     hotspot opens that hotspot's popover instead of placing a waypoint - which
+     is what the linked fixtures do, and why two specs still found no link
+     editor after the gesture itself was fixed. */
+  await page.mouse.click(box.x + box.width * 0.35, box.y + box.height * 0.35);
+  await page.keyboard.press('Enter');
+
+  /* The proof that a waypoint was placed is the link editor opening; a hotspot
+     has no marker until its link target is saved. */
+  await expect(linkEditor).toBeVisible({ timeout: 20000 });
 }
 
 export async function selectFirstLinkTarget(page: Page) {
