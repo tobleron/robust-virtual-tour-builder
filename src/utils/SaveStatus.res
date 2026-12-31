@@ -82,6 +82,30 @@ let subscribeDraftNotRestored = (listener: bool => unit) => {
     draftListeners := draftListeners.contents->Belt.Array.keep(existing => existing !== listener)
 }
 
+/* Whether the boot-time draft decision has run at all. The badge says "All
+   changes saved" both before that decision and when the decision finds nothing
+   to warn about, so a test cannot tell the two apart from the text - and a test
+   that guesses how long a decision takes is a clock, not a check. This is the
+   signal: set once, after the decision, whatever it decided. */
+let draftDecisionDone = ref(false)
+let draftDecisionListeners = ref([])
+
+let getDraftDecisionDone = () => draftDecisionDone.contents
+
+let markDraftDecisionDone = () => {
+  if !draftDecisionDone.contents {
+    draftDecisionDone := true
+    draftDecisionListeners.contents->Belt.Array.forEach(listener => listener(true))
+  }
+}
+
+let subscribeDraftDecisionDone = (listener: bool => unit) => {
+  draftDecisionListeners := Belt.Array.concat(draftDecisionListeners.contents, [listener])
+  () =>
+    draftDecisionListeners :=
+      draftDecisionListeners.contents->Belt.Array.keep(existing => existing !== listener)
+}
+
 let draftNotRestoredLabel = "Not saved - last session's changes were not restored"
 
 /* The work was put back from this device and is on its way to the server. The
