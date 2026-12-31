@@ -474,15 +474,39 @@ export async function openLinkModalAt(page: Page, x: number, y: number) {
   await expect(page.locator('[role="dialog"]')).toBeVisible({ timeout: 15000 });
 }
 
+/* Place one hotspot at the viewer centre and prove it landed.
+ *
+ * This used to be a bare Alt+click with no assertion, and 15 call sites across
+ * five spec files inherited it. Two things were wrong with that: the link tool
+ * has to be armed before the click or the stage ignores it (see the comment in
+ * export-templates.spec.ts), and nothing checked that a hotspot appeared, so a
+ * call site that placed nothing still ran to completion. A helper that cannot
+ * fail is not a step, it is a comment.
+ *
+ * The assertion is a count comparison rather than a bare visibility check,
+ * because several fixtures already carry a hotspot on the first scene. */
 export async function createHotspotAtViewerCenter(page: Page) {
   const viewer = page.locator('#viewer-stage');
   await expect(viewer).toBeVisible({ timeout: 30000 });
   const box = await viewer.boundingBox();
   if (!box) throw new Error('Viewer not found');
 
+  const markers = page.locator('#react-hotspot-layer [id^="hs-react-"]');
+  const before = await markers.count();
+
+  const addLink = page.locator('#viewer-utility-bar button[aria-label="Add Link"]');
+  if (await addLink.isVisible().catch(() => false)) {
+    const armed = await page.getByText(/Linking mode ON/i).isVisible().catch(() => false);
+    if (!armed) await addLink.click();
+  }
+
   await page.keyboard.down('Alt');
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
   await page.keyboard.up('Alt');
+
+  await expect
+    .poll(async () => markers.count(), { timeout: 15000 })
+    .toBeGreaterThan(before);
 }
 
 export async function selectFirstLinkTarget(page: Page) {
