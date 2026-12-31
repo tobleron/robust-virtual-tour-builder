@@ -61,20 +61,31 @@ let useManagedDispatch = dispatchRaw => {
     }
   }
 
-  (nextAction: action) => {
-    resetModuleStateForAction(nextAction)
+  /* The returned dispatcher has to keep one identity for the life of the
+     provider. It used to be a fresh closure on every render, so every
+     useMemo/useCallback downstream that listed dispatch as a dependency
+     recomputed on every render, which re-created the callbacks SceneList hands
+     to each SceneItem and defeated React.memo on every room row: a single
+     rename keystroke re-rendered all 29 rows and froze the main thread for
+     about two seconds on a 29-scene tour. flushQueuedActions only touches the
+     refs above and dispatchRaw, both stable, so capturing the first one is safe. */
+  React.useCallback1(
+    (nextAction: action) => {
+      resetModuleStateForAction(nextAction)
 
-    if isRafBatchableAction(nextAction) {
-      queuedActionsRef.current = Belt.Array.concat(queuedActionsRef.current, [nextAction])
-      switch rafIdRef.current {
-      | Some(_) => ()
-      | None =>
-        rafIdRef.current = Some(ReBindings.Window.requestAnimationFrame(() => flushQueuedActions()))
+      if isRafBatchableAction(nextAction) {
+        queuedActionsRef.current = Belt.Array.concat(queuedActionsRef.current, [nextAction])
+        switch rafIdRef.current {
+        | Some(_) => ()
+        | None =>
+          rafIdRef.current = Some(ReBindings.Window.requestAnimationFrame(() => flushQueuedActions()))
+        }
+      } else {
+        dispatchRaw(nextAction)
       }
-    } else {
-      dispatchRaw(nextAction)
-    }
-  }
+    },
+    [dispatchRaw],
+  )
 }
 
 let useLoadSessionTimeline = (dispatch: dispatch) => {

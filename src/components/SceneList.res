@@ -109,11 +109,19 @@ let make = React.memo(() => {
   // Keying it on activeIndex alone left a stale slice after an upload: the list
   // rendered the new scene but the handler still held the shorter scenes array,
   // so a click on it found no target and did nothing until another scene changed.
-  let handleSceneClick = React.useMemo3(
+  /* handleSceneClick reads exactly four values from the slices at call time -
+     sceneSlice.activeIndex, sceneSlice.scenes, uiSlice.isLinking - plus
+     canNavigate and dispatch, and nothing else, so the dependencies are those
+     fields rather than the slice objects. useSceneSlice() hands back a fresh
+     object on every render, and depending on it made this callback change
+     identity on every render, which defeated React.memo on every SceneItem:
+     one rename keystroke re-rendered all 29 rows and froze the main thread for
+     about two seconds on a 29-scene tour. */
+  let handleSceneClick = React.useMemo4(
     () =>
       index =>
         SceneListSupport.handleSceneClick(~sceneSlice, ~uiSlice, ~canNavigate, ~dispatch, index),
-    (sceneSlice, uiSlice.isLinking, canNavigate),
+    (sceneSlice.scenes, sceneSlice.activeIndex, uiSlice.isLinking, canNavigate),
   )
 
   let handleDelete = React.useMemo1(
