@@ -175,6 +175,11 @@ A bare role selector, or `.first()` on one, cannot tell the dialog it meant from
 the dialog that happened to be there. When a test fails on a locator like that,
 ask what else could satisfy it before assuming the feature broke.
 
+Stated positively, and this is the rule the six shapes add up to: **an assertion
+should name the thing it means, not the shape of the thing it means.** Name the
+dialog by its own content (`[role="dialog"]:has(#link-target)`), not by being a
+dialog. Six shapes is enough; the lesson is one sentence.
+
 **A rig that could not have produced a pass.** A measurement taken immediately
 after a build, on a cold dev bundle, showed 5.4 seconds of long tasks in a
 two-second window and was reported as a standing idle loop; four later windows
