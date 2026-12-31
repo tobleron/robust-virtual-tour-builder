@@ -125,6 +125,11 @@ async fn main() -> io::Result<()> {
     // Initialize Logging
     let _guards = startup::init_logging();
 
+    // Resolve the secrets before anything reads them. A deployment that still
+    // sets them in its environment is untouched; one that does not gets a
+    // generated value persisted outside the source tree.
+    startup::resolve_secrets()?;
+
     // Validate Auth Config
     startup::validate_auth_config()?;
 

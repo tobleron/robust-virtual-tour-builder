@@ -1,7 +1,9 @@
 # Run the published image with Docker Compose.
 #
-#   printf 'JWT_SECRET=%s\nSESSION_KEY=%s\n' "$(openssl rand -hex 32)" "$(openssl rand -hex 32)" > .env
 #   docker compose up -d
+#
+# No secret has to be set: the server generates JWT_SECRET and SESSION_KEY on
+# first boot and keeps them in data/secrets/ on the vtb-data volume.
 #
 # Then open http://localhost:8080. A fresh install redirects to /setup, where
 # you create the owner account.
@@ -22,10 +24,11 @@ services:
     ports:
       - "${VTB_PORT:-8080}:8080"
     environment:
-      # Required. NODE_ENV=production is baked into the image, so the server
-      # refuses to start without both of these. 64 bytes or more each.
-      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env, at least 64 bytes}
-      SESSION_KEY: ${SESSION_KEY:?set SESSION_KEY in .env, at least 64 bytes}
+      # Optional. Left empty, the server generates both on first boot and keeps
+      # them in data/secrets/ on the vtb-data volume. Set them only to pin a
+      # value you already have; a SESSION_KEY you set must be 64 bytes or more.
+      JWT_SECRET: ${JWT_SECRET:-}
+      SESSION_KEY: ${SESSION_KEY:-}
       # Optional. Everything else has a working default inside the image.
       # SENTRY_DSN: ${SENTRY_DSN:-}
       # RESEND_API_KEY: ${RESEND_API_KEY:-}
