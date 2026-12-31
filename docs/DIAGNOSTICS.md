@@ -68,3 +68,65 @@ successful page. Three rules follow.
   whether `f` holds anything is how `Url("")` won over the real file. Skip it.
 - When an error names something, check the name before believing it. "Could not
   be decoded" was true of the bytes and false about the cause.
+
+## OPEN DEFECT: after a retried scene load, the machine sits in Stabilizing and nothing completes it.
+
+Found 2026-12-31 by `tests/e2e/race-certification.spec.ts:98` ("Rapid Scene
+Interaction Stress Loop (CPU 6x)"), and still open. Read this before changing the
+navigation FSM; two attempts to fix it were made and both were reverted, and the
+second one tells you where the wall is.
+
+**The symptom.** A hundred rapid scene clicks under `Emulation.setCPUThrottlingRate`
+6x, then a 75s wait for the machine to settle. The spec asserts the settled state
+is `{inFlight: false, isBusy: false, fsmTag: 'IdleFsm'}`. It settles somewhere
+else, and which somewhere else depends on the code, which is the point.
+
+**Measurement 1, before any change:** three runs, 2 failed, 1 passed. Both
+failures read `fsmTag: ErrorFsm`.
+
+**Why ErrorFsm is a dead end** (`src/systems/Navigation/NavigationFSM.res`): the
+rule at line 101 takes `(Preloading(t), LoadTimeout)` to
+`ErrorFsm({code: "TIMEOUT", recoveryTarget: Some(t.targetSceneId)})`. The only
+transition out is `(ErrorFsm(e), RecoveryTriggered(...))` at line 103 - and
+nothing in the application ever dispatched `RecoveryTriggered`. Searching the
+whole source, that event appears only in its type definition
+(`src/core/Types.res:262`) and in that one rule. Every other action falls through
+`(s, _) => s`, so after one timed-out load a person's next click changed nothing.
+
+**Attempt 1 (reverted):** dispatch `LoadTimeout` then `RecoveryTriggered` from
+`NavigationControllerRuntime.handleLoadTimeout` on the first timeout for a room,
+and `Reset` on the second. Measured: still `ErrorFsm`. Two dispatches in one tick
+did not both land.
+
+**Attempt 2 (reverted):** add a rule taking `(Preloading(_), RecoveryTriggered)`
+straight to `Preloading(attempt: 2)` so the retry never passes through ErrorFsm,
+and dispatch `RecoveryTriggered` alone. Measured over three runs: 2 passed, 1
+failed - and the failure was `fsmTag: Stabilizing`. The same stall appeared on
+2026-12-30 at 02:30, from a different change that sent a click in ErrorFsm
+straight to `Preloading`. So the retry itself is not what breaks; what follows it
+does.
+
+**The question.** After a retry, the machine reaches `Stabilizing` and never
+receives `TransitionComplete` or `StabilizeComplete`, so it never reaches
+`IdleFsm`. `TransitionComplete` is dispatched by the blink loop in
+`src/systems/Navigation/NavigationRenderer.res` (see the `switch currentFsm`
+around line 128, where `Transitioning`/`Stabilizing` dispatch it and `ErrorFsm`
+cancels with `NavCancelled`). If the loop is not finishing for a load that was
+retried, the thing to find out is what the renderer is waiting on for that load -
+a texture that never arrives after the aborted attempt, a waypoint request that
+was dropped when the first task was aborted, or a loop that was cancelled and
+never restarted. Nothing in the FSM will answer it; the answer is in what the
+aborted load leaves behind.
+
+**How to start.** Reproduce locally: the spec runs in ~2.1 minutes on a machine
+with a dev server and backend up (see `docs/VIEWER-LIFECYCLE.md` for the
+pipeline). Instrument `NavigationRenderer`'s blink loop for the scene being
+retried - whether it is running at all, and what it is waiting for - rather than
+adding another FSM rule. Do not change `Constants.sceneLoadTimeout` (30s) or the
+retry deadline (60s, `src/systems/Api/AuthenticatedClient.res:29`) to make it
+pass: that pair is a product decision under review, and they change together with
+a measurement.
+
+**Read a green run as a coin flip, not a fix.** It passes roughly one run in
+three without any change at all (measured 03:34 that night, no FSM code touched
+between the failing runs and it).
