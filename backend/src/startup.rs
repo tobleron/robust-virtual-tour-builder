@@ -265,6 +265,89 @@ pub fn server_bind_port() -> u16 {
         .unwrap_or(8080)
 }
 
+/// Resolve the two secrets the server signs and encrypts with, before anything
+/// reads them. Order per secret: environment, then the file the previous boot
+/// persisted, then generation. Environment first is what leaves an existing
+/// deployment untouched.
+///
+/// This runs at the top of `main`, before the workers are built, because the
+/// resolved value is exported into the process environment (auth_handlers reads
+/// `JWT_SECRET` from it on every request) and setting a variable while other
+/// threads are reading the environment is a data race.
+pub fn resolve_secrets() -> io::Result<()> {
+    let database_url =
+        std::env::var("DATABASE_URL").unwrap_or_else(|_| "sqlite://data/database.db".to_string());
+    let resolver = crate::secrets::Resolver::from_env(
+        crate::secrets::database_present(&database_url),
+        !is_production(),
+    );
+
+    let wanted = [
+        // JWT_SECRET has only ever had to be present, so its environment
+        // minimum stays at one byte: refusing a value the server accepted
+        // yesterday would be a startup break dressed up as a safety check.
+        (
+            "JWT_SECRET",
+            crate::secrets::Minimums { env: 1, stored: 32 },
+        ),
+        (
+            "SESSION_KEY",
+            crate::secrets::Minimums {
+                env: crate::secrets::MIN_SECRET_LEN,
+                stored: crate::secrets::MIN_SECRET_LEN,
+            },
+        ),
+    ];
+
+    for (name, minimums) in wanted {
+        let resolved = resolver.resolve(name, minimums).map_err(|refusal| {
+            tracing::error!(
+                secret = name,
+                refusal = refusal.code(),
+                "\u{1f6d1} FATAL: {refusal}"
+            );
+            io::Error::new(io::ErrorKind::InvalidInput, refusal.to_string())
+        })?;
+
+        match resolved.source {
+            crate::secrets::Source::Environment => {
+                tracing::info!(secret = name, "secret supplied by the environment");
+            }
+            crate::secrets::Source::File => {
+                // SAFETY: no other thread reads the environment yet; the
+                // workers that do are built further down this function's caller.
+                unsafe { std::env::set_var(name, &resolved.value) };
+                tracing::info!(
+                    secret = name,
+                    path = %resolver.path_for(name).display(),
+                    "secret read from the persisted file"
+                );
+            }
+            crate::secrets::Source::Generated => {
+                // SAFETY: as above.
+                unsafe { std::env::set_var(name, &resolved.value) };
+                tracing::warn!(
+                    secret = name,
+                    path = %resolver.path_for(name).display(),
+                    "first boot: generated a new secret and persisted it. Every session \
+                     issued before now is invalid; nothing existed to invalidate if this \
+                     is a genuinely new deployment."
+                );
+            }
+            crate::secrets::Source::Ephemeral => {
+                // SAFETY: as above.
+                unsafe { std::env::set_var(name, &resolved.value) };
+                tracing::warn!(
+                    secret = name,
+                    "could not persist a generated secret, so this process holds one that \
+                     the next restart will replace and every restart logs sessions out"
+                );
+            }
+        }
+    }
+    Ok(())
+}
+
 pub fn session_key() -> io::Result<Key> {
     let min_len = 64;
     match std::env::var("SESSION_KEY") {

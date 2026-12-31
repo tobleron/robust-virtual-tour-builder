@@ -7,20 +7,51 @@ For tags, digests and how to verify the provenance attestation, see [container-i
 ## Start it
 
 ```bash
-printf 'JWT_SECRET=%s\nSESSION_KEY=%s\n' "$(openssl rand -hex 32)" "$(openssl rand -hex 32)" > .env
 docker compose up -d
 ```
+
+There is no secret to set. On first boot the server generates `JWT_SECRET` and
+`SESSION_KEY`, writes them to `data/secrets/` on the same volume as the
+database, and reuses them from then on. A restart keeps every session; a new
+image does not contain them.
 
 Then open `http://localhost:8080`. A fresh install has no owner yet, so every page redirects to `/setup`, where you create the first account. That account is the owner of the instance.
 
 The compose file pins nothing by default: it follows `latest`. Set `VTB_VERSION=v5.4.1` in `.env` to hold a release, or replace `image:` with a digest reference to pin exactly.
 
+## Secrets
+
+The server signs tokens with `JWT_SECRET` and encrypts the session cookie with
+`SESSION_KEY`. Neither is a file in the repository, and neither has to be set:
+on first boot both are generated and written to `data/secrets/`, mode 0600, on
+the volume that already holds the database.
+
+- Environment first: a deployment that sets either variable keeps using it, and
+  nothing about that deployment changes.
+- Otherwise the file is read, so a container restart reuses the same values and
+  nobody is logged out.
+- Otherwise both are generated. That is the first boot of a new deployment.
+
+If the secrets are missing while the database already holds data, the server
+refuses to start. That combination is a restore that did not bring the secrets
+back, or a first boot pointed at somebody else's database, and neither is
+something to resolve by quietly logging everyone out. The message says which of
+the two it suspects. To accept the consequence deliberately, set
+`VTB_REGENERATE_SECRETS=1`: the server generates new secrets, logs a warning
+naming what it invalidated, and starts. See
+[backup-restore.md](./backup-restore.md) for backing the secrets up.
+
+Two containers without a shared volume each generate their own pair and will
+reject each other's cookies, so run one instance or mount the same
+`data/secrets/` into both.
+
 ## What has to be set
 
 | Variable | Required | Notes |
 |---|---|---|
-| `JWT_SECRET` | yes | 64 bytes or more. The server refuses to start in production without it |
-| `SESSION_KEY` | yes | 64 bytes or more. Same |
+| `JWT_SECRET` | no | Generated on first boot and persisted. Set it only to pin a value you already have |
+| `SESSION_KEY` | no | Same. A value you do set must be at least 64 bytes |
+| `VTB_REGENERATE_SECRETS` | no | `1` accepts new secrets when none are found next to an existing database. Every session issued before that becomes invalid |
 | `SENTRY_DSN` | no | Turns on error and panic reporting |
 | `RESEND_API_KEY` | no | Without it, password reset and verification email is not sent, and the failure is logged instead of a link |
 | `EMAIL_FROM` | no | Sender address for that email |

@@ -16,11 +16,16 @@ a SQLite-aware copy of one database file.
 | `data/storage/` | Uploaded images and project files, one directory per user | Yes |
 | `../cache/geocoding.json` | Geocoding cache, rebuilt on demand | No |
 | `../logs/` | Application logs | No |
-| `.env` / environment | `JWT_SECRET`, `SESSION_KEY`, API keys, `DATABASE_URL` | Yes, and store it separately from the backups |
+| `data/secrets/` | `JWT_SECRET` and `SESSION_KEY`, generated on first boot, mode 0600 | Yes, and store it separately from the backups |
+| `.env` / environment | API keys and `DATABASE_URL`; `JWT_SECRET` and `SESSION_KEY` only if you set them yourself | Yes, and store it separately from the backups |
 
 Losing `data/storage/` leaves projects that load but have no images. Losing
-`.env` makes every session cookie invalid and, with a different `JWT_SECRET`,
-logs every user out.
+`data/secrets/` makes every session cookie invalid and, with a different
+`JWT_SECRET`, logs every user out. Restoring the database without the secrets is
+a refusal to start rather than a silent logout: the server stops and says the
+combination looks like a restore without the keys. Restore `data/secrets/` with
+the database, or set `VTB_REGENERATE_SECRETS=1` to accept new ones and log
+everyone out once.
 
 Never commit `.env` or a database copy to the repository. The database contains
 password hashes and session data.
