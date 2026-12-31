@@ -73,7 +73,32 @@ test.describe('Full Workflow: Upload -> Link -> Export', () => {
     // 2. Link scene 1 -> scene 2
     await page.locator('.scene-item').nth(0).click();
     await waitForNavigationStabilization(page);
-    await createHotspotAtViewerCenter(page);
+    /* Click off-centre and press ENTER. Two traps, both of which made this
+       spec wait forever on a product that works: a waypoint click does not
+       open the Link Destination modal by itself (the hint bar says "Click to
+       set waypoint, then ENTER to save hotspot button"), and a click on the
+       exact viewer centre of a scene that already has a hotspot there opens
+       that hotspot's popover with GO and MANUAL instead of placing a waypoint.
+       Scene 1 of the fixture has its link at the centre, so centre is never
+       free on it. */
+    const viewer = page.locator('#viewer-stage');
+    await expect(viewer).toBeVisible({ timeout: 30000 });
+    const box = await viewer.boundingBox();
+    if (!box) throw new Error('Viewer not found');
+    /* Add Link first. A click on the stage only places a waypoint when the
+       hotspot tool is armed; without it the click does nothing and the hint bar
+       says nothing about ENTER or waypoints, which is exactly what this spec
+       used to do before it waited 30 s for a modal that was never asked for. */
+    await page.getByRole('button', { name: /Add Link/i }).click();
+    await page.mouse.click(box.x + box.width * 0.35, box.y + box.height * 0.35);
+    await page.waitForTimeout(1500);
+    const hint = await page.locator('body').innerText().catch(() => '');
+    console.log('UPLOAD_DIAG hint_has_enter=' + /ENTER/i.test(hint) + ' hint_has_waypoint=' + /waypoint/i.test(hint));
+    await page.screenshot({ path: '/tmp/upload-after-click.png' }).catch(() => {});
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(2500);
+    await page.screenshot({ path: '/tmp/upload-after-enter.png' }).catch(() => {});
+    console.log('UPLOAD_DIAG modal_text_present=' + (await page.getByText('Link Destination').count()));
 
     await expect(page.getByText('Link Destination')).toBeVisible();
     await selectFirstLinkTarget(page);
