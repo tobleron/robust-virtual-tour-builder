@@ -130,3 +130,37 @@ a measurement.
 **Read a green run as a coin flip, not a fix.** It passes roughly one run in
 three without any change at all (measured 03:34 that night, no FSM code touched
 between the failing runs and it).
+
+## Four shapes of work that is not work
+
+Four defects found on one day, all the same mistake wearing different clothes:
+something that looks like work and is not. They are worth recognising together,
+because each one cost time to find and each one was invisible from the outside.
+
+**A step that cannot fail.** A test helper that places a hotspot asserted
+nothing, so 15 call sites across 5 spec files inherited a precondition nobody
+checked: the helper could do nothing at all and the specs still ran. Worse, on a
+machine with no WebGL the panorama never renders, so the helper *could not*
+succeed there - and a red on that machine proved nothing about the product.
+Before you believe a failure, check that the rig could have produced a pass.
+
+**A condition that cannot be true.** A guard that compares a value against
+something it can never equal, or an assertion that passes when the feature is
+dead - "the field refused typing" also passes when the field never opens. Pair
+every negative assertion with its positive half, or it is a comment, not a test.
+
+**A value nothing reads.** `CanonicalTraversal.derive` built
+`admissibleOrdersByLinkId` on every derivation: for each link, every position,
+each candidate order validated by a full walk - N times N whole-order
+validations, per derive. Its only consumer in the codebase was a unit test. On a
+29-scene tour that was about 2,500 validations per derivation, 108,618 during a
+single import, all thrown away. Removing the eager computation took the import
+to 99 calls, one per dispatch. When a hot path looks expensive, check first
+whether its output has a reader.
+
+**A rig that could not have produced a pass.** A measurement taken immediately
+after a build, on a cold dev bundle, showed 5.4 seconds of long tasks in a
+two-second window and was reported as a standing idle loop; four later windows
+on a warm bundle showed none. The environment, not the product, produced the
+finding. Say which machine, which build and which state a number came from, and
+re-measure before you build a story on it.

@@ -75,6 +75,11 @@ describe("CanonicalTraversal", () => {
     let sceneC = makeScene(~id="C", ~hotspots=[], ())
 
     let state = TestUtils.createMockState(~scenes=[sceneA, sceneB, sceneC], ~activeIndex=0, ())
+    /* This test is the only reader of deriveAdmissibleOrders. The app does not
+       compute admissible orders any more: building the whole map on every
+       derivation cost N times N whole-order validations (108,618 calls during a
+       single 29-scene import) and nothing consumed it. The accessor computes it
+       for one link when something asks, which today means this test. */
     let admissibleAuto = CanonicalTraversal.deriveAdmissibleOrders(~state, ~linkId="hAB")
 
     t->expect(admissibleAuto->Belt.Array.some(order => order == 1))->Expect.toBe(false)
