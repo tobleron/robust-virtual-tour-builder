@@ -139,7 +139,10 @@ test.describe('Teaser Advanced Features', () => {
           overlay: !!document.querySelector('#teaser-overlay'),
           viewerStage: !!document.querySelector('#viewer-stage'),
           viewerCanvas: !!document.querySelector('#viewer-stage canvas'),
-          fsm: nav.navigationFsm === undefined ? null : String(nav.navigationFsm),
+          /* String() on a ReScript variant prints "[object Object]", which is
+             useless in exactly the case this exists for. JSON is the honest
+             rendering: it shows the variant tag and its payload. */
+          fsm: nav.navigationFsm === undefined ? null : JSON.stringify(nav.navigationFsm),
           navKeys: Object.keys(nav).slice(0, 12),
         };
       });
