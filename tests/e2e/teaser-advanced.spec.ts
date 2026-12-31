@@ -125,10 +125,22 @@ test.describe('Teaser Advanced Features', () => {
       const diag = await page.evaluate(() => {
         const card = document.querySelector('.sidebar-processing-card');
         const bar = document.querySelector('.sidebar-processing-card progress, [role="progressbar"]');
+        /* The first version of this payload said only that the card had no text
+           and no progress. That cannot tell "the viewer never mounted" from
+           "the viewer mounted and never reported ready", which are different
+           bugs - so it now records whether the stage and its canvas exist at
+           the moment of failure, and the navigation FSM state, which is the
+           last state the viewer reached. */
+        const st: any = (window as any).__RE_STATE__ || {};
+        const nav: any = st.navigationState || {};
         return {
           cardText: card?.textContent?.slice(0, 300) ?? null,
           progress: bar?.getAttribute('aria-valuenow') ?? bar?.getAttribute('value') ?? null,
           overlay: !!document.querySelector('#teaser-overlay'),
+          viewerStage: !!document.querySelector('#viewer-stage'),
+          viewerCanvas: !!document.querySelector('#viewer-stage canvas'),
+          fsm: nav.navigationFsm === undefined ? null : String(nav.navigationFsm),
+          navKeys: Object.keys(nav).slice(0, 12),
         };
       });
       console.log('TEASER_ENCODE_DIAG ' + JSON.stringify(diag));
