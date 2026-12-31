@@ -61,8 +61,11 @@ test.describe('Navigation Engine', () => {
     // Click the first hotspot. In the editor a click opens the hotspot menu
     // (click selects and edits, GO moves you); navigation is the menu's GO
     // action. The assertion below is unchanged: the scene label must move.
+    /* The layer being visible is not the hotspots being there: they mount once
+       the panorama is ready, and on a loaded runner that can take longer than
+       the 10s this allowed. Measured locally: the whole test is 21s. */
     const hotspot = page.locator('[id^="hs-react-"]').first();
-    await expect(hotspot).toBeVisible({ timeout: 10000 });
+    await expect(hotspot).toBeVisible({ timeout: 30000 });
     await hotspot.click();
     const go = page.getByRole('menuitem', { name: /^GO$/i }).or(page.getByRole('button', { name: /^GO$/i })).first();
     await expect(go).toBeVisible({ timeout: 15000 });
