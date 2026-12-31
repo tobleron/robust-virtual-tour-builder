@@ -17,6 +17,7 @@ mod metrics;
 mod middleware;
 mod models;
 mod pathfinder;
+mod secrets;
 mod services;
 mod startup;
 
