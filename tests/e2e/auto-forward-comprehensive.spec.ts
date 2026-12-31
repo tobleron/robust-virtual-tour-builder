@@ -178,7 +178,7 @@ test.describe('Auto-Forward Comprehensive', () => {
     // Save as simple link first
     const saveBtn = page.getByRole('button', { name: 'Save Link' });
     await saveBtn.click();
-    await expect(page.locator('[role="dialog"]')).toBeHidden({ timeout: 10000 });
+    await expect(page.locator('[role="dialog"]:has(#link-target)')).toBeHidden({ timeout: 10000 });
 
     // Hover and enable auto-forward. The toggle lives in the hotspot action
     // menu, so the locator has to outlive the hover block that reveals it.
@@ -245,7 +245,7 @@ test.describe('Auto-Forward Comprehensive', () => {
     
     const saveBtn = page.getByRole('button', { name: 'Save Link' });
     await saveBtn.click();
-    await expect(page.locator('[role="dialog"]')).toBeHidden({ timeout: 10000 });
+    await expect(page.locator('[role="dialog"]:has(#link-target)')).toBeHidden({ timeout: 10000 });
 
     // Hotspots are now in React layer
     const initialHotspotCount = await page.locator('[id^="hs-react-"]').count();
