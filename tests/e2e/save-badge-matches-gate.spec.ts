@@ -44,6 +44,26 @@ test('a badge that says saved means a rename gets sent', async ({ page }) => {
   page.on('request', r => {
     if (r.method() === 'POST' && r.url().includes('/api/project/snapshot/sync')) syncs.push(r.url());
   });
+  /* The field is disabled while a project is loading (Sidebar.res:241 passes
+     isProjectLoading into disabled), and a disabled input drops keystrokes
+     without a word. Typing the moment the badge says saved can land in the
+     window where the reload's own load has started and re-disabled the field,
+     which is how the rename in this spec once vanished: the field still held the
+     project's name, nothing was dirty, and no sync was owed. Wait for the load
+     to have settled before typing, so what this spec measures is the save, not
+     the load. */
+  await expect
+    .poll(
+      async () =>
+        await page.evaluate(() => {
+          const g = (window as any).__VTB_SAVE_GATE__;
+          const last = Array.isArray(g) && g.length > 0 ? g[g.length - 1] : null;
+          return last ? last.isProjectLoading === false : false;
+        }),
+      { timeout: 60000 },
+    )
+    .toBe(true);
+
   const nameInput = page.locator('#project-name-input');
   const before = (await nameInput.inputValue()) || 'tour';
   await renameProject(page, `${before} renamed`);
