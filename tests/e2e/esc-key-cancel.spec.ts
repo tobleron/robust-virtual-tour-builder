@@ -2,7 +2,7 @@ import { test, expect, Page } from '@playwright/test';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { setupAIObservability } from './ai-helper';
-import { nameAllRooms, resetClientState, uploadImageAndWaitForSceneCount, waitForBuilderShellReady, waitForNavigationStabilization, setupAuthentication, startPublishExport } from './e2e-helpers';
+import { createHotspotAtViewerCenter, nameAllRooms, resetClientState, uploadImageAndWaitForSceneCount, waitForBuilderShellReady, waitForNavigationStabilization, setupAuthentication, startPublishExport } from './e2e-helpers';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -24,20 +24,21 @@ async function startWithTwoScenes(page: Page) {
   await nameAllRooms(page);
 }
 
-async function openLinkModalAt(page: Page, x = 430, y = 290) {
-  const viewer = page.locator('#viewer-stage');
-  await expect(viewer).toBeVisible({ timeout: 30000 });
-  await page.keyboard.down('Alt');
-  await viewer.click({ position: { x, y } });
-  await page.keyboard.up('Alt');
-  await expect(page.locator('[role="dialog"]')).toBeVisible({ timeout: 10000 });
+/* The link editor, named by its own content. A bare [role="dialog"] was
+   satisfied by any dialog on screen - a hotspot popover, the publish panel -
+   which is how a spec can pass without the thing it means ever appearing. */
+const linkEditor = (page: Page) => page.locator('[role="dialog"]:has(#link-target)');
+
+async function openLinkModalAt(page: Page) {
+  await createHotspotAtViewerCenter(page);
+  await expect(linkEditor(page)).toBeVisible({ timeout: 10000 });
 }
 
 async function createSingleLink(page: Page) {
   await openLinkModalAt(page);
   await page.selectOption('#link-target', { index: 1 });
   await page.getByRole('button', { name: 'Save Link' }).click();
-  await expect(page.locator('[role="dialog"]')).toBeHidden({ timeout: 10000 });
+  await expect(linkEditor(page)).toBeHidden({ timeout: 10000 });
 }
 
 test.describe('ESC Key Universal Cancel', () => {
@@ -68,7 +69,7 @@ test.describe('ESC Key Universal Cancel', () => {
   test('ESC closes link modal', async ({ page }) => {
     await openLinkModalAt(page);
     await page.keyboard.press('Escape');
-    await expect(page.locator('[role="dialog"]')).toBeHidden({ timeout: 10000 });
+    await expect(linkEditor(page)).toBeHidden({ timeout: 10000 });
   });
 
   /* ESC closes the publish dialog while no export has started, and the builder is
@@ -76,10 +77,10 @@ test.describe('ESC Key Universal Cancel', () => {
   test('ESC closes the publish dialog without starting an export', async ({ page }) => {
     const publishBtn = page.getByRole('button', { name: 'Publish Tour' });
     await publishBtn.click();
-    await expect(page.locator('[role="dialog"]')).toBeVisible({ timeout: 15000 });
+    await expect(page.locator('[role="dialog"].modal-publish-options')).toBeVisible({ timeout: 15000 });
 
     await page.keyboard.press('Escape');
-    await expect(page.locator('[role="dialog"]')).toBeHidden({ timeout: 10000 });
+    await expect(page.locator('[role="dialog"].modal-publish-options')).toBeHidden({ timeout: 10000 });
 
     // The tour is untouched and can still be published.
     await expect(page.locator('.scene-item')).toHaveCount(2);
