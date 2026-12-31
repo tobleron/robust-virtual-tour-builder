@@ -275,8 +275,8 @@ pub fn server_bind_port() -> u16 {
 /// `JWT_SECRET` from it on every request) and setting a variable while other
 /// threads are reading the environment is a data race.
 pub fn resolve_secrets() -> io::Result<()> {
-    let database_url = std::env::var("DATABASE_URL")
-        .unwrap_or_else(|_| "sqlite://data/database.db".to_string());
+    let database_url =
+        std::env::var("DATABASE_URL").unwrap_or_else(|_| "sqlite://data/database.db".to_string());
     let resolver = crate::secrets::Resolver::from_env(
         crate::secrets::database_present(&database_url),
         !is_production(),

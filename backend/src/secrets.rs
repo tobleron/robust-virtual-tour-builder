@@ -77,12 +77,25 @@ pub enum Refusal {
     /// The variable is set, so an operator typed something, and it is too
     /// short. Never regenerated over: that would hide a typo and log everyone
     /// out at the same time.
-    EnvTooShort { name: String, len: usize, min_len: usize },
+    EnvTooShort {
+        name: String,
+        len: usize,
+        min_len: usize,
+    },
     /// The file exists and is too short, which means it was written by
     /// something other than this module or truncated.
-    FileTooShort { name: String, path: PathBuf, len: usize, min_len: usize },
+    FileTooShort {
+        name: String,
+        path: PathBuf,
+        len: usize,
+        min_len: usize,
+    },
     /// The file exists and cannot be read.
-    FileUnreadable { name: String, path: PathBuf, detail: String },
+    FileUnreadable {
+        name: String,
+        path: PathBuf,
+        detail: String,
+    },
     /// The directory exists but the value cannot be written into it.
     DirNotWritable { dir: PathBuf, detail: String },
     /// No value anywhere, and the database holds data: a restore without the
@@ -98,7 +111,12 @@ impl fmt::Display for Refusal {
                 "{name} is set but is {len} bytes; it must be at least {min_len}. \
                  Fix the value, or unset it to let the server manage one."
             ),
-            Refusal::FileTooShort { name, path, len, min_len } => write!(
+            Refusal::FileTooShort {
+                name,
+                path,
+                len,
+                min_len,
+            } => write!(
                 f,
                 "the {name} file at {} is {len} bytes; it must be at least {min_len}. \
                  Restore it from backup, or remove it and set {REGENERATE_ENV}=1 to accept \
@@ -409,7 +427,9 @@ mod tests {
         unsafe { std::env::set_var(&name, "too-short") };
         let resolver = Resolver::new(dir.path(), false, true, false);
 
-        let refusal = resolver.resolve(&name, same_minimum()).expect_err("refused");
+        let refusal = resolver
+            .resolve(&name, same_minimum())
+            .expect_err("refused");
 
         assert_eq!(refusal.code(), "env_too_short");
         assert!(refusal.to_string().contains("Fix the value"));
@@ -421,7 +441,8 @@ mod tests {
     }
 
     #[test]
-    fn an_environment_value_below_the_stored_minimum_is_still_accepted_when_its_own_minimum_allows_it() {
+    fn an_environment_value_below_the_stored_minimum_is_still_accepted_when_its_own_minimum_allows_it()
+     {
         let dir = TempDir::new();
         let name = var("JWT_SPLIT");
         unsafe { std::env::set_var(&name, "short-but-set") };
@@ -476,7 +497,9 @@ mod tests {
         let resolver = Resolver::new(dir.path(), false, true, false);
         fs::write(resolver.path_for(&name), "short").expect("write");
 
-        let refusal = resolver.resolve(&name, same_minimum()).expect_err("refused");
+        let refusal = resolver
+            .resolve(&name, same_minimum())
+            .expect_err("refused");
 
         assert_eq!(refusal.code(), "file_too_short");
     }
@@ -487,13 +510,21 @@ mod tests {
         let name = var("UNKEYS");
         let resolver = Resolver::new(dir.path(), true, false, false);
 
-        let refusal = resolver.resolve(&name, same_minimum()).expect_err("refused");
+        let refusal = resolver
+            .resolve(&name, same_minimum())
+            .expect_err("refused");
 
         assert_eq!(refusal.code(), "unkeys_data");
         let message = refusal.to_string();
-        assert!(message.contains("restore"), "message must name the restore: {message}");
+        assert!(
+            message.contains("restore"),
+            "message must name the restore: {message}"
+        );
         assert!(message.contains("logging everybody out"), "{message}");
-        assert!(message.contains(REGENERATE_ENV), "message must name the override: {message}");
+        assert!(
+            message.contains(REGENERATE_ENV),
+            "message must name the override: {message}"
+        );
         assert!(!resolver.path_for(&name).exists());
     }
 
@@ -517,7 +548,9 @@ mod tests {
         let name = var("BLOCKED");
         let resolver = Resolver::new(&blocker, false, false, false);
 
-        let refusal = resolver.resolve(&name, same_minimum()).expect_err("refused");
+        let refusal = resolver
+            .resolve(&name, same_minimum())
+            .expect_err("refused");
 
         assert_eq!(refusal.code(), "dir_not_writable");
         assert!(refusal.to_string().contains(DIR_ENV));
@@ -562,7 +595,10 @@ mod tests {
         fs::write(&populated, b"SQLite format 3\0").expect("populated");
 
         assert!(!database_present(&format!("sqlite://{}", empty.display())));
-        assert!(database_present(&format!("sqlite://{}", populated.display())));
+        assert!(database_present(&format!(
+            "sqlite://{}",
+            populated.display()
+        )));
         assert!(!database_present(&format!(
             "sqlite://{}",
             dir.path().join("absent.db").display()
