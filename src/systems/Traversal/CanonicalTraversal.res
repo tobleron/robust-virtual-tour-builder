@@ -176,13 +176,18 @@ let deriveModel = (~state: state, ~maxSteps: int=400): model => {
         acc->Belt.Map.String.set(linkId, Return)
       )
 
-    let admissibleOrdersByLinkId = deriveAdmissibleOrdersByLinkId(~ordered=finalOrdered)
-
+    /* The admissible-order map used to be built here, for every link against
+       every position, on every derivation: N links times N positions, each
+       candidate validated by a full walk of the order. Nothing in the app read
+       it - the only caller of the accessor is a unit test - so a 29-scene tour
+       paid about 2,500 whole-order validations per derivation for a value it
+       threw away. It is now computed by the accessor, for one link, when
+       something actually asks. */
     {
       badgeByLinkId,
       displayOrderByLinkId,
       orderedForwardRefs: finalOrdered,
-      admissibleOrdersByLinkId,
+      admissibleOrdersByLinkId: Belt.Map.String.empty,
     }
   }
 }
@@ -211,5 +216,7 @@ let derive = (~state: state, ~maxSteps: int=400): model => {
   }
 }
 
-let deriveAdmissibleOrders = (~state: state, ~linkId: string): array<int> =>
-  derive(~state).admissibleOrdersByLinkId->Belt.Map.String.get(linkId)->Option.getOr([])
+let deriveAdmissibleOrders = (~state: state, ~linkId: string): array<int> => {
+  let ordered = derive(~state).orderedForwardRefs
+  deriveAdmissibleOrdersByLinkId(~ordered)->Belt.Map.String.get(linkId)->Option.getOr([])
+}
