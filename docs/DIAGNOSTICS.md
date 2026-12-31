@@ -158,6 +158,14 @@ single import, all thrown away. Removing the eager computation took the import
 to 99 calls, one per dispatch. When a hot path looks expensive, check first
 whether its output has a reader.
 
+**A log line the harness wrote on purpose.** A shard log showed
+`IMPORT_ABORT_START ... HttpError: Status 500 - {"message":"chunk failed"}` and
+the obvious reading was a real upload failure that broke the test after it. It
+was `chunked-import.spec.ts` returning that 500 from a route mock as the thing
+it was testing. Before calling a log line a product failure, grep the test tree
+for the literal string: two lines that read identically can be a mock and a real
+fault, and only one of them is a bug.
+
 **A rig that could not have produced a pass.** A measurement taken immediately
 after a build, on a cold dev bundle, showed 5.4 seconds of long tasks in a
 two-second window and was reported as a standing idle loop; four later windows
