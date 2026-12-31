@@ -60,6 +60,15 @@ test('an edit made while a save is in flight is still sent', async ({ page }) =>
   await nameInput.blur();
   await page.waitForTimeout(1000);
 
+  /* Say which failure this is. If the app never took the name, the edit never
+     reached it and the missing request is a typing race; if the app holds
+     "Second Edit" and still sends nothing, the save intent really was lost.
+     Without this the two read the same from a gate dump. */
+  const appName = await page.evaluate(() => (window as any).__RE_STATE__?.tourName ?? null);
+  expect(appName, `the app holds "${appName}" after the second edit, not "Second Edit"`).toBe(
+    'Second Edit',
+  );
+
   release();
 
   // The second edit has to reach the server in a later request.
