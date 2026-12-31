@@ -32,7 +32,11 @@ test.describe('Simulation & Teaser', () => {
   });
 
   test('should run autopilot simulation', async ({ page }) => {
-    test.setTimeout(120000);
+    /* The whole test takes 28s locally, load included, and the advance happens
+       within ~20s of the click. On a CI runner several times slower the old
+       120s ceiling cut it off with activeIndex still on the first room, which
+       reads as "simulation never advanced" when it means "not yet". */
+    test.setTimeout(240000);
 
     const simBtn = page.locator('#viewer-utility-bar button:has([class*="lucide-play"])');
     await expect(simBtn).toBeVisible();
@@ -53,7 +57,7 @@ test.describe('Simulation & Teaser', () => {
       const state = await page.evaluate(() => (window as any).__RE_STATE__);
       expect(state?.activeIndex).not.toBe(initialActiveIndex);
       expect(state?.activeIndex).not.toBe(-1);
-    }).toPass({ timeout: 120000 });
+    }).toPass({ timeout: 180000 });
 
     await stopBtn.click();
     await expect(simBtn).toBeVisible();
