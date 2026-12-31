@@ -103,6 +103,56 @@ jobs:
           provenance: mode=max
           sbom: true
 
+      # A publish is only worth anything if the image runs. This starts the image
+      # that was just pushed, by digest, and asserts the two routes a user
+      # depends on: the liveness route the Dockerfile's own healthcheck uses, and
+      # the SPA root. The static root is a compile-time absolute path
+      # (/app/dist, from CARGO_MANIFEST_DIR in backend/src/main.rs), so a missing
+      # or misplaced frontend build is invisible to every other check in this
+      # workflow and shows up here as a 404 instead of on a customer's screen.
+      #
+      # The container runs with NODE_ENV=production from the image, so this also
+      # exercises the production config path, which refuses to start without a
+      # JWT_SECRET and a 64-byte SESSION_KEY. Those values are throwaway: nothing
+      # here is reachable from outside the runner.
+      - name: Prove the published image runs
+        if: github.event_name != 'pull_request'
+        env:
+          IMAGE: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}@${{ steps.build.outputs.digest }}
+        run: |
+          set -euo pipefail
+          case "$IMAGE" in
+            *@) echo "The build step reported no digest, so there is nothing to pin and run."; exit 1 ;;
+          esac
+          docker run -d --name image-smoke \
+            -e JWT_SECRET=smoke-test-only-not-a-real-secret \
+            -e SESSION_KEY=smoke-test-only-session-key-0123456789abcdef0123456789abcdef \
+            -p 8080:8080 "$IMAGE"
+          code=""
+          for i in $(seq 1 30); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/health || true)
+            if [ "$code" = "200" ]; then break; fi
+            sleep 2
+          done
+          echo "GET /health after $((i*2))s: $code"
+          if [ "$code" != "200" ]; then
+            docker logs image-smoke || true
+            exit 1
+          fi
+          root=$(curl -s -o /tmp/image-root.html -w '%{http_code}' http://127.0.0.1:8080/)
+          echo "GET / : $root ($(wc -c < /tmp/image-root.html) bytes)"
+          if [ "$root" != "200" ] \
+            || ! grep -qi '<div id="app"' /tmp/image-root.html \
+            || ! grep -q '/static/js/index\.' /tmp/image-root.html; then
+            echo "The image started but did not serve the built frontend."
+            docker logs image-smoke || true
+            exit 1
+          fi
+
+      - name: Stop the smoke container
+        if: always() && github.event_name != 'pull_request'
+        run: docker rm -f image-smoke || true
+
       - name: Summary
         run: |
           {
