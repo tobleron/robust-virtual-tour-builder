@@ -249,7 +249,15 @@ let make = React.memo(() => {
 
     <SidebarProjectInfo
       localTourName
-      disabled={!canUpload || sceneSlice.discoveringTitleCount > 0 || isProjectLoading || bootLoadPending()}
+      disabled={
+        !canUpload ||
+        sceneSlice.discoveringTitleCount > 0 ||
+        isProjectLoading ||
+        /* The boot flag stays set until the builder has rendered (it drives the
+           overlay), so on its own it would keep this field closed after the
+           project had already arrived. Rooms on screen are the end of the load. */
+        bootLoadPending() && Belt.Array.length(sceneSlice.scenes) == 0
+      }
       onTourNameChange={e => {
         let val = JsxEvent.Form.target(e)["value"]
         setLocalTourName(val)
