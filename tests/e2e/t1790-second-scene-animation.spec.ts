@@ -4,8 +4,13 @@ import { fileURLToPath } from 'url';
 import { setupAuthentication } from './ai-helper';
 import { loadProjectZipAndWait } from './e2e-helpers';
 
-// Force headed mode for WebGL support
-test.use({ headless: false });
+/* Headed only where there is a display to be headed on. This forced headed mode
+   unconditionally, and the CI runner has no X server (no xvfb in ci.yml), so
+   chromium died at launch with "Missing X server or $DISPLAY" and both tests in
+   this file failed as browserType.launch errors - not as animation failures.
+   Locally DISPLAY is set by the rig, so the headed behaviour this was for is
+   unchanged there. */
+test.use({ headless: process.env.E2E_HEADED !== '1' });
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
