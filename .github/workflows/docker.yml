@@ -126,7 +126,7 @@ jobs:
           esac
           docker run -d --name image-smoke \
             -e JWT_SECRET=smoke-test-only-not-a-real-secret \
-            -e SESSION_KEY=smoke-test-only-session-key-0123456789abcdef0123456789abcdef \
+            -e SESSION_KEY=smoke-test-only-session-key-0123456789abcdef0123456789abcdef0123456789abcdef \
             -p 8080:8080 "$IMAGE"
           code=""
           for i in $(seq 1 30); do
