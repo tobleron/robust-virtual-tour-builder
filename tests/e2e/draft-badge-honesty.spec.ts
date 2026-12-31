@@ -91,11 +91,29 @@ test('draft badge tells restored, older and genuinely newer drafts apart', async
     );
   };
 
+  /* Wait for the badge to settle instead of waiting a fixed six seconds. The
+     save-status passes through restoring and saving states after a reload, and
+     on a loaded runner six seconds was not always enough: the identical-draft
+     case then read a notice left over from the previous state, which looked
+     like the badge calling identical work newer. Poll until the text stops
+     changing, and fail loudly rather than silently returning an empty string. */
   const reloadAndReadBadge = async () => {
     await page.reload();
     await waitForBuilderShellReady(page);
-    await page.waitForTimeout(6000);
-    return ((await badge.textContent()) ?? '').trim();
+    let last = '';
+    const deadline = Date.now() + 30000;
+    while (Date.now() < deadline) {
+      let text = '';
+      try {
+        text = ((await badge.textContent({ timeout: 2000 })) ?? '').trim();
+      } catch {
+        text = '';
+      }
+      if (text !== '' && text === last) return text;
+      last = text;
+      await page.waitForTimeout(500);
+    }
+    throw new Error(`draft badge did not settle within 30s (last text: ${JSON.stringify(last)})`);
   };
 
   // 1. Identical draft: newer than the sync, same content. Nothing was lost.
