@@ -89,6 +89,12 @@ jobs:
         run: npx vitest run --coverage --reporter=dot
 
       - name: Keep the report
+        # Upload even when the threshold step failed: the run that misses the
+        # floor is exactly the run whose lcov someone needs to diff, and
+        # without it there is no way to compare one failing run to another or
+        # to the last green one. `if: always()` is the difference between a
+        # number and a diagnosis.
+        if: always()
         uses: actions/upload-artifact@v7
         with:
           name: frontend-coverage
