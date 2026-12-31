@@ -166,6 +166,15 @@ it was testing. Before calling a log line a product failure, grep the test tree
 for the literal string: two lines that read identically can be a mock and a real
 fault, and only one of them is a bug.
 
+**An assertion loose enough to be satisfied by the wrong element.**
+`accessibility-comprehensive` created a hotspot with a helper that placed
+nothing and then waited for `page.locator('[role="dialog"]').first()`. It passed
+for as long as an Alt+click on the viewer centre opened *some* dialog - the
+popover of a hotspot that fixture already had - and went red when that stopped.
+A bare role selector, or `.first()` on one, cannot tell the dialog it meant from
+the dialog that happened to be there. When a test fails on a locator like that,
+ask what else could satisfy it before assuming the feature broke.
+
 **A rig that could not have produced a pass.** A measurement taken immediately
 after a build, on a cold dev bundle, showed 5.4 seconds of long tasks in a
 two-second window and was reported as a standing idle loop; four later windows
