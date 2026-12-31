@@ -179,6 +179,14 @@ let maxSwapRetries = 3
 /* A spare that is still loading is not a bad spare. This is the budget the
 swap waits for one before refusing it, and it matches the finalize wait. */
 let maxSpareReadyRetries = 200
+/* The retry count alone was the only bound, and 200 retries of 50ms*(n+1) adds up
+   to 50 * (1+2+...+200) = 1,005,000 ms: a stuck swap left the navigation FSM in
+   Stabilizing for about seventeen minutes, which on screen is a frozen app rather
+   than a slow one. A person needs the fail-closed recovery - notification,
+   StabilizeComplete, back to Idle with the room still clickable - while they are
+   still looking. Ten seconds leaves a slow-but-working spare room to arrive and
+   puts the recovery on screen. The count stays as a secondary limit. */
+let swapRetryBudgetMs = 10000
 let noInactiveViewerWarnCooldownMs = 5000.0
 let lastNoInactiveViewerWarnAt = ref(0.0)
 
@@ -197,6 +205,7 @@ let performSwap = (
   ~dispatch,
   ~transition,
 ) => {
+  let swapRetryStartMs = Date.now()
   let rec attemptSwap = (~retryCount: int) => {
     Logger.debug(
       ~module_="SceneTransition",
@@ -247,7 +256,7 @@ let performSwap = (
         it never becomes ready, keep the working layer on screen and say so. */
         /* The spare is not ready yet, and a load takes longer than the swap
         retry budget: wait for it to settle before deciding the layer is bad. */
-        if retryCount < maxSpareReadyRetries {
+        if retryCount < maxSpareReadyRetries && Belt.Float.toInt(Date.now() -. swapRetryStartMs) < swapRetryBudgetMs {
           Logger.debug(
             ~module_="SceneTransition",
             ~message="RETRY_SWAP_BECAUSE_SPARE_NOT_READY",

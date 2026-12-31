@@ -1,3 +1,11 @@
+/* The retry deadline for authenticated API calls. It must stay under
+   Constants.sceneLoadTimeout (30s): a retry budget longer than the load timeout
+   cannot land a retry inside the window it exists for - the load has already
+   given up by the time the retry deadline expires - and every attempt re-downloads
+   a large panorama on the connection that was already struggling. The navigation
+   budget test pins the relationship so changing either number is a deliberate act. */
+let retryTotalDeadlineMs = 20000
+
 open ReBindings
 include AuthenticatedClientRequest
 
@@ -31,7 +39,7 @@ let requestWithRetry = (
     maxDelayMs: 8000,
     backoffMultiplier: 2.0,
     jitter: true,
-    totalDeadlineMs: 60000,
+    totalDeadlineMs: retryTotalDeadlineMs,
   }
   let domain = CircuitBreakerRegistry.resolveDomainForUrl(url)
   let domainBreaker = getDomainCircuitBreaker(domain)
