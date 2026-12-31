@@ -50,3 +50,42 @@ test('a name typed after the project has loaded is saved', async ({ page }) => {
     }, { timeout: 15000 })
     .toBe(renamed);
 });
+
+/**
+ * The reopen path, which is the one most people use and the one that broke: the
+ * builder reopens the project it had open (a reload, or /builder with a projectId)
+ * and the name field has to open with it. A field that stays closed after the
+ * project arrives still "refuses typing" and would satisfy the load-window spec,
+ * so this asserts the field opens, that a rename made there reaches the server,
+ * and that it is still there after another reload.
+ */
+test('a rename on the reopened project saves and survives a reload', async ({ page }) => {
+  test.setTimeout(240000);
+  await setupAuthentication(page, 'dev-token');
+  await resetClientState(page, { authToken: 'dev-token' });
+  await waitForBuilderShellReady(page);
+  await loadProjectZipAndWait(page, LINKED_ZIP, 90000);
+
+  const nameInput = page.locator('#project-name-input');
+  await expect(nameInput).toBeEnabled({ timeout: 30000 });
+
+  const syncs: number[] = [];
+  page.on('response', r => {
+    if (r.request().method() === 'POST' && r.url().includes('/api/project/snapshot/sync')) syncs.push(r.status());
+  });
+
+  await page.reload();
+  await expect(page.locator('.scene-item').first()).toBeVisible({ timeout: 90000 });
+  await expect(nameInput).toBeEnabled({ timeout: 30000 });
+
+  const renamed = 'Renamed On Reopen';
+  await nameInput.fill(renamed);
+  await nameInput.blur();
+  await expect.poll(() => syncs.length, { timeout: 30000 }).toBeGreaterThan(0);
+  expect(syncs[0]).toBe(200);
+
+  await page.reload();
+  await expect(page.locator('.scene-item').first()).toBeVisible({ timeout: 90000 });
+  await expect(nameInput).toBeEnabled({ timeout: 30000 });
+  await expect(nameInput).toHaveValue(renamed);
+});

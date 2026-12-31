@@ -56,6 +56,13 @@ test('a name typed while the project is still loading is not lost', async ({ pag
   await expect(page.locator('.scene-item')).toHaveCount(2, { timeout: 30000 });
   await page.waitForTimeout(3000);
 
+  /* The other half of the invariant, and the half that was missing: a field that
+     refuses typing during the load and then never opens also passes the assertion
+     below, because there is nothing to lose. It is closed while the project
+     arrives, and open once it is here. */
+  await expect(page.locator('.scene-item').first()).toBeVisible({ timeout: 30000 });
+  await expect(nameInput).toBeEnabled({ timeout: 30000 });
+
   const afterLoad = await nameInput.inputValue();
   if (refused) {
     // The project had not arrived, so the field would not take a name for it.
