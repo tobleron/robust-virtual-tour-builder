@@ -505,9 +505,12 @@ export async function createHotspotAtViewerCenter(page: Page) {
     if (await addLink.isVisible().catch(() => false)) await addLink.click();
   }
 
-  /* A plain click, then ENTER: the click sets a waypoint and ENTER commits it.
-     The Alt+click this helper used never placed anything. */
-  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  /* Click off-centre, then ENTER: the click sets a waypoint and ENTER commits
+     it. Off-centre because the exact centre of a scene that already carries a
+     hotspot opens that hotspot's popover instead of placing a waypoint - which
+     is what the linked fixtures do, and why two specs still found no link
+     editor after the gesture itself was fixed. */
+  await page.mouse.click(box.x + box.width * 0.35, box.y + box.height * 0.35);
   await page.keyboard.press('Enter');
 
   /* The proof that a waypoint was placed is the link editor opening; a hotspot
