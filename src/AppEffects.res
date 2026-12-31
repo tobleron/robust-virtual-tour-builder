@@ -180,6 +180,9 @@ let restoreNewerLocalDraft = (
         }
       | _ => ()
       }
+      /* The decision has run, whichever way it went. The badge uses this to
+         tell "not decided yet" from "decided, nothing to warn about". */
+      SaveStatus.markDraftDecisionDone()
       Promise.resolve()
     })
   ()

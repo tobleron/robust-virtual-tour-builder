@@ -91,10 +91,17 @@ test('draft badge tells restored, older and genuinely newer drafts apart', async
     );
   };
 
+  /* Wait for the badge to say its draft decision has run, rather than for a
+     clock. The badge reads "All changes saved" both before that decision and
+     after a decision that found nothing to warn about, so the text alone cannot
+     distinguish them: a fixed six-second wait was too short on a loaded runner
+     and a pure settle-poll read the optimistic text two seconds after reload.
+     The badge publishes data-draft-checked when the decision has run; if it
+     never appears, that is a genuine failure and the ceiling here throws. */
   const reloadAndReadBadge = async () => {
     await page.reload();
     await waitForBuilderShellReady(page);
-    await page.waitForTimeout(6000);
+    await expect(page.locator('[data-draft-checked="true"]')).toBeVisible({ timeout: 60000 });
     return ((await badge.textContent()) ?? '').trim();
   };
 
