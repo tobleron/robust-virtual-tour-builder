@@ -36,6 +36,17 @@ let make = React.memo(() => {
   | SystemBlocking(ProjectLoading(_)) => true
   | _ => false
   }
+  /* A boot load is a load too. src/index.js sets this flag while it fetches the
+     project that was open, or restores a draft of it, and clears it when the
+     project is in - that path never dispatches StartProjectLoad, so the app mode
+     above does not see it. Without it the field stays enabled for the whole
+     restore, takes a name the arriving project then overwrites (the silent loss
+     load-window-keystrokes exists for), and the flip to disabled when the load
+     finally registers drops focus mid-word. The window has to be the whole load,
+     not the part of it the app mode knows about. */
+  let bootLoadPending: unit => bool = %raw(`function () {
+    try { return window.__VTB_BOOT_PROJECT_PENDING__ === true; } catch (e) { return false; }
+  }`)
   let procState = UseSidebarProcessing.useProcessingState(fileInputRef)
 
   let totalHotspots =
@@ -238,7 +249,7 @@ let make = React.memo(() => {
 
     <SidebarProjectInfo
       localTourName
-      disabled={!canUpload || sceneSlice.discoveringTitleCount > 0 || isProjectLoading}
+      disabled={!canUpload || sceneSlice.discoveringTitleCount > 0 || isProjectLoading || bootLoadPending()}
       onTourNameChange={e => {
         let val = JsxEvent.Form.target(e)["value"]
         setLocalTourName(val)
