@@ -72,11 +72,11 @@ test.describe('Hotspot Advanced Features', () => {
 
     // Press ENTER to finalize waypoint
     await page.keyboard.press('Enter');
-    await expect(page.locator('[role="dialog"]')).toBeVisible({ timeout: 10000 });
+    await expect(page.locator('[role="dialog"]:has(#link-target)')).toBeVisible({ timeout: 10000 });
 
     await selectFirstLinkTarget(page);
     await page.getByRole('button', { name: 'Save Link' }).click();
-    await expect(page.locator('[role="dialog"]')).toBeHidden({ timeout: 10000 });
+    await expect(page.locator('[role="dialog"]:has(#link-target)')).toBeHidden({ timeout: 10000 });
   });
 
   test('should show orange arrow at waypoint start for preview', async ({ page }) => {
@@ -85,10 +85,10 @@ test.describe('Hotspot Advanced Features', () => {
     const addLinkBtn = page.locator('#viewer-utility-bar button[aria-label="Add Link"]');
     await openLinkModalAt(page, 400, 300);
 
-    await expect(page.locator('[role="dialog"]')).toBeVisible({ timeout: 15000 });
+    await expect(page.locator('[role="dialog"]:has(#link-target)')).toBeVisible({ timeout: 15000 });
     await selectFirstLinkTarget(page);
     await page.getByRole('button', { name: 'Save Link' }).click();
-    await expect(page.locator('[role="dialog"]')).toBeHidden({ timeout: 10000 });
+    await expect(page.locator('[role="dialog"]:has(#link-target)')).toBeHidden({ timeout: 10000 });
 
     // Arrow is now part of the hotspot in React layer
     const hotspotArrow = page.locator('[id^="hs-react-"] .hs-hotspot-control').first();
@@ -102,7 +102,7 @@ test.describe('Hotspot Advanced Features', () => {
     await openLinkModalAt(page, 400, 300);
     await selectFirstLinkTarget(page);
     await page.getByRole('button', { name: 'Save Link' }).click();
-    await expect(page.locator('[role="dialog"]')).toBeHidden({ timeout: 10000 });
+    await expect(page.locator('[role="dialog"]:has(#link-target)')).toBeHidden({ timeout: 10000 });
 
     // Persistent line has id starting with hl_
     await expect(page.locator('[id^="hl_"]').first()).toBeVisible({ timeout: 5000 });
@@ -117,7 +117,7 @@ test.describe('Hotspot Advanced Features', () => {
     await openLinkModalAt(page, 400, 300);
     await selectFirstLinkTarget(page);
     await page.getByRole('button', { name: 'Save Link' }).click();
-    await expect(page.locator('[role="dialog"]')).toBeHidden({ timeout: 10000 });
+    await expect(page.locator('[role="dialog"]:has(#link-target)')).toBeHidden({ timeout: 10000 });
 
     // Check for PCB connection lines in the visual pipeline
     await expect(page.locator('.pipeline-floor-line').first()).toBeVisible({ timeout: 10000 });
