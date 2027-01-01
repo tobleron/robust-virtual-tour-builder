@@ -269,7 +269,14 @@ export async function waitForBackendReady(page: Page, timeoutMs = 90000) {
         return false;
       });
 
-    const browserOk = await page
+    /* Before the first navigation the page is about:blank and a relative URL
+       has no origin to resolve against: "Failed to parse URL from /health". That
+       is not a readiness signal, so the in-page probe only runs once there is a
+       document to run it from. */
+    const pageHasOrigin = page.url().startsWith('http');
+    const browserOk = !pageHasOrigin
+      ? true
+      : await page
       .evaluate(async (healthUrl) => {
         try {
           const res = await fetch(healthUrl, { method: 'GET' });
