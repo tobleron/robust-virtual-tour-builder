@@ -19,6 +19,39 @@ let taskIdOpt = (~taskInfo, ~getId) => taskInfo->Option.map(getId)
 
 let taskSignalOpt = (~taskInfo, ~getSignal) => taskInfo->Option.map(getSignal)
 
+/* Diagnostic only: written when the scene-load deadline fires, never on a
+normal load, so it cannot add noise to a path that works. It records what the
+deadline was waiting on and whether the viewer had actually arrived by then -
+"still loading" and "arrived but nobody told the FSM" are different bugs, and
+the FSM state alone cannot tell them apart. */
+let recordLoadDeadline = (
+  ~targetSceneId: string,
+  ~isAnticipatory: bool,
+  ~deadlineMs: int,
+  ~elapsedMs: float,
+) => {
+  let viewer = Nullable.toOption(ViewerSystem.getActiveViewer())
+  let viewerSceneId = viewer->Option.map(ViewerSystem.Adapter.getScene)->Option.getOr("")
+  let viewerReady = viewer->Option.map(ViewerSystem.isViewerReady)->Option.getOr(false)
+  let record = {
+    "targetSceneId": targetSceneId,
+    "isAnticipatory": isAnticipatory,
+    "deadlineMs": deadlineMs,
+    "elapsedMs": elapsedMs,
+    "viewerSceneId": viewerSceneId,
+    "viewerReady": viewerReady,
+  }
+  Logger.warn(
+    ~module_="NavigationController",
+    ~message="SCENE_LOAD_DEADLINE_FIRED",
+    ~data=Some(record),
+    (),
+  )
+  let _ = %raw(`function(record){ try { window.__VTB_LOAD_DEADLINE__ = record; } catch (e) {} }`)(
+    record,
+  )
+}
+
 let handleLoadTimeout = (
   ~taskInfo,
   ~isAnticipatory: bool,

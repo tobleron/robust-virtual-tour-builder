@@ -49,7 +49,15 @@ module ControllerHooks = {
           ),
         )
 
+        let deadlineArmedAt = Date.now()
+
         let timeoutId = Window.setTimeout(() => {
+          NavigationControllerRuntime.recordLoadDeadline(
+            ~targetSceneId,
+            ~isAnticipatory,
+            ~deadlineMs=Constants.sceneLoadTimeout,
+            ~elapsedMs=Date.now() -. deadlineArmedAt,
+          )
           NavigationControllerRuntime.handleLoadTimeout(
             ~taskInfo,
             ~isAnticipatory,

@@ -144,6 +144,12 @@ test.describe('Teaser Advanced Features', () => {
              rendering: it shows the variant tag and its payload. */
           fsm: nav.navigationFsm === undefined ? null : JSON.stringify(nav.navigationFsm),
           navKeys: Object.keys(nav).slice(0, 12),
+          /* Written by the app only when the scene-load deadline fires, so a
+             normal load leaves this null. It says which scene the deadline was
+             waiting on, how long it ran, and whether the viewer had arrived by
+             then - the difference between "still loading" and "loaded, but
+             nobody told the FSM". */
+          loadDeadline: (window as any).__VTB_LOAD_DEADLINE__ ?? null,
         };
       });
       console.log('TEASER_ENCODE_DIAG ' + JSON.stringify(diag));
