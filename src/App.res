@@ -228,7 +228,23 @@ module InnerApp = {
       ~bootProjectLabel,
       ~bootProjectUpdatedAt,
       ~bootLastSyncAt=bootLastSyncAt.current,
-      ~getContentSignature=() => ProjectContentSignature.compute(getState()),
+      /* What the draft is compared against is the copy the server last accepted
+         for this project, not whatever the store happens to hold at the moment
+         this runs. Boot reads storage and decides asynchronously, so the project
+         was sometimes still empty when the comparison happened: the record was
+         then compared against "Untitled Tour|" and every clean reopen said the
+         last session's changes had not been restored - a false statement about
+         the person's work. The accepted signature is persisted, so it answers the
+         same question before and after the load. */
+      ~getContentSignature=() =>
+        switch bootProjectSessionId {
+        | Some(id) =>
+          switch LastServerSync.readServerSignature(~sessionId=id) {
+          | Some(accepted) => accepted
+          | None => ProjectContentSignature.compute(getState())
+          }
+        | None => ProjectContentSignature.compute(getState())
+        },
       ~bootDraftSignature=bootDraftSignature.current,
       ~bootDraftRecord=bootDraftRecord.current,
       ~loadSavedProject,

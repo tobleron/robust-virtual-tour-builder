@@ -24,9 +24,15 @@ let shouldWarn = (
     | Some(syncAt) => r.savedAt > syncAt
     | None => true
     }
-    /* Without a signature there is nothing to compare against, so the honest
-       answer is "this is not provably different work" and the badge stays
-       quiet. */
-    r.signature != "" && r.signature != currentSignature && isNewer
+    /* Without a signature on either side there is nothing to compare against, so
+       the honest answer is "this is not provably different work" and the badge
+       stays quiet. The current side matters as much as the record's: a caller
+       that runs before the project it is describing has arrived cannot say what
+       the server holds, and comparing against that emptiness announced lost work
+       on every clean reopen. */
+    r.signature != "" &&
+    currentSignature != "" &&
+    r.signature != currentSignature &&
+    isNewer
   | _ => false
   }

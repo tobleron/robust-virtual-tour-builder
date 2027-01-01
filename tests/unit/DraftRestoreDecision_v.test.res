@@ -53,4 +53,14 @@ describe("DraftRestoreDecision", () => {
     ->expect(decide(~record=record(~signature="")))
     ->Expect.toBe(false)
   })
+
+  /* The caller runs at boot, and boot decides asynchronously: before the project
+     has been applied it cannot say what the server holds. That emptiness is not
+     evidence of lost work, and comparing against it is how a clean reopen
+     announced changes that were never lost. */
+  test("an unknown current signature is not provably different either", t => {
+    t
+    ->expect(decide(~record=record(), ~currentSignature=""))
+    ->Expect.toBe(false)
+  })
 })
