@@ -541,10 +541,19 @@ export async function createHotspotAtViewerCenter(page: Page) {
 
   /* Arm the link tool by its own aria-label, which flips to "Close Link Mode"
      while it is on. Reading banner text instead meant a spec that armed the
-     tool itself got it clicked a second time and turned back off. */
-  if (!(await page.locator('button[aria-label="Close Link Mode"]').isVisible().catch(() => false))) {
+     tool itself got it clicked a second time and turned back off.
+
+     Both halves are asserted now. It used to click only when Add Link happened to
+     be visible and then carry on regardless, so a click on an unarmed stage ran to
+     completion and failed twenty seconds later on a dialog that was never going to
+     open - export-templates:187 did exactly that on two heads. The failure now
+     says which step was missing instead of which dialog did not appear. */
+  const closeLinkMode = page.locator('button[aria-label="Close Link Mode"]');
+  if (!(await closeLinkMode.isVisible().catch(() => false))) {
     const addLink = page.locator('button[aria-label="Add Link"]');
-    if (await addLink.isVisible().catch(() => false)) await addLink.click();
+    await expect(addLink).toBeVisible({ timeout: 15000 });
+    await addLink.click();
+    await expect(closeLinkMode).toBeVisible({ timeout: 5000 });
   }
 
   /* Click off-centre, then ENTER: the click sets a waypoint and ENTER commits
