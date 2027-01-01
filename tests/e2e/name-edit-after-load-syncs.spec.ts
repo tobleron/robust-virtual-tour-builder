@@ -69,20 +69,38 @@ test('a rename on the reopened project saves and survives a reload', async ({ pa
   const nameInput = page.locator('#project-name-input');
   await expect(nameInput).toBeEnabled({ timeout: 30000 });
 
-  const syncs: number[] = [];
-  page.on('response', r => {
-    if (r.request().method() === 'POST' && r.url().includes('/api/project/snapshot/sync')) syncs.push(r.status());
-  });
-
   await page.reload();
   await expect(page.locator('.scene-item').first()).toBeVisible({ timeout: 90000 });
   await expect(nameInput).toBeEnabled({ timeout: 30000 });
 
   const renamed = 'Renamed On Reopen';
+  /* A response count could not tell the three ways this fails apart: no request at
+     all (the rename never reached the save), a request that did not carry the name
+     (the save ran over the old copy), and a request with the name that the server
+     refused. The payload is what the person's rename looks like on the wire, so the
+     payload is what this waits for. */
+  const syncRequests: { url: string; hasName: boolean }[] = [];
+  const syncResponses: number[] = [];
+  page.on('request', r => {
+    if (r.method() === 'POST' && r.url().includes('/api/project/snapshot/sync')) {
+      syncRequests.push({ url: r.url(), hasName: (r.postData() ?? '').includes(renamed) });
+    }
+  });
+  page.on('response', r => {
+    if (r.request().method() === 'POST' && r.url().includes('/api/project/snapshot/sync')) syncResponses.push(r.status());
+  });
+
   await nameInput.fill(renamed);
   await nameInput.blur();
-  await expect.poll(() => syncs.length, { timeout: 30000 }).toBeGreaterThan(0);
-  expect(syncs[0]).toBe(200);
+
+  await expect
+    .poll(() => syncRequests.length, { timeout: 30000 })
+    .toBeGreaterThan(0);
+  expect(
+    syncRequests.some(request => request.hasName),
+    `a sync was sent but none carried the rename: ${JSON.stringify(syncRequests)}`,
+  ).toBe(true);
+  expect(syncResponses[0], `sync responses: ${JSON.stringify(syncResponses)}`).toBe(200);
 
   await page.reload();
   await expect(page.locator('.scene-item').first()).toBeVisible({ timeout: 90000 });
