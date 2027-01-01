@@ -34,6 +34,17 @@ type syncRefs = {
   syncInFlightRef: React.ref<bool>,
 }
 
+/* When the in-flight flag was set.
+   The flag is cleared by the request's own then/catch, so a request that never
+   settles - a queue paused by a 429, a promise nobody awaited - leaves it set and
+   every later save bails at the timer: the app decides to save and never reaches
+   the wire. One definition of "no request may run longer than this": the deadline
+   the client already enforces, so the two cannot drift. */
+let syncInFlightSinceMs: ref<float> = ref(0.0)
+
+let markSyncInFlight = () => syncInFlightSinceMs := Date.now()
+let clearSyncInFlight = () => syncInFlightSinceMs := 0.0
+
 let intMax = (a: int, b: int) =>
   if a > b {
     a
@@ -219,11 +230,34 @@ let useScheduledServerAutosave = (
           "dirty": SaveIntent.isDirty(),
           "delay": delayMs,
         })
+        /* A flag older than the deadline is not a save in progress, it is a save
+           that will never finish. Clearing it here both unblocks this pass and
+           lets it send: the reschedule is the send itself, so the flag does not
+           clear into silence. A repeated snapshot sync is the lesser harm against
+           a rename that never lands. */
+        if refs.syncInFlightRef.current && syncInFlightSinceMs.contents > 0.0 {
+          let ageMs = Date.now() -. syncInFlightSinceMs.contents
+          if ageMs > Belt.Int.toFloat(AuthenticatedClient.retryTotalDeadlineMs) {
+            Logger.warn(
+              ~module_="AppAutosave",
+              ~message="STALE_SYNC_IN_FLIGHT",
+              ~data=Some({
+                "ageMs": ageMs,
+                "deadlineMs": Belt.Int.toFloat(AuthenticatedClient.retryTotalDeadlineMs),
+              }),
+              (),
+            )
+            refs.syncInFlightRef.current = false
+            clearSyncInFlight()
+          }
+        }
         if refs.syncInFlightRef.current || Array.length(latestScenes) == 0 {
           ()
         } else if SaveIntent.isDirty() {
           let projectData = ProjectSystem.encodeProjectFromState(syncState)
           refs.syncInFlightRef.current = true
+        markSyncInFlight()
+          markSyncInFlight()
           SaveStatus.set(SaveStatus.Saving)
           let baseUpdatedAt = ServerVersion.forSession(~sessionId=syncState.sessionId)
           let syncPromise = switch syncState.sessionId {
@@ -346,12 +380,16 @@ let useScheduledServerAutosave = (
                 }
               }
               refs.syncInFlightRef.current = false
+          clearSyncInFlight()
+              clearSyncInFlight()
               Promise.resolve()
             },
           )
           ->Promise.catch(
             _ => {
               refs.syncInFlightRef.current = false
+          clearSyncInFlight()
+              clearSyncInFlight()
               Promise.resolve()
             },
           )
@@ -510,10 +548,12 @@ let useFlushServerAutosave = (
             Api.ProjectApi.reportBackgroundSaveFailure(msg)
           }
           refs.syncInFlightRef.current = false
+          clearSyncInFlight()
           Promise.resolve()
         })
         ->Promise.catch(_ => {
           refs.syncInFlightRef.current = false
+          clearSyncInFlight()
           Promise.resolve()
         })
         ->ignore
