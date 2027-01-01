@@ -1,5 +1,9 @@
 # Viewer lifecycle, written down before it is changed
 
+Re-verified against the tree at `d3a72790` on 1 January 2027, because a document
+about ownership is only worth the commit it describes. Two corrections to the
+first version are marked below.
+
 Two pooled viewport slots hold every pannellum viewer:
 
 | slot | container | status when idle |
@@ -15,8 +19,10 @@ that swap is the reason there are two slots at all.
 ## Create
 
 1. `ViewerAdapter.initialize(id, config)` builds the pannellum viewer in a
-   container (ViewerSystem.Adapter.initialize is the only caller path used by the
-   app).
+   container. Two places call it, `SceneLoader.res:21` and
+   `SceneLoaderSupport.res:229`, and both go through
+   `ViewerSystem.Adapter.initialize`, which is a one-line delegation. Nothing in
+   `src/` calls `ViewerAdapter.initialize` directly.
 2. `ViewerPool.registerInstance(containerId, inst)` records it on the slot.
 3. The stage handlers are attached: `detachStageHandlers(element, v)` first, then
    `Dom.addEventListener` for mousedown and mouseup on the element, then
@@ -35,24 +41,48 @@ does nothing.
 
 There are five call sites, and they are not five implementations:
 
-| site | why |
-| --- | --- |
-| `ViewerPool.reset()` | the project is being replaced; every pooled instance goes |
-| `ViewerManagerCleanup.res:12` | the manager is tearing down |
-| `ViewerManagerSceneLoad.res:29` | a new viewer is about to take the container |
-| `SceneLoaderSupport.res:173` | the scene's viewport is being rebuilt |
-| `SceneTransition.res:145` | the old slot's viewer after a swap |
+| site | why | clears the pool registration |
+| --- | --- | --- |
+| `ViewerPool.reset()` | the project is being replaced; every pooled instance goes | yes, in its own rebuild (`instance: None`) |
+| `ViewerManagerCleanup.res:12` | the manager is tearing down | no |
+| `ViewerManagerSceneLoad.res:29` | a new viewer is about to take the container | no |
+| `SceneLoaderSupport.res:173` | the scene's viewport is being rebuilt | no |
+| `SceneTransition.res:145` | the old slot's viewer after a swap | yes, `Pool.clearInstance` on the next line |
 
 Four of the five go through `ViewerSystem.Adapter.destroy`, which is a one-line
-delegation to `ViewerAdapter.destroy`. So this is one implementation reached
-from five places, not two implementations.
+delegation to `ViewerAdapter.destroy` (ViewerSystem.res:28-30). The fifth,
+`ViewerPool.reset`, calls `ViewerAdapter.destroy` directly. So this is one
+implementation reached from five places, not two implementations.
+
+### Which path is the real one
+
+Neither of the two names is a second path, so there is nothing here to merge:
+
+- `ViewerAdapter.destroy` is the implementation, and the only one.
+- `ViewerSystem.Adapter.destroy` is a one-line delegation to it.
+- `ViewerPool.reset` is the only site that bypasses the delegation and calls the
+  implementation directly. That is a naming inconsistency, not a second
+  behaviour, and it is the only thing a consolidation here could tidy.
+
+There is a third name that is not a path at all: `ViewerSystem.destroyViewer`
+(ViewerSystem.res:211) is a second alias of the same delegation. Its only caller
+is `tests/unit/PannellumLifecycle_v.test.res:24`; nothing in `src/` uses it. That
+is the one piece of dead weight on this surface, and deleting it means changing
+one unit test to call `Adapter.destroy` instead.
 
 ## What the five sites do not do
 
-- They do not clear the pool's registration. `ViewerPool.clearInstance(cId)`
-  exists for that and none of the destroy sites calls it, so a slot can keep
-  pointing at a viewer whose `__destroyed` is true. `ViewerPool.getActiveViewer()`
-  can then return a destroyed instance.
+- ~~They do not clear the pool's registration.~~ Corrected: two of the five do.
+  `ViewerPool.reset` clears it as part of its own rebuild, and
+  `SceneTransition.res:146` calls `ViewerPool.clearInstance` on the line after
+  the destroy. The other three - `ViewerManagerCleanup`,
+  `ViewerManagerSceneLoad`, `SceneLoaderSupport` - destroy an instance and leave
+  the slot pointing at it until something calls `registerInstance` again, so
+  `ViewerPool.getActiveViewer()` can return a viewer whose `__destroyed` is true
+  in that window. `getActiveViewer` is read from `Main.res`, `ReactHotspotLayer`,
+  `ReturnPrompt`, `UtilityBar` and `ViewerManagerLifecycle`, so the window is not
+  theoretical, though whether it has produced a bug is not something this
+  document claims.
 - ~~They do not detach the stage handlers.~~ Fixed: `ViewerAdapter.destroy` now
   removes the listeners the viewer owns, through the record it carries. That is
   the viewer's own business, so it belongs with the destroy.
