@@ -50,8 +50,16 @@ test('a name typed while the project is still loading is not lost', async ({ pag
      sync that fired on blur was already past and the test read zero requests for a
      save that had happened. */
   const syncs: string[] = [];
+  /* A sync is not the proof: the load writes one of its own, and a run that
+     counted any request passed on the load's save while the typed name was never
+     sent. The proof is the typed name inside the payload. */
+  const typedSyncs: string[] = [];
   page.on('request', r => {
-    if (r.method() === 'POST' && r.url().includes('/api/project/snapshot/sync')) syncs.push(r.url());
+    if (r.method() === 'POST' && r.url().includes('/api/project/snapshot/sync')) {
+      syncs.push(r.url());
+      const body = r.postData() ?? '';
+      if (body.includes('Typed While Loading')) typedSyncs.push(body.slice(0, 200));
+    }
   });
   await nameInput.fill(typed);
   /* A person leaves the field after typing, and that is when the app takes the
@@ -107,7 +115,7 @@ test('a name typed while the project is still loading is not lost', async ({ pag
        separate, real finding - a customer on a modest laptop feels it - and is not
        fixed by waiting longer. */
     await expect
-      .poll(() => syncs.length, { timeout: 90000 })
+      .poll(() => typedSyncs.length, { timeout: 90000 })
       .toBeGreaterThan(0);
   }
 });
