@@ -186,3 +186,35 @@ two-second window and was reported as a standing idle loop; four later windows
 on a warm bundle showed none. The environment, not the product, produced the
 finding. Say which machine, which build and which state a number came from, and
 re-measure before you build a story on it.
+
+## Candidate, not a shape: a readiness probe that reads its answer cross-origin
+
+This is recorded as a candidate with its evidence rather than as a seventh shape,
+because the evidence points both ways and nobody has seen the response headers.
+
+`waitForBackendReady` required two answers at once: a direct request to
+`http://127.0.0.1:8080/health`, and a `fetch` from the page to that same absolute
+URL. The second one is cross-origin - the page is served from `localhost:3000` -
+and it runs *before any navigation*: `waitForBuilderShellReady` calls
+`waitForBackendReady` first, so the page is still `about:blank` and its fetch
+carries `Origin: null`.
+
+Evidence for the explanation: one failing run logged 600 `GET /health` requests
+from a Chrome user agent while the loop never became satisfied, which is what
+"the request arrives and the page cannot read the answer" looks like from the
+server's side.
+
+Evidence against: forty spec files load a project through the same helper and
+pass on the same runs, so the probe usually succeeds. The likely reason is a
+permissive `Access-Control-Allow-Origin: *` from the dev backend, which a
+null-origin request accepts - but that header was never logged, so which branch
+was taken is unknown.
+
+Moot as of this commit: the in-page probe asks `/health` on the page's own
+origin, which the dev server proxies to the backend, so no CORS decision is
+involved. If it fails again the message prints both probes' status and the first
+120 characters of their bodies.
+
+The general rule this is an instance of: a gate that cannot report why it failed
+is not a gate. "Backend did not become healthy" cost two runs and named no
+cause; a probe that prints what it saw costs one line.
