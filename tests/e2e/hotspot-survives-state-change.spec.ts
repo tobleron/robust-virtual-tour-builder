@@ -32,6 +32,11 @@ test.describe('Hotspots survive a state change that runs the hotspot sync', () =
     test.setTimeout(180000);
 
     await setupAuthentication(page, 'dev-token');
+    /* setupAuthentication only mocks and seeds storage; it does not navigate, and
+       loadProjectZipAndWait expects to be on /builder already. Without this the
+       page stayed about:blank and the helper waited 90 seconds for a sidebar
+       that had never been rendered. */
+    await page.goto('/builder');
     await loadProjectZipAndWait(page, LINKED_TOUR);
 
     const arrows = page.locator('[id^="hs-react-"]');
