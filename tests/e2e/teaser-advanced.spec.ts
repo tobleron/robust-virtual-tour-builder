@@ -125,9 +125,18 @@ test.describe('Teaser Advanced Features', () => {
        takes when the runner is free and the ~55s it takes locally; a runner that
        cannot finish in that window has not reached the handoff at all, and the
        message says so. */
-    await expect
-      .poll(() => consoleLines.find(line => line.includes('SAVING_FILE')) ?? '', { timeout: 150000 })
-      .toContain('SAVING_FILE');
+    try {
+      await expect
+        .poll(() => consoleLines.find(line => line.includes('SAVING_FILE')) ?? '', { timeout: 150000 })
+        .toContain('SAVING_FILE');
+    } catch (error) {
+      /* No handoff, and the question is which stage it stopped at. The encoder
+         reports its frame count as it goes, so the last lines say whether this was
+         a slow encode, an encode that died, or an encode that finished and did not
+         reach the download - the three cases that used to read the same. */
+      console.log('TEASER_STAGE_DIAG ' + JSON.stringify({ tail: consoleLines.slice(-25) }));
+      throw error;
+    }
 
     const savingLine = consoleLines.find(line => line.includes('SAVING_FILE')) ?? '';
     const size = Number(/size:\s*(\d+)/.exec(savingLine)?.[1] ?? 0);
