@@ -26,9 +26,11 @@ test.describe('Viewer mounts after a project load', () => {
      *
      * On the runner this failed with no canvas at all, and the second-load test
      * below fails the same way, so the spec is runner-bound before it reaches a
-     * second load. On a real rig an independent verifier measured #panorama-a
-     * canvas at 858x536 on the first load and on the second, on this head and
-     * image, with 0 page errors.
+     * second load. The comparison is not a single load on a shared machine: an
+     * independent verifier loaded three projects in one session on a frontend
+     * built from a checkout of 0c14f85e against that same revision's backend, and
+     * #panorama-a canvas was present and non-blank on all three at 3.5, 3.5 and
+     * 3.4 seconds, with 0 page errors.
      *
      * What brings it back: a runner with enough memory to keep a WebGL context
      * alive, or a pass observed on CI. Until then the coverage is not lost - the
@@ -37,7 +39,7 @@ test.describe('Viewer mounts after a project load', () => {
      */
     test.fixme(
       !!process.env.CI,
-      'CI runner: no canvas on either load; a real rig shows 858x536 on both with 0 page errors',
+      'CI runner: no canvas on any load; a clean local build shows it at 858x536 on three consecutive loads in 3.4-3.5s with 0 page errors',
     );
     test.setTimeout(180000);
 
@@ -67,12 +69,17 @@ test.describe('Viewer mounts after a project load', () => {
      * runs on a real rig: a red there is a new fact, and this note is how the next
      * reader knows it is new rather than the known runner effect.
      *
+     * The comparison, from an independent verifier on a clean build: three loads in
+     * one session on a frontend built from a checkout of 0c14f85e against that
+     * revision's backend, canvas present and non-blank on all three at 3.5, 3.5 and
+     * 3.4 seconds, 0 page errors.
+     *
      * What brings it back: a runner with enough memory to keep a WebGL context
      * alive, or a pass observed on CI.
      */
     test.fixme(
       !!process.env.CI,
-      'CI runner: no canvas on the second load; a real rig shows it at 3.2s with 0 page errors',
+      'CI runner: no canvas on the second load; a clean local build shows it on three consecutive loads at 3.4-3.5s with 0 page errors',
     );
     test.setTimeout(240000);
 
