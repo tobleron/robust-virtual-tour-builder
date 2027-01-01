@@ -205,7 +205,16 @@ let rec reduceWithDepth = (state: state, action: Actions.action, depth: int): st
          runs afterwards change the project without anyone touching it, and a tab
          that saved on those made the tab holding the real edit stale. */
       switch action {
-      | Actions.LoadProject(_) | Actions.Reset => SaveIntent.clear()
+      /* A load that hands back the work already on screen replaced nothing, so it
+         must not clear the intent behind an edit made moments before it arrived.
+         That is how a rename on a reopened project reached the state and was
+         never sent: the load's clear landed after the edit and the autosave
+         decided there was nothing to save. */
+      | Actions.LoadProject(_) | Actions.Reset =>
+        SaveIntent.clearUnlessSameContent(
+          ~before=ProjectContentSignature.compute(state),
+          ~after=ProjectContentSignature.compute(nextState),
+        )
       | Actions.SyncSceneNames | Actions.SetExifReport(_) | Actions.PatchSceneThumbnail(_, _) => ()
       | _ => SaveIntent.markDirty()
       }

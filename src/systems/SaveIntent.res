@@ -48,8 +48,20 @@ let clearIfUnchanged = (~sentSignature: string, ~currentSignature: string) => {
 
 /* The load path's clear: the copy the server just handed over. It is the only
    caller allowed to clear without proving anything, because there is nothing on
-   screen that the server did not send. */
+   screen that the server did not send.
+
+   "Without proving anything" turned out to be the bug. A load that brings back
+   exactly what is already on screen has not replaced anyone's work, so there is
+   nothing to forgive: clearing there threw away the intent behind a rename made
+   moments earlier, and the autosave then decided there was nothing to save. The
+   load clears only when it actually replaced the work, which is the case this
+   function was written for. */
 let clear = () => dirty := false
+
+let clearUnlessSameContent = (~before: string, ~after: string) =>
+  if before != after {
+    dirty := false
+  }
 let isDirty = () => dirty.contents
 
 /* The guarded door for anything that applies work the server did not hand over in

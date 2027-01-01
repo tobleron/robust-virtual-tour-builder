@@ -40,8 +40,25 @@ test('a restored project keeps autosaving after a reload', async ({ page }) => {
   });
   await renameProject(page, 'Renamed After Reload');
 
-  await expect
-    .poll(() => syncs.length, { timeout: 30000 })
-    .toBeGreaterThan(0);
+  try {
+    await expect
+      .poll(() => syncs.length, { timeout: 30000 })
+      .toBeGreaterThan(0);
+  } catch (error) {
+    /* The same two answers the reopen spec asks for: whether the autosave effect
+       ever reached the wire, and which bail-out stopped it. */
+    const diag = await page.evaluate(() => {
+      const w = window as any;
+      return {
+        gate: (w.__VTB_SAVE_GATE__ || []).slice(-10),
+        timer: (w.__VTB_SAVE_TIMER__ || []).slice(-10),
+        fieldValue: (document.getElementById('project-name-input') as HTMLInputElement | null)?.value ?? null,
+        tourName: w.__RE_STATE__?.tourName ?? null,
+        badge: document.querySelector('[data-testid="save-status"]')?.textContent ?? null,
+      };
+    });
+    console.log('RELOAD_SAVE_DIAG ' + JSON.stringify(diag));
+    throw error;
+  }
   await expect(badge).toHaveText('All changes saved', { timeout: 30000 });
 });

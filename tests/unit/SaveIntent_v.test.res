@@ -53,6 +53,25 @@ describe("save intent", () => {
     t->expect(SaveIntent.isDirty())->Expect.toBe(false)
   })
 
+  test("a load that hands back what is already on screen does not clear it", t => {
+    /* The reopen bug: a load landing after a rename replaced nothing, and its
+       clear threw the rename's intent away, so the autosave never sent it. */
+    let state = stateWithScenes(~scenes=[createScene("scene1.webp")])
+    let payload = JSON.parseOrThrow(`{"tourName": "Loaded", "scenes": [{"id": "p1", "name": "a.webp", "file": "a.webp", "hotspots": []}]}`)
+    let loaded = Reducer.reducer(state, LoadProject(payload))
+    SaveIntent.markDirty()
+    let _ = Reducer.reducer(loaded, LoadProject(payload))
+    t->expect(SaveIntent.isDirty())->Expect.toBe(true)
+  })
+
+  test("clearUnlessSameContent clears only when the content changed", t => {
+    SaveIntent.markDirty()
+    SaveIntent.clearUnlessSameContent(~before="same", ~after="same")
+    t->expect(SaveIntent.isDirty())->Expect.toBe(true)
+    SaveIntent.clearUnlessSameContent(~before="old", ~after="new")
+    t->expect(SaveIntent.isDirty())->Expect.toBe(false)
+  })
+
   test("a successful save clears it", t => {
     SaveIntent.markDirty()
     SaveIntent.clear()
