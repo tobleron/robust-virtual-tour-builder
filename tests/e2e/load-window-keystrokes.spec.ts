@@ -84,6 +84,7 @@ test('a name typed while the project is still loading is not lost', async ({ pag
       return {
         notes: (w.__VTB_NAME_FIELD__ || []).slice(-40),
         gate: (w.__VTB_SAVE_GATE__ || []).slice(-12),
+        timer: (w.__VTB_SAVE_TIMER__ || []).slice(-12),
         projectName: s?.tourName ?? null,
         fieldValue: (document.getElementById('project-name-input') as HTMLInputElement | null)?.value ?? null,
         syncRequests: 0,

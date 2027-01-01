@@ -201,6 +201,24 @@ let useScheduledServerAutosave = (
       let timeoutId = setTimeoutMs(() => {
         let syncState = refs.latestStateRef.current
         let latestScenes = SceneInventory.getActiveScenes(syncState.inventory, syncState.sceneOrder)
+        /* The gate above records the inputs to the decision; this records them
+           again at the moment the send is due, which is the only place a flag
+           left set by an aborted request can be seen. A save that is decided and
+           never sent has to say which of the three stopped it. */
+        let _ = %raw(`(function (g) {
+          try {
+            var w = window;
+            var h = w.__VTB_SAVE_TIMER__ || (w.__VTB_SAVE_TIMER__ = []);
+            h.push(g);
+            if (h.length > 100) h.shift();
+          } catch (e) {}
+          return 0;
+        })`)({
+          "inFlight": refs.syncInFlightRef.current,
+          "scenes": Array.length(latestScenes),
+          "dirty": SaveIntent.isDirty(),
+          "delay": delayMs,
+        })
         if refs.syncInFlightRef.current || Array.length(latestScenes) == 0 {
           ()
         } else if SaveIntent.isDirty() {
