@@ -186,7 +186,7 @@ jobs:
       # minutes cold. Keyed on the lock, so a dependency change misses and an
       # ordinary push reuses the compiled tree.
       - name: Cache the build tree
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: backend/target
           key: cargo-target-${{ runner.os }}-${{ hashFiles('backend/Cargo.lock') }}
