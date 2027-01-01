@@ -40,6 +40,26 @@ becomes a permanent refusal. `assetsResolve` was written as a guard and behaved
 as a veto: any single scene whose image did not answer discarded the whole
 draft, including the ordinary case of a room whose photo had not uploaded yet.
 
+The other half of the same mistake is a test that is green because the guard
+fired. `duplicate-room-names-block-export.spec.ts` loaded a package with two
+rooms called Kitchen and required the export to refuse. Importing normalises a
+room's name to `<sequence>_<label>.webp`, so those two rooms became
+`1_Scene 1.webp` and `2_Scene 2.webp` and the export was allowed - and the spec
+went red. It then passed again on the next head, for the wrong reason: that run
+happened to export before the names were normalised, so the guard refused a
+legitimate tour and the spec called that a pass. A refusal is the bad state for
+a tour that should export.
+
+Two lessons, both about reach. First, the fixture stopped reaching the guard
+when the code that produces a room's name changed, and nothing tied the two
+together. Second, when a guard's condition becomes unreachable through the
+product's own flow, the test belongs at the check, not at a browser that has to
+construct a state the product cannot produce: the refusal is now four unit tests
+on `Exporter.duplicateImageNames`, and the browser spec asserts the ordinary
+case, that a two-room tour uploads. A browser test for an unreachable guard is
+either red for nothing or green for the wrong reason, and this one managed both
+within a day.
+
 ## Measure the camera, not the click.
 
 Probes that click the stage to read the camera change the camera, open hotspot
