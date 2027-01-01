@@ -4,6 +4,13 @@ import path from 'node:path';
 import type { Locator } from '@playwright/test';
 
 const BACKEND_HEALTH_URL = process.env.E2E_BACKEND_HEALTH_URL ?? 'http://127.0.0.1:8080/health';
+/* The in-page probe has to go through the origin the app itself uses. A fetch
+   from the page to the backend's own port is cross-origin: the request reaches
+   the server (one failing run logged 600 of them) and the browser then refuses
+   to hand the response to the page without CORS for that origin, so the loop
+   spins out its whole budget while the server is answering 200. The dev server
+   proxies /health to the backend, which is the same path the app takes. */
+const PAGE_HEALTH_URL = process.env.E2E_PAGE_HEALTH_URL ?? '/health';
 const STANDARD_PROJECT_ZIP =
   process.env.E2E_STANDARD_PROJECT_ZIP ??
   path.resolve(process.cwd(), 'tests/e2e/fixtures/tour.vt.zip');
@@ -239,34 +246,62 @@ export async function waitForSidebarInteractive(page: Page, timeoutMs = 90000) {
 
 export async function waitForBackendReady(page: Page, timeoutMs = 90000) {
   const deadline = Date.now() + timeoutMs;
+  /* Kept so the failure names its cause. "Did not become healthy" has cost two
+     runs already: the server was answering the whole time and the page was not
+     allowed to read the answer. */
+  let lastServer = 'no attempt';
+  let lastBrowser = 'no attempt';
   while (Date.now() < deadline) {
     const serverOk = await page.request
       .get(BACKEND_HEALTH_URL)
       .then(async (res) => {
+        const body = await res.text().catch(() => '');
+        lastServer = `${res.status()} ${body.slice(0, 120)}`;
         if (!res.ok()) return false;
-        const json = await res.json().catch(() => null);
-        return json?.status === 'ok';
+        try {
+          return JSON.parse(body)?.status === 'ok';
+        } catch {
+          return false;
+        }
       })
-      .catch(() => false);
+      .catch((error) => {
+        lastServer = `request failed: ${error}`;
+        return false;
+      });
 
     const browserOk = await page
       .evaluate(async (healthUrl) => {
         try {
           const res = await fetch(healthUrl, { method: 'GET' });
-          if (!res.ok) return false;
-          const json = await res.json().catch(() => null);
-          return json?.status === 'ok';
+          const body = await res.text();
+          return { ok: res.ok, status: res.status, body: body.slice(0, 120) };
+        } catch (error) {
+          return { ok: false, status: 0, body: `fetch threw: ${error}` };
+        }
+      }, PAGE_HEALTH_URL)
+      .then((result: any) => {
+        lastBrowser = `${result.status} ${result.body}`;
+        if (!result.ok) return false;
+        try {
+          return JSON.parse(result.body)?.status === 'ok';
         } catch {
           return false;
         }
-      }, BACKEND_HEALTH_URL)
-      .catch(() => false);
+      })
+      .catch((error) => {
+        lastBrowser = `evaluate failed: ${error}`;
+        return false;
+      });
 
     if (serverOk && browserOk) return;
     await page.waitForTimeout(300);
   }
 
-  throw new Error(`Backend did not become healthy within ${timeoutMs}ms`);
+  throw new Error(
+    `Backend did not become healthy within ${timeoutMs}ms. ` +
+      `Last direct probe of ${BACKEND_HEALTH_URL}: ${lastServer}. ` +
+      `Last in-page probe of ${PAGE_HEALTH_URL}: ${lastBrowser}.`
+  );
 }
 
 export async function uploadImageAndWaitForSceneCount(
