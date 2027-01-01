@@ -93,9 +93,29 @@ test('a rename on the reopened project saves and survives a reload', async ({ pa
   await nameInput.fill(renamed);
   await nameInput.blur();
 
-  await expect
-    .poll(() => syncRequests.length, { timeout: 30000 })
-    .toBeGreaterThan(0);
+  try {
+    await expect
+      .poll(() => syncRequests.length, { timeout: 30000 })
+      .toBeGreaterThan(0);
+  } catch (error) {
+    /* No request at all, so the question is what stopped the save before the wire.
+       AppAutosave records the gate's inputs on every run (__VTB_SAVE_GATE__) and
+       what the timer saw when the send was due (__VTB_SAVE_TIMER__). One of those
+       two answers whether the effect ever ran, and which of the three bail-outs
+       stopped it: a sync still in flight, no active scenes, or not dirty. */
+    const diag = await page.evaluate(() => {
+      const w = window as any;
+      return {
+        gate: (w.__VTB_SAVE_GATE__ || []).slice(-10),
+        timer: (w.__VTB_SAVE_TIMER__ || []).slice(-10),
+        nameField: (w.__VTB_NAME_FIELD__ || []).slice(-20),
+        fieldValue: (document.getElementById('project-name-input') as HTMLInputElement | null)?.value ?? null,
+        tourName: w.__RE_STATE__?.tourName ?? null,
+      };
+    });
+    console.log('REOPEN_SYNC_DIAG ' + JSON.stringify(diag));
+    throw error;
+  }
   expect(
     syncRequests.some(request => request.hasName),
     `a sync was sent but none carried the rename: ${JSON.stringify(syncRequests)}`,
