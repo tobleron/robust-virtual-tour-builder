@@ -72,8 +72,11 @@ test.describe('Hotspots survive a state change that runs the hotspot sync', () =
       `hotspot arrows on screen after entering link mode (before: ${before}, after: ${after})`
     ).toBe(before);
 
-    /* Still live, not just still present: leave link mode and click one, and the
-       scene has to change. Escape cancels link mode without placing a link. */
+    /* Still live, not just still present. In the builder a plain click on an
+       arrow opens its action menu; navigation happens when GO is pressed there.
+       An earlier version of this test clicked and expected the scene to change,
+       which is the exported tour's behaviour, not the builder's - the count
+       assertions above are the ones that answer the nuke question. */
     await page.keyboard.press('Escape');
     await page.waitForTimeout(500);
 
@@ -85,13 +88,19 @@ test.describe('Hotspots survive a state change that runs the hotspot sync', () =
 
     const indexBefore = await activeIndex();
     await arrows.first().click({ force: true });
-    await page.waitForTimeout(3000);
+    await page.waitForTimeout(1000);
+    const go = page.getByRole('button', { name: /^GO$/i }).first();
+    await expect(go, 'clicking an arrow opens the hotspot menu with a GO').toBeVisible({
+      timeout: 10000,
+    });
+    await go.click();
+    await page.waitForTimeout(4000);
     const indexAfter = await activeIndex();
 
-    console.log(`[HS-SYNC] active index before click: ${indexBefore}, after: ${indexAfter}`);
+    console.log(`[HS-SYNC] active index before GO: ${indexBefore}, after GO: ${indexAfter}`);
     expect(
       indexAfter,
-      'clicking the arrow has to navigate, which is what "live" means here'
+      'GO on the hotspot menu has to navigate, which is what "live" means here'
     ).not.toBe(indexBefore);
   });
 });
