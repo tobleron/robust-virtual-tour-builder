@@ -85,11 +85,26 @@ test.describe('Teaser Advanced Features', () => {
   }
 
   test('should use Cinematic style (default, only working style)', async ({ page }) => {
-    /* 300s, above the 240s download wait below. At 180s the test timed out while
-       its own wait was still counting, so a slow encode reported "Test timeout
-       exceeded" instead of waiting the budget the comment below promises - the
-       wait was raised to 240s and this number was left behind. */
-    test.setTimeout(300000);
+    /* What this can assert on CI, and why it is not a download.
+     *
+     * The teaser encodes and then hands the file to the browser: 673 frames and
+     * 1,476,558 bytes in 14s, DETERMINISTIC_ENCODER_FINISHED, then SAVING_FILE
+     * from DownloadSystem.saveBlob, which appends an anchor carrying a blob href
+     * and a download attribute and clicks it. No download event ever arrives, and
+     * a probe that made its own blob, its own anchor and its own click in the same
+     * page got no event either: this environment does not deliver blob downloads
+     * to Playwright at all. Waiting for one measured the environment, not the app.
+     *
+     * So the assertion is the handoff itself - the byte count the app reported, and
+     * the anchor it clicked - and the end-to-end download stays with the
+     * real-browser run, which produced an 18.9 MB file from this same head.
+     */
+    test.setTimeout(240000);
+
+    const pageErrors: string[] = [];
+    page.on('pageerror', error => pageErrors.push(String(error)));
+    const consoleLines: string[] = [];
+    page.on('console', message => consoleLines.push(message.text()));
 
     await prepareThreeHotspots(page);
 
@@ -103,38 +118,34 @@ test.describe('Teaser Advanced Features', () => {
     // the only style, so generating is one click (SidebarActionsSupport.teaserModalConfig).
     await styleModal.getByRole('button', { name: 'Generate Teaser' }).click();
 
-    // Expect the processing card to appear
     const processingCard = page.locator('.sidebar-processing-card');
     await expect(processingCard).toBeVisible({ timeout: 15000 });
 
-    // Wait for the download event, which signifies completion
-    /* 240s, the same budget simulation-teaser uses for the same operation. This
-       teaser renders in ~55s end to end locally; on a CI runner at two to three
-       times that, 120s cuts the download off mid-encode and the test reports a
-       missing download rather than a slow one. */
-    /* No fifth number. The encode takes ~55s locally and did not finish in 240s on
-       a CI runner, and raising the budget again would be guessing which of the two
-       it is: stuck, or merely starved of CPU. When the download does not arrive,
-       print what the processing card was saying at that moment - a percentage that
-       is still moving means starved, a stage that has not changed means stuck - so
-       the next decision is made on evidence rather than on a bigger timeout. */
-    let download;
-    try {
-      download = await page.waitForEvent('download', { timeout: 240000 });
-    } catch (err) {
-      const diag = await page.evaluate(() => {
-        const card = document.querySelector('.sidebar-processing-card');
-        const bar = document.querySelector('.sidebar-processing-card progress, [role="progressbar"]');
-        return {
-          cardText: card?.textContent?.slice(0, 300) ?? null,
-          progress: bar?.getAttribute('aria-valuenow') ?? bar?.getAttribute('value') ?? null,
-          overlay: !!document.querySelector('#teaser-overlay'),
-        };
-      });
-      console.log('TEASER_ENCODE_DIAG ' + JSON.stringify(diag));
-      throw err;
-    }
-    expect(download.suggestedFilename()).toContain('.webm');
+    /* The encode finished and the file was handed over. 150s is above the 14s this
+       takes when the runner is free and the ~55s it takes locally; a runner that
+       cannot finish in that window has not reached the handoff at all, and the
+       message says so. */
+    await expect
+      .poll(() => consoleLines.find(line => line.includes('SAVING_FILE')) ?? '', { timeout: 150000 })
+      .toContain('SAVING_FILE');
+
+    const savingLine = consoleLines.find(line => line.includes('SAVING_FILE')) ?? '';
+    const size = Number(/size:\s*(\d+)/.exec(savingLine)?.[1] ?? 0);
+    /* A teaser is megabytes. A zero or tiny size would mean an empty blob was
+       handed to the browser, which is the failure this used to be blind to. */
+    expect(size, `SAVING_FILE carried no size: ${savingLine}`).toBeGreaterThan(100000);
+
+    /* The anchor the app clicked, read while it is still there: saveBlob removes
+       it and revokes the URL after 60s. */
+    const anchor = await page.evaluate(() => {
+      const a = document.querySelector('a[download][href^="blob:"]') as HTMLAnchorElement | null;
+      return a ? { download: a.getAttribute('download') ?? '', href: a.getAttribute('href') ?? '' } : null;
+    });
+    expect(anchor, 'no anchor carrying a blob href and a download attribute was left in the page').not.toBeNull();
+    expect((anchor as NonNullable<typeof anchor>).download).toContain('.webm');
+    expect((anchor as NonNullable<typeof anchor>).href.startsWith('blob:')).toBe(true);
+
+    expect(pageErrors, 'the page threw while encoding the teaser').toEqual([]);
   });
 
   test('should cancel teaser recording via cancel button', async ({ page }) => {
