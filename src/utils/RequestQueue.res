@@ -147,6 +147,22 @@ let resume = () => {
   process()
 }
 
+/* A pause that never lifts is a queue that never sends again: every save queues,
+   nothing dequeues, and the caller's in-flight flag stays set, so the app decides
+   to save and never reaches the wire. The resume used to be conditional - "only
+   resume if network is online" - with nothing to try again when it was not, so a
+   429 that arrived while the tab was offline left the queue paused for the life of
+   the page. */
+let resumeWhenBackOnline = () => {
+  let stop = ref((() => ()))
+  stop := NetworkStatus.subscribe(online => {
+    if online && paused.contents {
+      resume()
+      stop.contents()
+    }
+  })
+}
+
 let handleRateLimit = (seconds: int) => {
   if !paused.contents {
     Logger.warn(
@@ -157,9 +173,10 @@ let handleRateLimit = (seconds: int) => {
     )
     pause()
     let _ = ReBindings.Window.setTimeout(() => {
-      // Only resume if network is online.
       if NetworkStatus.isOnline() {
         resume()
+      } else {
+        resumeWhenBackOnline()
       }
     }, seconds * 1000)
   }
