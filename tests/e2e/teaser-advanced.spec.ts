@@ -93,8 +93,20 @@ test.describe('Teaser Advanced Features', () => {
 
     await prepareThreeHotspots(page);
 
+    /* One control, and it is the one the app binds. A lookalike with the same
+       label would make the count two, and a test that clicked the wrong one
+       would fail here rather than three runs later. */
     const teaserBtn = page.locator('button[aria-label="Create Teaser"]');
     await expect(teaserBtn).toBeVisible({ timeout: 10000 });
+    const teaserBtnCount = await teaserBtn.count();
+    console.log(
+      'TEASER_CONTROL ' +
+        JSON.stringify({
+          count: teaserBtnCount,
+          html: (await teaserBtn.first().evaluate(el => el.outerHTML)).slice(0, 240),
+        })
+    );
+    expect(teaserBtnCount, 'exactly one control should carry the Create Teaser label').toBe(1);
     await teaserBtn.click();
 
     const styleModal = page.locator('.modal-teaser-style');
@@ -106,6 +118,31 @@ test.describe('Teaser Advanced Features', () => {
     // Expect the processing card to appear
     const processingCard = page.locator('.sidebar-processing-card');
     await expect(processingCard).toBeVisible({ timeout: 15000 });
+
+    /* What the start actually did. The failure this exists for ends with no
+       card at all 240 seconds later, which cannot tell "never started" from
+       "started and finished or died". Sampling the card and the overlay while
+       it runs says which, and a phase that never changes is the stuck signal. */
+    const startSamples: string[] = [];
+    let elapsed = 0;
+    for (const at of [1000, 4000, 15000, 45000]) {
+      await page.waitForTimeout(at - elapsed);
+      elapsed = at;
+      const sample = await page.evaluate(() => {
+        const card = document.querySelector('.sidebar-processing-card');
+        const bar = document.querySelector(
+          '.sidebar-processing-card progress, [role="progressbar"]'
+        );
+        return {
+          card: card?.textContent?.slice(0, 200) ?? null,
+          progress: bar?.getAttribute('aria-valuenow') ?? bar?.getAttribute('value') ?? null,
+          overlay: !!document.querySelector('#teaser-overlay'),
+          fsm: (window as any).__RE_STATE__?.navigationState?.navigationFsm ?? null,
+        };
+      });
+      startSamples.push(`${at}ms ${JSON.stringify(sample)}`);
+    }
+    console.log('TEASER_START_SAMPLES ' + JSON.stringify(startSamples));
 
     // Wait for the download event, which signifies completion
     /* 240s, the same budget simulation-teaser uses for the same operation. This
