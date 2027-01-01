@@ -208,7 +208,6 @@ let getCorrectHfov = () => {
   Constants.globalMaxHfov
 }
 
-let destroyViewer = Adapter.destroy
 
 // --- COMPATIBILITY ALIASES ---
 module PannellumAdapter = Adapter

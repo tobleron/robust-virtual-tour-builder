@@ -64,11 +64,11 @@ Neither of the two names is a second path, so there is nothing here to merge:
   implementation directly. That is a naming inconsistency, not a second
   behaviour, and it is the only thing a consolidation here could tidy.
 
-There is a third name that is not a path at all: `ViewerSystem.destroyViewer`
-(ViewerSystem.res:211) is a second alias of the same delegation. Its only caller
-is `tests/unit/PannellumLifecycle_v.test.res:24`; nothing in `src/` uses it. That
-is the one piece of dead weight on this surface, and deleting it means changing
-one unit test to call `Adapter.destroy` instead.
+There was a third name, and it was not a path at all: `ViewerSystem.destroyViewer`
+was a second alias of the same delegation whose only caller was
+`tests/unit/PannellumLifecycle_v.test.res`. Nothing in `src/` used it, so it is
+gone and that test now calls `Adapter.destroy`. It was the one piece of dead
+weight on this surface, and removing it changed no behaviour.
 
 ## What the five sites do not do
 
