@@ -99,7 +99,7 @@ jobs:
       # artifact arrives without the executable bit, and the dev stack runs it
       # directly rather than through cargo.
       - name: Download the release backend
-        uses: actions/download-artifact@v7
+        uses: actions/download-artifact@v8
         with:
           name: backend-release-2204
           path: backend/target/release
