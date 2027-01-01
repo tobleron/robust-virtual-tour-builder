@@ -89,7 +89,10 @@ test.describe('Teaser Advanced Features', () => {
        its own wait was still counting, so a slow encode reported "Test timeout
        exceeded" instead of waiting the budget the comment below promises - the
        wait was raised to 240s and this number was left behind. */
-    test.setTimeout(300000);
+    /* 180s, not 300: the wait below is cut to 90s so the catch block actually
+       gets its turn. At 240s of waiting inside a 300s test the catch never ran and
+       the diagnostic it was written for was never printed. */
+    test.setTimeout(180000);
 
     await prepareThreeHotspots(page);
 
@@ -120,7 +123,7 @@ test.describe('Teaser Advanced Features', () => {
        the next decision is made on evidence rather than on a bigger timeout. */
     let download;
     try {
-      download = await page.waitForEvent('download', { timeout: 240000 });
+      download = await page.waitForEvent('download', { timeout: 90000 });
     } catch (err) {
       const diag = await page.evaluate(() => {
         const card = document.querySelector('.sidebar-processing-card');
@@ -132,6 +135,31 @@ test.describe('Teaser Advanced Features', () => {
         };
       });
       console.log('TEASER_ENCODE_DIAG ' + JSON.stringify(diag));
+      /* The environment question, asked in the same page and with the same kind
+         of click the app makes: a blob, an anchor carrying a download attribute,
+         a click on it. If Playwright reports that download, this page delivers
+         blob downloads and the app's own click is what differs; if it reports
+         nothing, the spec has been waiting five minutes for an event this
+         environment never fires, and the assertion has to be about what the app
+         did rather than about an event. */
+      await page.evaluate(() => {
+        const blob = new Blob(['probe'], { type: 'text/plain' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'download-probe.txt';
+        a.style.display = 'none';
+        document.body.appendChild(a);
+        a.click();
+      });
+      let probeFilename = 'no-event';
+      try {
+        const probeDownload = await page.waitForEvent('download', { timeout: 8000 });
+        probeFilename = probeDownload.suggestedFilename();
+      } catch {
+        probeFilename = 'no-event';
+      }
+      console.log('TEASER_DOWNLOAD_PROBE ' + JSON.stringify({ filename: probeFilename }));
       throw err;
     }
     expect(download.suggestedFilename()).toContain('.webm');
