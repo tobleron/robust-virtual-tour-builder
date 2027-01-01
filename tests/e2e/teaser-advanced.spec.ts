@@ -99,7 +99,9 @@ test.describe('Teaser Advanced Features', () => {
      * the anchor it clicked - and the end-to-end download stays with the
      * real-browser run, which produced an 18.9 MB file from this same head.
      */
-    test.setTimeout(240000);
+    /* 330s: the loop below gives up on its own at 300s, and its message names the
+       frame count it stopped at, which a Playwright timeout would not. */
+    test.setTimeout(330000);
 
     const pageErrors: string[] = [];
     page.on('pageerror', error => pageErrors.push(String(error)));
@@ -125,11 +127,41 @@ test.describe('Teaser Advanced Features', () => {
        takes when the runner is free and the ~55s it takes locally; a runner that
        cannot finish in that window has not reached the handoff at all, and the
        message says so. */
-    await expect
-      .poll(() => consoleLines.find(line => line.includes('SAVING_FILE')) ?? '', { timeout: 150000 })
-      .toContain('SAVING_FILE');
+    /* The wait watches progress, not a clock. The encoder reports its frame count
+       as it goes, so a slow encode that keeps advancing passes however long it
+       takes, a dead one fails as soon as the count stops moving, and an encode that
+       finishes without reaching the download reads as its own shape. A fixed budget
+       on a loaded runner calls a slow encode a broken one, which is the same mistake
+       as waiting for a download event this environment never fires. */
+    const startedAt = Date.now();
+    let lastFrames = -1;
+    let lastAdvanceAt = Date.now();
+    let savingLine = '';
+    const stallLimitMs = 60000;
+    while (Date.now() - startedAt < 300000) {
+      savingLine = consoleLines.find(line => line.includes('SAVING_FILE')) ?? '';
+      if (savingLine) break;
+      const frames = consoleLines.map(line => /encoded frames=(\d+)/.exec(line)).filter(Boolean).pop();
+      const framesNow = frames ? Number(frames[1]) : -1;
+      if (framesNow !== lastFrames) {
+        lastFrames = framesNow;
+        lastAdvanceAt = Date.now();
+      } else if (
+        /* Before the first frame the encoder may still be starting; once frames are
+           moving, a stretch with no new one is the failure this waits for. */
+        Date.now() - lastAdvanceAt > (lastFrames < 0 ? stallLimitMs * 2 : stallLimitMs)
+      ) {
+        console.log(
+          'TEASER_STAGE_DIAG ' + JSON.stringify({ stalledAtFrames: lastFrames, tail: consoleLines.slice(-25) }),
+        );
+        throw new Error(
+          `teaser encode stopped advancing at ${lastFrames} frames for ${stallLimitMs}ms - a stalled encode, not a slow one`,
+        );
+      }
+      await page.waitForTimeout(500);
+    }
+    expect(savingLine, `no handoff; console tail: ${JSON.stringify(consoleLines.slice(-15))}`).toContain('SAVING_FILE');
 
-    const savingLine = consoleLines.find(line => line.includes('SAVING_FILE')) ?? '';
     const size = Number(/size:\s*(\d+)/.exec(savingLine)?.[1] ?? 0);
     /* A teaser is megabytes. A zero or tiny size would mean an empty blob was
        handed to the browser, which is the failure this used to be blind to. */
