@@ -3,6 +3,42 @@ open ReBindings
 open Types
 
 /* --- Main Logic --- */
+/* --- Duplicate image names --- */
+
+/* The names more than one room would take inside a package.
+
+   A package names each room's image after the room, so two rooms resolving to
+   one name would share an image: one room shows the other's picture, or one
+   overwrites the other. Refusing, with the rooms named, is better than shipping
+   a tour that shows the wrong room.
+
+   Exported so the refusal is tested where it lives. Room names are derived from
+   "<sequence>_<label>.webp" as a tour is loaded, so the normal flow cannot
+   produce a collision, and a browser spec that has to construct one is testing a
+   door the product does not have.
+
+   One entry per room, keyed by identity: a scene that somehow appears twice in
+   the export list must not look like two rooms sharing a name. */
+let duplicateImageNames = (rooms: array<scene>): array<string> => {
+  let roomsById =
+    rooms->Belt.Array.reduce(Belt.Map.String.empty, (acc, scene) =>
+      acc->Belt.Map.String.set(scene.id, scene.name)
+    )
+  let counts = roomsById->Belt.Map.String.reduce(Belt.Map.String.empty, (acc, _id, name) => {
+    let imageName = ExportNaming.imageName(~sceneName=name, ~fallback=_id)
+    acc->Belt.Map.String.update(imageName, existing => Some(existing->Option.getOr(0) + 1))
+  })
+  rooms
+  ->Belt.Array.keepMap(scene => {
+    let imageName = ExportNaming.imageName(~sceneName=scene.name, ~fallback=scene.id)
+    switch counts->Belt.Map.String.get(imageName) {
+    | Some(count) if count > 1 => Some(scene.name->String.trim)
+    | _ => None
+    }
+  })
+  ->Belt.Set.String.fromArray
+  ->Belt.Set.String.toArray
+}
 
 let exportTour = async (
   scenes: array<scene>,
@@ -37,9 +73,8 @@ let exportTour = async (
     }),
     (),
   )
-  let scenesWithoutFloor = scenes->Belt.Array.reduce(0, (acc, s) =>
-    s.floor->String.trim == "" ? acc + 1 : acc
-  )
+  let scenesWithoutFloor =
+    scenes->Belt.Array.reduce(0, (acc, s) => s.floor->String.trim == "" ? acc + 1 : acc)
   if scenesWithoutFloor > 0 {
     Logger.warn(
       ~module_="Exporter",
@@ -123,31 +158,7 @@ let exportTour = async (
        name therefore get the same image name: one image for two rooms, or one
        overwriting the other. Refusing, with the rooms named, is better than
        shipping a tour that shows the wrong room. */
-    let duplicateRoomNames = {
-      /* One entry per room, keyed by identity: a scene that somehow appears
-         twice in the export list must not look like two rooms sharing a name. */
-      let roomsById =
-        exportScenes->Belt.Array.reduce(Belt.Map.String.empty, (acc, scene) =>
-          acc->Belt.Map.String.set(scene.id, scene.name)
-        )
-      let counts =
-        roomsById->Belt.Map.String.reduce(Belt.Map.String.empty, (acc, _id, name) => {
-          let imageName = ExportNaming.imageName(~sceneName=name, ~fallback=_id)
-          acc->Belt.Map.String.update(imageName, existing =>
-            Some(existing->Option.getOr(0) + 1)
-          )
-        })
-      exportScenes
-      ->Belt.Array.keepMap(scene => {
-        let imageName = ExportNaming.imageName(~sceneName=scene.name, ~fallback=scene.id)
-        switch counts->Belt.Map.String.get(imageName) {
-        | Some(count) if count > 1 => Some(scene.name->String.trim)
-        | _ => None
-        }
-      })
-      ->Belt.Set.String.fromArray
-      ->Belt.Set.String.toArray
-    }
+    let duplicateRoomNames = duplicateImageNames(exportScenes)
     switch Belt.Array.length(duplicateRoomNames) {
     | 0 => ()
     | _ =>
@@ -161,8 +172,7 @@ let exportTour = async (
       )
       JsError.throwWithMessage(
         "Export blocked: these rooms would share one image in the package - " ++
-        listed ++
-        ". A package names each room's image after the room, so one image would stand for both. Rename one of them and export again.",
+        listed ++ ". A package names each room's image after the room, so one image would stand for both. Rename one of them and export again.",
       )
     }
 
