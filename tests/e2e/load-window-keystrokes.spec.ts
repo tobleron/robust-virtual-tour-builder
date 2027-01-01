@@ -29,12 +29,20 @@ test('a name typed while the project is still loading is not lost', async ({ pag
   const badge = page.getByTestId('save-status');
   await expect(badge).toHaveText('All changes saved', { timeout: 30000 });
 
-  // Reload and type at the first moment the field exists, before the load has
-  // had a chance to fill it in.
+  /* This used to race the load, and a race decides which half of the invariant
+     runs: when the field happened to be disabled at first sight the spec took the
+     "refused" branch and asserted nothing about the save, so the same code passed
+     on one head and failed on the next. Slowing the page down widens the window
+     instead of hoping to win it, and the branch under test - the field is there,
+     enabled, and the project's name has not arrived - is the one a person meets
+     when they start typing as the page appears. */
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 6 });
   await page.reload();
   const nameInput = page.locator('#project-name-input');
-  await nameInput.waitFor({ state: 'attached', timeout: 30000 });
-  const refused = await nameInput.isDisabled();
+  await nameInput.waitFor({ state: 'attached', timeout: 60000 });
+  await expect(nameInput).toBeEnabled({ timeout: 60000 });
+  const refused = false;
   const typed = 'Typed While Loading';
   /* Registered before the typing, not after the load. The app takes the name on
      blur, which is a moment after the fill, and the assertion below used to attach
@@ -45,13 +53,14 @@ test('a name typed while the project is still loading is not lost', async ({ pag
   page.on('request', r => {
     if (r.method() === 'POST' && r.url().includes('/api/project/snapshot/sync')) syncs.push(r.url());
   });
-  if (!refused) {
-    await nameInput.fill(typed);
-    /* A person leaves the field after typing, and that is when the app takes the
-       name that is actually in it - which is also the path that has to work when
-       a keystroke's event was lost to a re-render. */
-    await nameInput.blur();
-  }
+  await nameInput.fill(typed);
+  /* A person leaves the field after typing, and that is when the app takes the
+     name that is actually in it - which is also the path that has to work when a
+     keystroke's event was lost to a re-render. */
+  await nameInput.blur();
+  /* The save is what this spec measures, so it is measured at normal speed: the
+     throttle only widened the window the typing landed in. */
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
 
   await expect(page.locator('.scene-item')).toHaveCount(2, { timeout: 30000 });
   await page.waitForTimeout(3000);
