@@ -207,6 +207,16 @@ on a warm bundle showed none. The environment, not the product, produced the
 finding. Say which machine, which build and which state a number came from, and
 re-measure before you build a story on it.
 
+**A teaser crash at the 900-frame mark is a memory question first.** The
+verifier's first teaser attempt on aad63e59 crashed the page at t+20.9s, just
+after the 900-frame ledger entry, on a box running four other backends with
+about 570 MB free of 1.98 GB. The same probe, unchanged, with 1.09 GB free,
+produced 18,957,381 bytes at 19.4s and the 60/300/900 then done ledger. Nothing
+in the encoder changed between the two attempts. So when a CI teaser dies late
+and the log ends around 900 frames, check what else the runner was doing and how
+much memory it had before reading the encode: the encode finishes at a byte
+count, and a page that dies without one has usually been starved, not broken.
+
 ## Candidate, not a shape: a readiness probe that reads its answer cross-origin
 
 This is recorded as a candidate with its evidence rather than as a seventh shape,
