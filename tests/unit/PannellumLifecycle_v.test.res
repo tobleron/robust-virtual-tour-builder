@@ -13,7 +13,7 @@ describe("PannellumLifecycle", () => {
     t->expect(v)->Expect.toBe(mockViewer)
   })
 
-  test("destroyViewer should call destroy on instance", t => {
+  test("Adapter.destroy should call destroy on instance", t => {
     let destroyCalled = ref(false)
     let mockViewer = Obj.magic({
       "destroy": () => {
@@ -21,7 +21,7 @@ describe("PannellumLifecycle", () => {
       },
     })
 
-    ViewerSystem.destroyViewer(mockViewer)
+    ViewerSystem.Adapter.destroy(mockViewer)
     t->expect(destroyCalled.contents)->Expect.toBe(true)
   })
 })
