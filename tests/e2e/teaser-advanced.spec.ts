@@ -119,30 +119,43 @@ test.describe('Teaser Advanced Features', () => {
     const processingCard = page.locator('.sidebar-processing-card');
     await expect(processingCard).toBeVisible({ timeout: 15000 });
 
-    /* What the start actually did. The failure this exists for ends with no
-       card at all 240 seconds later, which cannot tell "never started" from
-       "started and finished or died". Sampling the card and the overlay while
-       it runs says which, and a phase that never changes is the stuck signal. */
-    const startSamples: string[] = [];
-    let elapsed = 0;
-    for (const at of [1000, 4000, 15000, 45000]) {
-      await page.waitForTimeout(at - elapsed);
-      elapsed = at;
-      const sample = await page.evaluate(() => {
+    /* The app keeps its own ledger of the encode: window.__TEASER_DIAG__ is an
+       array the encoder pushes to (a frame entry every 60 frames, and a done
+       record at the end). Reading it tells the three shapes apart that all end
+       as "no download in 240 seconds":
+         never started - no entries and no phase, the click never reached the
+                         recorder;
+         parked        - the card says Rendering Frames while the ledger stays
+                         empty or stuck at 60, the encoder produces nothing;
+         running/pass  - frames climbing 60/300/900 and then a done record.
+       A red from this names which one, which is the difference between a re-run
+       and a fix. */
+    const readLedger = () =>
+      page.evaluate(() => {
+        const raw = (window as any).__TEASER_DIAG__;
+        const entries = Array.isArray(raw) ? raw : [];
+        const done = entries.find((e: any) => e && e.done) ?? null;
+        const frames = entries
+          .filter((e: any) => e && typeof e.f === 'number')
+          .map((e: any) => e.f);
         const card = document.querySelector('.sidebar-processing-card');
-        const bar = document.querySelector(
-          '.sidebar-processing-card progress, [role="progressbar"]'
-        );
         return {
-          card: card?.textContent?.slice(0, 200) ?? null,
-          progress: bar?.getAttribute('aria-valuenow') ?? bar?.getAttribute('value') ?? null,
-          overlay: !!document.querySelector('#teaser-overlay'),
-          fsm: (window as any).__RE_STATE__?.navigationState?.navigationFsm ?? null,
+          diagN: entries.length,
+          frames,
+          done,
+          phase: card?.textContent?.slice(0, 160) ?? null,
+          last: entries[entries.length - 1] ?? null,
         };
       });
-      startSamples.push(`${at}ms ${JSON.stringify(sample)}`);
+
+    const samples: Array<{ at: number; ledger: any }> = [];
+    let elapsed = 0;
+    for (const at of [1000, 5000, 15000, 45000]) {
+      await page.waitForTimeout(at - elapsed);
+      elapsed = at;
+      samples.push({ at, ledger: await readLedger() });
     }
-    console.log('TEASER_START_SAMPLES ' + JSON.stringify(startSamples));
+    console.log('TEASER_LEDGER ' + JSON.stringify(samples));
 
     // Wait for the download event, which signifies completion
     /* 240s, the same budget simulation-teaser uses for the same operation. This
@@ -190,6 +203,15 @@ test.describe('Teaser Advanced Features', () => {
         };
       });
       console.log('TEASER_ENCODE_DIAG ' + JSON.stringify(diag));
+      const finalLedger = await readLedger();
+      const verdict = finalLedger.done
+        ? 'pass'
+        : finalLedger.diagN === 0
+        ? 'never-started'
+        : finalLedger.frames.length <= 1
+        ? 'parked'
+        : 'running-but-unfinished';
+      console.log('TEASER_VERDICT ' + JSON.stringify({ verdict, ...finalLedger }));
       throw err;
     }
     expect(download.suggestedFilename()).toContain('.webm');
