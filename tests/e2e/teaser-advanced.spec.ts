@@ -91,6 +91,16 @@ test.describe('Teaser Advanced Features', () => {
        wait was raised to 240s and this number was left behind. */
     test.setTimeout(300000);
 
+    /* The page's own log is where SAVING_FILE and the encoder's lines go, and
+       this spec never captured it, so "no download" could not be told apart
+       from "saveBlob never ran". Only the interesting prefixes are forwarded. */
+    page.on('console', msg => {
+      const text = msg.text();
+      if (/TeaserEncoder|SAVING_FILE|Download|TeaserRecorder|DETERMINISTIC/.test(text)) {
+        console.log('[page] ' + text.slice(0, 300));
+      }
+    });
+
     await prepareThreeHotspots(page);
 
     /* One control, and it is the one the app binds. A lookalike with the same
@@ -144,6 +154,10 @@ test.describe('Teaser Advanced Features', () => {
           frames,
           done,
           phase: card?.textContent?.slice(0, 160) ?? null,
+          downloadAnchors: Array.from(document.querySelectorAll('a[download]')).map((a: any) => ({
+            download: a.getAttribute('download'),
+            href: String(a.getAttribute('href')).slice(0, 40),
+          })),
           last: entries[entries.length - 1] ?? null,
         };
       });
