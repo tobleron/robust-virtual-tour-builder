@@ -149,9 +149,22 @@ jobs:
           # The backend writes to LOG_DIR, which defaults to ../logs relative
           # to wherever it was started, so the files are not always under the
           # checkout. Find them rather than guessing one path.
+          # The error log is dumped whole. A 300-line tail covered about 35
+          # seconds of a ten-minute shard, so a failure at minute three left no
+          # trace at all and the red became unanswerable from its own artifact.
+          # The other logs stay capped: they are per-query debug noise, and the
+          # error log is where a raised error is written.
           for f in $(find . .. -maxdepth 4 -name '*.log' -newermt '-2 hours' 2>/dev/null | head -20); do
-            echo "== $f (last 300 lines)"
-            tail -n 300 "$f"
+            case "$f" in
+              *error.log)
+                echo "== $f (whole file)"
+                cat "$f"
+                ;;
+              *)
+                echo "== $f (last 300 lines)"
+                tail -n 300 "$f"
+                ;;
+            esac
           done
 
       - name: Keep the Playwright report

@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { skipUnlessRenderable } from './e2e-helpers';
 import path from 'path';
 import { setupAIObservability, setupAuthentication } from './ai-helper';
 import { loadProjectZipAndWait } from './e2e-helpers';
@@ -97,6 +98,12 @@ test.describe('Race Reliability Certification (Task 1504)', () => {
 
     test('Rapid Scene Interaction Stress Loop (CPU 6x)', async ({ page }) => {
         test.setTimeout(180000);
+        /* This asserts the navigation FSM settles in IdleFsm, and a scene that
+           cannot load parks that FSM in ErrorFsm (NavigationFSM: TIMEOUT ->
+           ErrorFsm). A runner with no WebGL therefore fails this test for a
+           reason that has nothing to do with the app, so the runner is asked
+           first. On a runner that can render, a red here is the app. */
+        await skipUnlessRenderable(page);
         const client = await page.context().newCDPSession(page);
         await client.send('Emulation.setCPUThrottlingRate', { rate: 6 });
 
