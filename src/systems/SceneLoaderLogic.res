@@ -230,6 +230,43 @@ let onSceneError = (
       (),
     )
 
+    /* A context created before the GPU process was ready reports
+       MAX_TEXTURE_SIZE 0, and Pannellum refuses every panorama with "this
+       panorama is too big for your device". Measured on CI: that message at the
+       load, and 8192 from a fresh context in the same page minutes later - so the
+       GPU was fine and that one context was not. The viewer then never reports
+       ready, which is what leaves the teaser waiting out its 30 seconds and the
+       simulation without its completion state.
+       Named here, where the refusal is actually visible, so the next red says
+       which condition it is instead of needing the archaeology that found it.
+       The automatic re-create is deliberately not in this change: it belongs on
+       the scene-load path and it needs a test that can force the condition, and
+       shipping an untested destroy-and-reload of the viewer is worse than naming
+       the condition first. */
+    if
+      msg->String.includes("too big for your device") ||
+      msg->String.includes("maximum supported size")
+    {
+      Logger.error(
+        ~module_="SceneLoader",
+        ~message="SCENE_LOAD_ZERO_CAPABILITY_CONTEXT",
+        ~data={
+          "targetId": targetSceneId,
+          "detail": "the viewer's context cannot hold a texture; every panorama is refused until it is re-created",
+        },
+        (),
+      )
+      let _ = %raw(`(function (targetId, detail) {
+        try {
+          var h = window.__VTB_VIEWER_CONTEXT__ || (window.__VTB_VIEWER_CONTEXT__ = []);
+          h.push({targetId: targetId, detail: detail, t: Date.now()});
+          if (h.length > 50) h.shift();
+        } catch (e) {}
+        return 0;
+      })`)(targetSceneId, "scene-load refused for texture size")
+      ()
+    }
+
     switch taskId {
     | Some(tid) => NavigationSupervisor.abort(tid)
     | None => ()
