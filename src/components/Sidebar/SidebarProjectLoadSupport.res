@@ -23,7 +23,7 @@ let handleLoadProject = async (
 ) => {
   /* From here on, an edit is about the project this load will replace. An edit
      made before it belongs to the tour being left behind. */
-  SaveIntent.markLoadRequest()
+  SaveIntent.markLoadRequest(~caller="sidebar")
   await SidebarProjectLoadRuntime.handleLoadProject(
     filesOpt,
     ~getState,

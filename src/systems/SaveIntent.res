@@ -98,9 +98,28 @@ let loadRequestNameEdits: ref<int> = ref(0)
 
 let markNameEdit = () => nameEdits := nameEdits.contents + 1
 
-let markLoadRequest = () => {
+/* Every write is recorded with the caller that made it. A second request after
+   the person typed moves the mark past their edit, and the load then reads the
+   name as older than the request and adopts the payload's. Two of these where
+   one is expected is the whole story of a name that survives alone and not
+   under load, so the log has to say who wrote it. */
+let markLoadRequest = (~caller: string) => {
   loadRequestEdits := personEdits.contents
   loadRequestNameEdits := nameEdits.contents
+  let _ = %raw(`(function (g) {
+    try {
+      var w = window;
+      var h = w.__VTB_NAME_FIELD__ || (w.__VTB_NAME_FIELD__ = []);
+      h.push(g);
+      if (h.length > 2000) h.shift();
+    } catch (e) {}
+    return 0;
+  })`)({
+    "kind": "loadRequest",
+    "caller": caller,
+    "personEdits": personEdits.contents,
+    "nameEdits": nameEdits.contents,
+  })
 }
 
 let personEditedSinceLoadRequest = () => personEdits.contents != loadRequestEdits.contents

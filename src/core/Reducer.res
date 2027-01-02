@@ -240,13 +240,30 @@ let rec reduceWithDepth = (state: state, action: Actions.action, depth: int): st
     /* A reset starts a fresh project: from here, an edit belongs to whatever
        arrives next. */
     if action == Actions.Reset {
-      SaveIntent.markLoadRequest()
+      SaveIntent.markLoadRequest(~caller="reducer-reset")
     }
     let nextState = switch action {
     | Actions.LoadProject(_) =>
-      if nameEditedSinceRequested &&
-        state.tourName != "" &&
-        state.tourName != applied.tourName {
+      let keep =
+        nameEditedSinceRequested && state.tourName != "" && state.tourName != applied.tourName
+      let _ = %raw(`(function (g) {
+        try {
+          var w = window;
+          var h = w.__VTB_NAME_FIELD__ || (w.__VTB_NAME_FIELD__ = []);
+          h.push(g);
+          if (h.length > 2000) h.shift();
+        } catch (e) {}
+        return 0;
+      })`)({
+        "kind": "load",
+        "keep": keep,
+        "nameEditedSinceRequest": nameEditedSinceRequested,
+        "personEditedSinceRequest": editedSinceLoadRequested,
+        "sameProject": sameSession,
+        "screen": state.tourName,
+        "payload": applied.tourName,
+      })
+      if keep {
         Logger.info(
           ~module_="Reducer",
           ~message="LOAD_KEPT_PERSON_TOUR_NAME",
@@ -272,7 +289,7 @@ let rec reduceWithDepth = (state: state, action: Actions.action, depth: int): st
           var w = window;
           var h = w.__VTB_NAME_FIELD__ || (w.__VTB_NAME_FIELD__ = []);
           h.push(g);
-          if (h.length > 200) h.shift();
+          if (h.length > 2000) h.shift();
         } catch (e) {}
         return 0;
       })`)({

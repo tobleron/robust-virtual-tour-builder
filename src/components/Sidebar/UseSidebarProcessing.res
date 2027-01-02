@@ -51,7 +51,7 @@ let useTourNameSync = (sceneSlice: AppContext.sceneSlice, dispatch: AppContext.d
         var w = window;
         var h = w.__VTB_NAME_FIELD__ || (w.__VTB_NAME_FIELD__ = []);
         h.push(e);
-        if (h.length > 200) h.shift();
+        if (h.length > 2000) h.shift();
       } catch (err) {}
       return 0;
     })`)({"kind": kind, "actual": actual, "local": local}))

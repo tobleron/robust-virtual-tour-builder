@@ -278,7 +278,7 @@ module InnerApp = {
         /* The boot fetch was issued before this app existed, so the moment the
            project is applied is the earliest this tab can say the load was
            asked for. */
-        SaveIntent.markLoadRequest()
+        SaveIntent.markLoadRequest(~caller="boot")
         dispatch(Actions.LoadProject(data))
       }
       HeadlessWindow.setLoadProject(HeadlessWindow.window, loadProjectFn)
