@@ -285,10 +285,19 @@ let rec reduceWithDepth = (state: state, action: Actions.action, depth: int): st
          never sent: the load's clear landed after the edit and the autosave
          decided there was nothing to save. */
       | Actions.LoadProject(_) | Actions.Reset =>
-        SaveIntent.clearUnlessSameContent(
-          ~before=ProjectContentSignature.compute(state),
-          ~after=ProjectContentSignature.compute(nextState),
-        )
+        /* A load may only drop the intent behind work it replaced. When the
+           payload is the same project and a person edited since the last load,
+           the edit is newer than the copy that arrived: clearing here marked the
+           tab saved, the badge said "All changes saved", and the rename was
+           never sent - the sync gate found nothing dirty to send. The name is
+           preserved above for the same reason; the intent behind it has to
+           survive with it. */
+        if !(editedSinceLastLoad && sameSession) {
+          SaveIntent.clearUnlessSameContent(
+            ~before=ProjectContentSignature.compute(state),
+            ~after=ProjectContentSignature.compute(nextState),
+          )
+        }
       | Actions.SyncSceneNames | Actions.SetExifReport(_) | Actions.PatchSceneThumbnail(_, _) => ()
       | _ =>
         SaveIntent.markDirty()

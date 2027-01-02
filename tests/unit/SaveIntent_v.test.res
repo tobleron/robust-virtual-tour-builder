@@ -45,12 +45,33 @@ describe("save intent", () => {
     t->expect(SaveIntent.isDirty())->Expect.toBe(true)
   })
 
-  test("loading a project clears it", t => {
-    SaveIntent.markDirty()
+  test("loading a different project clears it", t => {
     let state = stateWithScenes(~scenes=[createScene("scene1.webp")])
-    let payload = JSON.parseOrThrow(`{"tourName": "Loaded", "scenes": [{"id": "p1", "name": "a.webp", "file": "a.webp", "hotspots": []}]}`)
-    let _ = Reducer.reducer(state, LoadProject(payload))
+    let payloadA = JSON.parseOrThrow(`{"tourName": "Loaded", "scenes": [{"id": "p1", "name": "a.webp", "file": "a.webp", "hotspots": []}]}`)
+    /* A load first, so the person-edit mark this rule compares against is this
+       test's own and not a leftover from the test above. */
+    let loadedA = Reducer.reducer(state, LoadProject(payloadA))
+    SaveIntent.markDirty()
+    let payloadB = JSON.parseOrThrow(`{"tourName": "Another", "scenes": [{"id": "q1", "name": "b.webp", "file": "b.webp", "hotspots": []}]}`)
+    let _ = Reducer.reducer(loadedA, LoadProject(payloadB))
     t->expect(SaveIntent.isDirty())->Expect.toBe(false)
+  })
+
+  test("a load of the same project keeps a person's edit to be saved", t => {
+    /* The reopen bug, second half. The name was preserved and the intent was
+       not: the load cleared it, the badge said "All changes saved" and the
+       autosave found nothing dirty to send, so the rename never reached the
+       server. The payload here is the same project carrying more than the
+       screen has, which is what makes the load look like a replacement and
+       clear the intent. */
+    let state = stateWithScenes(~scenes=[createScene("scene1.webp")])
+    let payloadA = JSON.parseOrThrow(`{"tourName": "Loaded", "scenes": [{"id": "p1", "name": "a.webp", "file": "a.webp", "hotspots": []}]}`)
+    let loaded = Reducer.reducer(state, LoadProject(payloadA))
+    let edited = Reducer.reducer(loaded, SetTourName("Renamed By A Person"))
+    t->expect(SaveIntent.isDirty())->Expect.toBe(true)
+    let payloadB = JSON.parseOrThrow(`{"tourName": "Loaded", "scenes": [{"id": "p1", "name": "a.webp", "file": "a.webp", "hotspots": []}, {"id": "p2", "name": "b.webp", "file": "b.webp", "hotspots": []}]}`)
+    let _ = Reducer.reducer(edited, LoadProject(payloadB))
+    t->expect(SaveIntent.isDirty())->Expect.toBe(true)
   })
 
   test("a load that hands back what is already on screen does not clear it", t => {
