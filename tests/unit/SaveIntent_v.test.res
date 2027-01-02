@@ -57,6 +57,21 @@ describe("save intent", () => {
     t->expect(SaveIntent.isDirty())->Expect.toBe(false)
   })
 
+  test("a load onto an empty screen keeps a name typed before it arrived", t => {
+    /* The reopen case in the repro: the project's own response is late, the
+       person renames an editor that has no rooms yet, and the load lands. The
+       load replaced nothing, so the name and the intent to save it must both
+       survive. */
+    let empty = State.initialState
+    let _ = Reducer.reducer(empty, LoadProject(JSON.parseOrThrow(`{"tourName": "Loaded", "scenes": [{"id": "p1", "name": "a.webp", "file": "a.webp", "hotspots": []}]}`)))
+    let typed = Reducer.reducer(empty, SetTourName("Renamed Before The Load Landed"))
+    t->expect(SaveIntent.isDirty())->Expect.toBe(true)
+    let payload = JSON.parseOrThrow(`{"tourName": "Loaded", "scenes": [{"id": "p1", "name": "a.webp", "file": "a.webp", "hotspots": []}]}`)
+    let loaded = Reducer.reducer(typed, LoadProject(payload))
+    t->expect(SaveIntent.isDirty())->Expect.toBe(true)
+    t->expect(loaded.tourName)->Expect.toEqual("Renamed Before The Load Landed")
+  })
+
   test("an action between the edit and the load does not erase the edit", t => {
     /* "Has a person edited since the last load" is answered by a mark only a
        load may move. Advancing it on every action meant a tick or a commit

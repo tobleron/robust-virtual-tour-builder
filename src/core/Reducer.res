@@ -236,10 +236,16 @@ let rec reduceWithDepth = (state: state, action: Actions.action, depth: int): st
        applied and then put back to the previous name in the same reduce, so the
        field showed the new name, the project kept the old one, and the save
        carried the old one. That is the truncation and the "First Edit" stall. */
+    /* A load onto an empty screen did not replace anyone's work: that is the
+       boot case, where the project's own response arrives after the person has
+       already typed a name into an editor with no rooms in it yet. Treating it
+       as a replacement cleared the intent and the badge said "All changes
+       saved" over a name the server never received. */
+    let screenWasEmpty = Array.length(state.sceneOrder) == 0
     let nextState = switch action {
     | Actions.LoadProject(_) =>
       if editedSinceLastLoad &&
-        sameSession &&
+        (sameSession || screenWasEmpty) &&
         state.tourName != "" &&
         state.tourName != applied.tourName {
         Logger.info(
@@ -279,6 +285,17 @@ let rec reduceWithDepth = (state: state, action: Actions.action, depth: int): st
     | _ => ()
     }
 
+    /* The mark answers "has a person edited since the last load", so only a
+       load may move it - and it moves even when the load changed nothing, or a
+       tab that reset to the same empty state would carry every earlier edit as
+       "since the last load". Advancing it on every action was the earlier bug:
+       a tick or a commit between the rename and the arriving load erased the
+       answer and the load cleared the edit as if nobody had touched the tab. */
+    switch action {
+    | Actions.LoadProject(_) | Actions.Reset => loadPersonEditMark := SaveIntent.personEditCount()
+    | _ => ()
+    }
+
     if isStructuralMutation(action) && nextState !== state {
       /* What counts as a change a person made. The load path and the passes it
          runs afterwards change the project without anyone touching it, and a tab
@@ -297,18 +314,12 @@ let rec reduceWithDepth = (state: state, action: Actions.action, depth: int): st
            never sent - the sync gate found nothing dirty to send. The name is
            preserved above for the same reason; the intent behind it has to
            survive with it. */
-        if !(editedSinceLastLoad && sameSession) {
+        if !(editedSinceLastLoad && (sameSession || screenWasEmpty)) && !(screenWasEmpty && editedSinceLastLoad) {
           SaveIntent.clearUnlessSameContent(
             ~before=ProjectContentSignature.compute(state),
             ~after=ProjectContentSignature.compute(nextState),
           )
         }
-        /* The mark answers "has a person edited since the last load", so only a
-           load may move it. Advancing it on every action meant any action after
-           the edit - a tick, a commit, a scene selection - erased the answer
-           before the load arrived, and the load then cleared the edit as if
-           nobody had touched the tab. */
-        loadPersonEditMark := SaveIntent.personEditCount()
       | Actions.SyncSceneNames | Actions.SetExifReport(_) | Actions.PatchSceneThumbnail(_, _) => ()
       | _ =>
         SaveIntent.markDirty()

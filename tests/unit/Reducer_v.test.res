@@ -137,6 +137,10 @@ describe("Reducer (Root Re-export)", () => {
         }
       ]
     }`)
+    /* A Reset first: the person-edit mark the load compares against is module
+       state that outlives a test, and a load onto a fresh tab is what this test
+       is about. Reset is how a tab starts over. */
+    let _ = Reducer.reducer(initialState, Reset)
     let action7 = LoadProject(projectJson)
     let state7 = Reducer.reducer(initialState, action7)
     t->expect(state7.tourName)->Expect.toEqual("New Project")
