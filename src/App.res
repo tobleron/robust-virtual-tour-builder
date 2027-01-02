@@ -274,7 +274,13 @@ module InnerApp = {
     AppEffects.useExposeCircuitBreakers()
 
     React.useEffect1(() => {
-      let loadProjectFn = data => dispatch(Actions.LoadProject(data))
+      let loadProjectFn = data => {
+        /* The boot fetch was issued before this app existed, so the moment the
+           project is applied is the earliest this tab can say the load was
+           asked for. */
+        SaveIntent.markLoadRequest()
+        dispatch(Actions.LoadProject(data))
+      }
       HeadlessWindow.setLoadProject(HeadlessWindow.window, loadProjectFn)
       None
     }, [dispatch])

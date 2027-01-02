@@ -20,7 +20,10 @@ let handleLoadProject = async (
   ~dispatch: Actions.action => unit,
   ~sceneCount: int,
   target,
-) =>
+) => {
+  /* From here on, an edit is about the project this load will replace. An edit
+     made before it belongs to the tour being left behind. */
+  SaveIntent.markLoadRequest()
   await SidebarProjectLoadRuntime.handleLoadProject(
     filesOpt,
     ~getState,
@@ -28,3 +31,4 @@ let handleLoadProject = async (
     ~sceneCount,
     target,
   )
+}

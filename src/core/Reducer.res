@@ -185,8 +185,6 @@ let applyRoutedPipeline = (state: state, action: Actions.action): state => {
 /* The person-edit count when the last project load was applied. A load that
    arrives after a person typed is a copy of the project that predates the edit,
    and the name it carries is older than the one on screen. */
-let loadPersonEditMark: ref<int> = ref(0)
-
 let rec reduceWithDepth = (state: state, action: Actions.action, depth: int): state => {
   switch action {
   | Actions.RestoreState(nextState) => nextState
@@ -212,8 +210,11 @@ let rec reduceWithDepth = (state: state, action: Actions.action, depth: int): st
        save then has nothing to send. Only the name is preserved: the scenes, the
        session and everything else are applied exactly as the payload says, so a
        load never leaves a stale project behind to protect a name. */
-    let personEditsAtLastLoad = loadPersonEditMark.contents
-    let editedSinceLastLoad = SaveIntent.personEditedSince(personEditsAtLastLoad)
+    /* Asked of the moment the load was requested, not of the last load that
+       landed: an edit made while waiting for this load is about the screen it
+       will change, and one made before it is about the tour being replaced. */
+    let editedSinceLoadRequested = SaveIntent.personEditedSinceLoadRequest()
+    let nameEditedSinceRequested = SaveIntent.nameEditedSinceLoadRequest()
     /* Same project, not just same session. A payload for another project can
        arrive in the same session (a load, an import) and its name must win; the
        scenes it names are what tells the two apart. Sharing no scene id at all
@@ -236,16 +237,14 @@ let rec reduceWithDepth = (state: state, action: Actions.action, depth: int): st
        applied and then put back to the previous name in the same reduce, so the
        field showed the new name, the project kept the old one, and the save
        carried the old one. That is the truncation and the "First Edit" stall. */
-    /* A load onto an empty screen did not replace anyone's work: that is the
-       boot case, where the project's own response arrives after the person has
-       already typed a name into an editor with no rooms in it yet. Treating it
-       as a replacement cleared the intent and the badge said "All changes
-       saved" over a name the server never received. */
-    let screenWasEmpty = Array.length(state.sceneOrder) == 0
+    /* A reset starts a fresh project: from here, an edit belongs to whatever
+       arrives next. */
+    if action == Actions.Reset {
+      SaveIntent.markLoadRequest()
+    }
     let nextState = switch action {
     | Actions.LoadProject(_) =>
-      if editedSinceLastLoad &&
-        (sameSession || screenWasEmpty) &&
+      if nameEditedSinceRequested &&
         state.tourName != "" &&
         state.tourName != applied.tourName {
         Logger.info(
@@ -285,17 +284,6 @@ let rec reduceWithDepth = (state: state, action: Actions.action, depth: int): st
     | _ => ()
     }
 
-    /* The mark answers "has a person edited since the last load", so only a
-       load may move it - and it moves even when the load changed nothing, or a
-       tab that reset to the same empty state would carry every earlier edit as
-       "since the last load". Advancing it on every action was the earlier bug:
-       a tick or a commit between the rename and the arriving load erased the
-       answer and the load cleared the edit as if nobody had touched the tab. */
-    switch action {
-    | Actions.LoadProject(_) | Actions.Reset => loadPersonEditMark := SaveIntent.personEditCount()
-    | _ => ()
-    }
-
     if isStructuralMutation(action) && nextState !== state {
       /* What counts as a change a person made. The load path and the passes it
          runs afterwards change the project without anyone touching it, and a tab
@@ -314,12 +302,16 @@ let rec reduceWithDepth = (state: state, action: Actions.action, depth: int): st
            never sent - the sync gate found nothing dirty to send. The name is
            preserved above for the same reason; the intent behind it has to
            survive with it. */
-        if !(editedSinceLastLoad && (sameSession || screenWasEmpty)) && !(screenWasEmpty && editedSinceLastLoad) {
+        if !(nameEditedSinceRequested || (editedSinceLoadRequested && sameSession)) {
           SaveIntent.clearUnlessSameContent(
             ~before=ProjectContentSignature.compute(state),
             ~after=ProjectContentSignature.compute(nextState),
           )
         }
+      | Actions.SetTourName(_) =>
+        SaveIntent.markDirty()
+        SaveIntent.markPersonEdit()
+        SaveIntent.markNameEdit()
       | Actions.SyncSceneNames | Actions.SetExifReport(_) | Actions.PatchSceneThumbnail(_, _) => ()
       | _ =>
         SaveIntent.markDirty()

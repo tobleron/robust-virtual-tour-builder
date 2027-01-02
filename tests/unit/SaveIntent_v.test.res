@@ -52,9 +52,24 @@ describe("save intent", () => {
        test's own and not a leftover from the test above. */
     let loadedA = Reducer.reducer(state, LoadProject(payloadA))
     SaveIntent.markDirty()
+    SaveIntent.markLoadRequest()
     let payloadB = JSON.parseOrThrow(`{"tourName": "Another", "scenes": [{"id": "q1", "name": "b.webp", "file": "b.webp", "hotspots": []}]}`)
     let _ = Reducer.reducer(loadedA, LoadProject(payloadB))
     t->expect(SaveIntent.isDirty())->Expect.toBe(false)
+  })
+
+  test("a name typed before the load was asked for does not follow it", t => {
+    /* The other direction, and the reason the rule is about timing rather than
+       about the screen being empty: a person renames the tour they are looking
+       at and then opens a different project. The incoming project wins. */
+    let state = stateWithScenes(~scenes=[createScene("scene1.webp")])
+    let _ = Reducer.reducer(state, LoadProject(JSON.parseOrThrow(`{"tourName": "Old Tour", "scenes": [{"id": "p1", "name": "a.webp", "file": "a.webp", "hotspots": []}]}`)))
+    let renamed = Reducer.reducer(state, SetTourName("Name For The Old Tour"))
+    t->expect(renamed.tourName)->Expect.toEqual("Name For The Old Tour")
+    SaveIntent.markLoadRequest()
+    let payload = JSON.parseOrThrow(`{"tourName": "Another Project", "scenes": [{"id": "q1", "name": "b.webp", "file": "b.webp", "hotspots": []}]}`)
+    let loaded = Reducer.reducer(renamed, LoadProject(payload))
+    t->expect(loaded.tourName)->Expect.toEqual("Another Project")
   })
 
   test("a load onto an empty screen keeps a name typed before it arrived", t => {
@@ -64,6 +79,7 @@ describe("save intent", () => {
        survive. */
     let empty = State.initialState
     let _ = Reducer.reducer(empty, LoadProject(JSON.parseOrThrow(`{"tourName": "Loaded", "scenes": [{"id": "p1", "name": "a.webp", "file": "a.webp", "hotspots": []}]}`)))
+    SaveIntent.markLoadRequest()
     let typed = Reducer.reducer(empty, SetTourName("Renamed Before The Load Landed"))
     t->expect(SaveIntent.isDirty())->Expect.toBe(true)
     let payload = JSON.parseOrThrow(`{"tourName": "Loaded", "scenes": [{"id": "p1", "name": "a.webp", "file": "a.webp", "hotspots": []}]}`)
@@ -80,6 +96,7 @@ describe("save intent", () => {
     let state = stateWithScenes(~scenes=[createScene("scene1.webp")])
     let payloadA = JSON.parseOrThrow(`{"tourName": "Loaded", "scenes": [{"id": "p1", "name": "a.webp", "file": "a.webp", "hotspots": []}]}`)
     let loaded = Reducer.reducer(state, LoadProject(payloadA))
+    SaveIntent.markLoadRequest()
     let edited = Reducer.reducer(loaded, SetTourName("Renamed By A Person"))
     let _afterTick = Reducer.reducer(edited, SetIsTeasing(false))
     let payloadB = JSON.parseOrThrow(`{"tourName": "Loaded", "scenes": [{"id": "p1", "name": "a.webp", "file": "a.webp", "hotspots": []}, {"id": "p2", "name": "b.webp", "file": "b.webp", "hotspots": []}]}`)
@@ -97,6 +114,8 @@ describe("save intent", () => {
     let state = stateWithScenes(~scenes=[createScene("scene1.webp")])
     let payloadA = JSON.parseOrThrow(`{"tourName": "Loaded", "scenes": [{"id": "p1", "name": "a.webp", "file": "a.webp", "hotspots": []}]}`)
     let loaded = Reducer.reducer(state, LoadProject(payloadA))
+    /* The load is asked for, then the person renames while it is in flight. */
+    SaveIntent.markLoadRequest()
     let edited = Reducer.reducer(loaded, SetTourName("Renamed By A Person"))
     t->expect(SaveIntent.isDirty())->Expect.toBe(true)
     let payloadB = JSON.parseOrThrow(`{"tourName": "Loaded", "scenes": [{"id": "p1", "name": "a.webp", "file": "a.webp", "hotspots": []}, {"id": "p2", "name": "b.webp", "file": "b.webp", "hotspots": []}]}`)
@@ -167,6 +186,8 @@ describe("save intent", () => {
     let payload = JSON.parseOrThrow(`{"sessionId": "s2", "tourName": "Server Name", "scenes": [{"id": "p1", "name": "a.webp", "file": "a.webp", "hotspots": []}]}`)
     let base = stateWithScenes(~scenes=[createScene("scene1.webp")])
     let state = {...base, sessionId: Some("s2")}
+    /* The load is asked for here, and nobody types after that. */
+    SaveIntent.markLoadRequest()
     let loaded = Reducer.reducer(state, LoadProject(payload))
     t->expect(loaded.tourName)->Expect.toBe("Server Name")
   })

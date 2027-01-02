@@ -77,6 +77,36 @@ let personEditCount = () => personEdits.contents
 
 let personEditedSince = (count: int) => personEdits.contents != count
 
+/* When the project now being opened was asked for.
+
+   The question a late load has to answer is not "did anyone edit since the last
+   load" - that cannot tell an edit made while waiting for this load from one
+   made about the tour it is replacing, so a name typed before the person opened
+   another project would follow them into it. It is "did a person edit since this
+   load was asked for": those edits are about the screen the load is about to
+   change, and the ones before it are about the tour being left behind. */
+let loadRequestEdits: ref<int> = ref(0)
+
+/* Name edits are counted separately because they are the only edit a late load
+   may be told to keep: a person typing a name while the project's response is
+   in flight is naming the screen they are looking at, and the copy arriving must
+   not overwrite it. A scene edit made in that window says nothing about the
+   name, and the incoming project's name still wins. */
+let nameEdits: ref<int> = ref(0)
+
+let loadRequestNameEdits: ref<int> = ref(0)
+
+let markNameEdit = () => nameEdits := nameEdits.contents + 1
+
+let markLoadRequest = () => {
+  loadRequestEdits := personEdits.contents
+  loadRequestNameEdits := nameEdits.contents
+}
+
+let personEditedSinceLoadRequest = () => personEdits.contents != loadRequestEdits.contents
+
+let nameEditedSinceLoadRequest = () => nameEdits.contents != loadRequestNameEdits.contents
+
 let isDirty = () => dirty.contents
 
 /* The guarded door for anything that applies work the server did not hand over in
