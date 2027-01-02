@@ -86,16 +86,26 @@ test.describe('No third-party font fetch', () => {
     const zip = await JSZip.loadAsync(fs.readFileSync(downloadPath as string));
 
     const offenders: string[] = [];
-    const htmlWithEmbeddedFont: string[] = [];
+    const viewerPages: string[] = [];
+    const viewerPagesWithoutFont: string[] = [];
     for (const [name, entry] of Object.entries(zip.files)) {
       if (entry.dir || !TEXT_ENTRY.test(name)) continue;
       const text = await entry.async('string');
       if (mentionsFontCdn(text)) offenders.push(name);
-      if (/data:font\/woff2;base64,/.test(text)) htmlWithEmbeddedFont.push(name);
+      /* The viewer page is the one that renders the tour chrome; the package
+         names it per resolution (tour_4k/index.html and so on), so it is found
+         by what it renders rather than by a path this test guesses at. */
+      if (/id="stage"/.test(text) && /id="panorama"/.test(text)) {
+        viewerPages.push(name);
+        if (!/data:font\/woff2;base64,/.test(text)) viewerPagesWithoutFont.push(name);
+      }
     }
 
     expect(offenders).toEqual([]);
-    // The viewer page is the one that has to render the chrome in Outfit.
-    expect(htmlWithEmbeddedFont.some((name) => /web_only\/index\.html$/.test(name))).toBe(true);
+    expect(viewerPages.length, `no viewer page found in the package: ${Object.keys(zip.files).join(', ')}`).toBeGreaterThan(0);
+    expect(
+      viewerPagesWithoutFont,
+      `these viewer pages carry no embedded face: ${viewerPagesWithoutFont.join(', ')}`,
+    ).toEqual([]);
   });
 });
