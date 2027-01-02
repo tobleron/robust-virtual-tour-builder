@@ -240,6 +240,30 @@ let rec reduceWithDepth = (state: state, action: Actions.action, depth: int): st
       }
     loadPersonEditMark := SaveIntent.personEditCount()
 
+    /* The field-side history says what the field dispatched; this says what the
+       project did with it. Two specs show the field holding the full name and
+       the project holding two characters of it, and the commit guard is true at
+       that moment, so the question is on this side of the dispatch: did the
+       reducer take the name, and did something put it back afterwards. */
+    let _ = switch action {
+    | Actions.SetTourName(requested) =>
+      %raw(`(function (g) {
+        try {
+          var w = window;
+          var h = w.__VTB_NAME_FIELD__ || (w.__VTB_NAME_FIELD__ = []);
+          h.push(g);
+          if (h.length > 200) h.shift();
+        } catch (e) {}
+        return 0;
+      })`)({
+        "kind": "reduce",
+        "requested": requested,
+        "before": state.tourName,
+        "after": nextState.tourName,
+      })
+    | _ => ()
+    }
+
     if isStructuralMutation(action) && nextState !== state {
       /* What counts as a change a person made. The load path and the passes it
          runs afterwards change the project without anyone touching it, and a tab
