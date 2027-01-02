@@ -1,5 +1,11 @@
+/* The resolution cards draw their three icons inline. They used to come
+   from a lucide script loaded off a public script host, which meant a package
+   a person hands to a client fetched a script from a third party on open: not
+   offline, and a request from the viewer's machine that nobody asked for.
+   The three icons below are lucide's (lucide.dev), ISC licensed, drawn with
+   the same geometry and no runtime. */
 let indexTemplate = `<!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>__TOUR_NAME__ - Virtual Tour Hub</title><style>__FONT_FACE_CSS__</style><script src="https://unpkg.com/lucide@latest"></script><style>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>__TOUR_NAME__ - Virtual Tour Hub</title><style>__FONT_FACE_CSS__</style><style>
 :root { --primary: #003da5; --primary-dark: #002a70; --slate-900: #020617; --slate-800: #0f172a; --slate-700: #1e293b; --glass: rgba(255, 255, 255, 0.03); --glass-border: rgba(255, 255, 255, 0.08); --warning: #f59e0b; --info: #3b82f6; --success: #10b981; --slate-600: #475569; --slate-400: #94a3b8; --slate-200: #e2e8f0; --texture-noise: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E"); }
 * { box-sizing: border-box; }
 body { margin: 0; padding: 0; font-family: 'Outfit', sans-serif; background: var(--slate-900); color: white; min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow-x: hidden; }
@@ -27,10 +33,10 @@ h1 { font-size: 42px; font-weight: 600; margin: 0 0 16px 0; }
 </style></head><body><div class="background-blob blob-1"></div><div class="background-blob blob-2"></div><div class="container"><div class="header">
 __LOGO_BLOCK__
 <h1>__TOUR_NAME_PRETTY__</h1><div class="version-badge">Virtual Tour v__VERSION__</div></div><div class="grid">
-<a href="tour_4k/index.html" class="card card-4k"><i data-lucide="sparkles" class="icon"></i><span class="res-label">4K Ultra HD</span><span class="description">Best for high-end displays.</span><span class="btn">Launch Tour</span></a>
-<a href="tour_2k/index.html" class="card card-2k"><i data-lucide="monitor" class="icon"></i><span class="res-label">2K Desktop</span><span class="description">Optimized for laptops.</span><span class="btn">Launch Tour</span></a>
-<a href="tour_hd/index.html" class="card card-hd"><i data-lucide="smartphone" class="icon"></i><span class="res-label">HD Mobile</span><span class="description">Portrait layout for phones.</span><span class="btn">Launch Tour</span></a>
-</div><div class="footer">&copy; __YEAR__ Virtual Tour Platform.</div></div><script>lucide.createIcons();</script></body></html>`
+<a href="tour_4k/index.html" class="card card-4k"><svg class="icon" xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"/><path d="M20 2v4"/><path d="M22 4h-4"/><circle cx="4" cy="20" r="2"/></svg><span class="res-label">4K Ultra HD</span><span class="description">Best for high-end displays.</span><span class="btn">Launch Tour</span></a>
+<a href="tour_2k/index.html" class="card card-2k"><svg class="icon" xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/></svg><span class="res-label">2K Desktop</span><span class="description">Optimized for laptops.</span><span class="btn">Launch Tour</span></a>
+<a href="tour_hd/index.html" class="card card-hd"><svg class="icon" xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2" ry="2"/><path d="M12 18h.01"/></svg><span class="res-label">HD Mobile</span><span class="description">Portrait layout for phones.</span><span class="btn">Launch Tour</span></a>
+</div><div class="footer">&copy; __YEAR__ Virtual Tour Platform.</div></div></body></html>`
 
 let generateExportIndex = (tourName, version, logoFilename: option<string>) => {
   let prettyName = String.replaceRegExp(tourName, /_/g, " ")

@@ -103,7 +103,24 @@ test.describe('No third-party font fetch', () => {
       }
     }
 
+    /* Not just fonts: an exported package must not make any request off the
+       viewer's machine. Absolute URLs are allowed only for a namespace or a
+       JSON-LD context, which are names rather than fetches. */
+    const ALLOWED_ABSOLUTE = ['www.w3.org', 'schema.org'];
+    const thirdPartyUrls: string[] = [];
+    for (const [name, entry] of Object.entries(zip.files)) {
+      if (entry.dir || !/\.(html?|css|js|mjs)$/i.test(name)) continue;
+      const text = await entry.async('string');
+      for (const match of text.matchAll(/https?:\/\/[A-Za-z0-9._~:/?#\[\]@!$&'()*+,;=%-]+/g)) {
+        const url = match[0];
+        if (!ALLOWED_ABSOLUTE.some((allowed) => url.includes(allowed))) {
+          thirdPartyUrls.push(`${name}: ${url}`);
+        }
+      }
+    }
+
     expect(offenders).toEqual([]);
+    expect(thirdPartyUrls, `the package reaches these hosts: ${thirdPartyUrls.join(', ')}`).toEqual([]);
     expect(
       htmlWithEmbeddedFont,
       `no html entry in the package carries the embedded face; entries: ${htmlEntries.join(', ')}`,

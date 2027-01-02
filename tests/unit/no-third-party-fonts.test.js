@@ -62,4 +62,17 @@ describe('fonts come with the app, not from a third party', () => {
     // An embedded face that pointed at a URL would defeat the whole point.
     expect(css).not.toMatch(/https?:\/\//);
   });
+
+  it('an exported package loads no script or style from a third party', () => {
+    const exportTemplates = [
+      'src/systems/TourTemplates/TourAssets.res',
+      'src/systems/TourTemplateHtmlSupportRender.res',
+      'src/systems/Exporter/ExporterPackagingTemplates.res',
+      'src/systems/Exporter/ExporterPackagingWebIndex.res',
+    ];
+    const offenders = exportTemplates.filter((file) =>
+      /unpkg|jsdelivr|cdn\.|googleapis|gstatic/i.test(read(file)),
+    );
+    expect(offenders).toEqual([]);
+  });
 });
