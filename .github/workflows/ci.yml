@@ -140,6 +140,13 @@ jobs:
             npx playwright test --project=chromium --shard=${{ matrix.shard }}/8 --retries=0
           fi
 
+      - name: Renderer probe (before the suite)
+        # One line per browser job, so a green shard on a runner that could not
+        # render is distinguishable from a green shard on a live one. Reports
+        # only: it never fails the job.
+        if: always()
+        run: node scripts/render-probe.mjs before
+
       - name: Show the backend's own log
         # The dev stack writes its tracing to logs/, not to stdout, so a failing
         # upload shows up in the job log as a bare 500 with no reason. Print the
@@ -166,6 +173,10 @@ jobs:
                 ;;
             esac
           done
+
+      - name: Renderer probe (after the suite)
+        if: always()
+        run: node scripts/render-probe.mjs after
 
       - name: Keep the Playwright report
         if: failure()
