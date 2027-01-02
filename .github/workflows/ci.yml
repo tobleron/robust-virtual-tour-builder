@@ -265,6 +265,9 @@ jobs:
       - name: Build Frontend (Production)
         run: npm run build
 
+      - name: Check no third-party font fetch in the built app
+        run: node scripts/check-no-third-party-fonts.mjs
+
       - name: Enforce Bundle Budgets
         run: npm run budget:bundle
 

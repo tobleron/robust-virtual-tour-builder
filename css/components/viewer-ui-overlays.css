@@ -137,7 +137,9 @@
 }
 
 .viewer-marketing-banner-text {
-    font-family: "Open Sans", var(--font-ui);
+    /* Open Sans used to sit in front of this and was only ever loaded from
+       Google; the app is Outfit throughout now, so the banner follows. */
+    font-family: var(--font-ui);
     font-size: 13px;
     line-height: 1.2;
     font-weight: 700;

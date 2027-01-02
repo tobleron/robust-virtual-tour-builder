@@ -11,7 +11,7 @@ let cssTemplate = `
     body.export-ui-landscape-touch-compact .watermark { bottom: calc(var(--export-compact-logo-bottom) + var(--export-safe-area-bottom)); right: var(--export-compact-touch-rail-left); }
     body.export-ui-landscape-touch-compact .watermark img { max-height: calc(var(--export-logo-height, __LOGO_SIZE__px) * 0.85); }
     #viewer-marketing-banner-export { position: absolute; left: 50%; transform: translateX(-50%); bottom: 0; width: fit-content; max-width: min(84%, 920px); min-height: 27px; align-items: stretch; color: #000; overflow: visible; z-index: 5003; pointer-events: none; display: flex; justify-content: center; }
-    .viewer-marketing-chip-export { display: inline-flex; align-items: center; justify-content: center; padding: 4px 9px 3px 9px; font-family: "Open Sans", var(--font-family); font-size: 13px; line-height: 1.2; font-weight: 600; color: #fff; border-top: 1px solid rgba(0, 0, 0, 0.12); border-right: 1px solid rgba(0, 0, 0, 0.12); border-bottom: 1px solid rgba(0, 0, 0, 0.12); }
+    .viewer-marketing-chip-export { display: inline-flex; align-items: center; justify-content: center; padding: 4px 9px 3px 9px; font-family: var(--font-family); font-size: 13px; line-height: 1.2; font-weight: 600; color: #fff; border-top: 1px solid rgba(0, 0, 0, 0.12); border-right: 1px solid rgba(0, 0, 0, 0.12); border-bottom: 1px solid rgba(0, 0, 0, 0.12); }
     .viewer-marketing-chip-rent-export { background: #0e2d52; }
     .viewer-marketing-chip-sale-export { background: #ea580c; }
     .viewer-marketing-chip-left-export { border-top-left-radius: 8px; }
@@ -19,7 +19,7 @@ let cssTemplate = `
     .viewer-marketing-text-wrap-export { position: relative; display: inline-flex; align-items: center; justify-content: center; min-width: 0; flex: 0 1 auto; background: #facc15; padding: 4px 15px 3px 15px; border-top-right-radius: 8px; border-left: 1px solid rgba(0, 0, 0, 0.12); border-top: 1px solid rgba(0, 0, 0, 0.12); border-right: 1px solid rgba(0, 0, 0, 0.12); box-shadow: 0 -1px 8px rgba(0, 0, 0, 0.2); }
     .viewer-marketing-text-wrap-export-left { border-top-left-radius: 8px; }
     .viewer-marketing-text-wrap-export::after { content: ""; position: absolute; left: 15%; right: 15%; bottom: -3px; height: 7px; background: #facc15; border-bottom-left-radius: 999px; border-bottom-right-radius: 999px; border-left: 1px solid rgba(0, 0, 0, 0.12); border-right: 1px solid rgba(0, 0, 0, 0.12); border-bottom: 1px solid rgba(0, 0, 0, 0.12); }
-    .viewer-marketing-banner-text-export { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: "Open Sans", var(--font-family); font-size: clamp(8.5px, 1vw, 13px); line-height: 1.2; font-weight: 700; letter-spacing: 0.01em; color: #000; word-break: normal; }
+    .viewer-marketing-banner-text-export { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-family); font-size: clamp(8.5px, 1vw, 13px); line-height: 1.2; font-weight: 700; letter-spacing: 0.01em; color: #000; word-break: normal; }
     body.export-ui-landscape-touch-compact #viewer-marketing-banner-export { min-height: var(--export-compact-banner-min-height); max-width: min(88%, 620px); bottom: var(--export-safe-area-bottom); }
     body.export-ui-landscape-touch-compact .viewer-marketing-chip-export { font-size: var(--export-compact-banner-font-size); padding: 3px 7px 2px 7px; }
     body.export-ui-landscape-touch-compact .viewer-marketing-text-wrap-export { padding: 3px 11px 2px 11px; border-top-right-radius: 6px; }
@@ -29,11 +29,11 @@ let cssTemplate = `
     body.export-ui-landscape-touch-compact .viewer-marketing-banner-text-export { font-size: clamp(7.5px, 0.9vw, var(--export-compact-banner-font-size)); }
     #viewer-marketing-portrait-export { display: none; pointer-events: none; }
     .viewer-marketing-portrait-badges-export { display: flex; flex-direction: row; align-items: center; justify-content: flex-end; gap: 4px; }
-    .viewer-marketing-portrait-badge-export { display: inline-flex; align-items: center; justify-content: center; min-height: 16px; padding: 2px 7px; border-radius: 6px; color: #fff; font-family: "Open Sans", var(--font-family); font-size: 9px; line-height: 1; font-weight: 700; border: 1px solid rgba(0, 0, 0, 0.14); letter-spacing: 0.02em; }
+    .viewer-marketing-portrait-badge-export { display: inline-flex; align-items: center; justify-content: center; min-height: 16px; padding: 2px 7px; border-radius: 6px; color: #fff; font-family: var(--font-family); font-size: 9px; line-height: 1; font-weight: 700; border: 1px solid rgba(0, 0, 0, 0.14); letter-spacing: 0.02em; }
     .viewer-marketing-portrait-badge-rent-export { background: #0e2d52; }
     .viewer-marketing-portrait-badge-sale-export { background: #ea580c; }
     .viewer-marketing-portrait-phones-export { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; }
-    .viewer-marketing-portrait-phone-export { display: inline-flex; align-items: center; justify-content: center; min-height: 18px; padding: 2px 8px; border-radius: 6px; background: #facc15; color: #000; font-family: "Open Sans", var(--font-family); font-size: 10px; line-height: 1.1; font-weight: 700; border: 1px solid rgba(0, 0, 0, 0.12); white-space: nowrap; }
+    .viewer-marketing-portrait-phone-export { display: inline-flex; align-items: center; justify-content: center; min-height: 18px; padding: 2px 8px; border-radius: 6px; background: #facc15; color: #000; font-family: var(--font-family); font-size: 10px; line-height: 1.1; font-weight: 700; border: 1px solid rgba(0, 0, 0, 0.12); white-space: nowrap; }
     #viewer-floor-nav-export { position: absolute; bottom: 22px; left: 24px; z-index: 5002; display: flex; flex-direction: column-reverse; gap: 6px; align-items: center; pointer-events: none; }
     #viewer-floor-nav-export .floor-nav-btn { width: 32px; height: 32px; min-width: 32px; min-height: 32px; border-radius: 9999px; font-size: 14px; font-weight: 500; line-height: 1; display: inline-flex; align-items: center; justify-content: center; transition: all 0.2s ease; box-sizing: border-box; user-select: none; padding: 0; appearance: none; -webkit-appearance: none; }
     #viewer-floor-nav-export.state-interactive { pointer-events: auto; }

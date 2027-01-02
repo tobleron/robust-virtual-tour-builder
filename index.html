@@ -14,7 +14,7 @@
   <meta name="apple-mobile-web-app-title" content="VTB" />
   <link rel="apple-touch-icon" href="/images/icon-192.png" />
   <meta http-equiv="Content-Security-Policy"
-    content="default-src 'self'; script-src 'self' blob: https://esm.sh; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' blob: data: http://localhost:8080 http://127.0.0.1:8080 http://0.0.0.0:8080; connect-src 'self' blob: ws: http://localhost:8080 http://127.0.0.1:8080 http://0.0.0.0:8080 https://nominatim.openstreetmap.org https://esm.sh; worker-src 'self' blob:; media-src 'self' blob: http://localhost:8080 http://127.0.0.1:8080 http://0.0.0.0:8080; object-src 'none'; base-uri 'self'; form-action 'self';">
+    content="default-src 'self'; script-src 'self' blob: https://esm.sh; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' blob: data: http://localhost:8080 http://127.0.0.1:8080 http://0.0.0.0:8080; connect-src 'self' blob: ws: http://localhost:8080 http://127.0.0.1:8080 http://0.0.0.0:8080 https://nominatim.openstreetmap.org https://esm.sh; worker-src 'self' blob:; media-src 'self' blob: http://localhost:8080 http://127.0.0.1:8080 http://0.0.0.0:8080; object-src 'none'; base-uri 'self'; form-action 'self';">
   <title>
     <%= title %>
   </title>
@@ -45,9 +45,8 @@
   <link rel="stylesheet" href="/libs/pannellum.css?v=5.4.1+0" />
   <script src="/libs/jszip.min.js?v=5.4.1+0"></script>
   <script src="/libs/pannellum.js?v=5.4.1+0"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700&display=swap" rel="stylesheet">
+  <!-- Outfit ships with the app (css/fonts.css); nothing here reaches a third
+       party for type. -->
   <!-- CSS is now injected by Rsbuild via PostCSS pipeline -->
   <script
     type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Virtual Tour Builder","applicationCategory":"DesignApplication","operatingSystem":"Any","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>

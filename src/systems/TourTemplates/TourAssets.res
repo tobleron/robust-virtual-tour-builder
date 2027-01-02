@@ -1,5 +1,5 @@
 let indexTemplate = `<!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>__TOUR_NAME__ - Virtual Tour Hub</title><link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600&display=swap" rel="stylesheet"><script src="https://unpkg.com/lucide@latest"></script><style>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>__TOUR_NAME__ - Virtual Tour Hub</title><style>__FONT_FACE_CSS__</style><script src="https://unpkg.com/lucide@latest"></script><style>
 :root { --primary: #003da5; --primary-dark: #002a70; --slate-900: #020617; --slate-800: #0f172a; --slate-700: #1e293b; --glass: rgba(255, 255, 255, 0.03); --glass-border: rgba(255, 255, 255, 0.08); --warning: #f59e0b; --info: #3b82f6; --success: #10b981; --slate-600: #475569; --slate-400: #94a3b8; --slate-200: #e2e8f0; --texture-noise: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E"); }
 * { box-sizing: border-box; }
 body { margin: 0; padding: 0; font-family: 'Outfit', sans-serif; background: var(--slate-900); color: white; min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow-x: hidden; }
@@ -46,6 +46,7 @@ let generateExportIndex = (tourName, version, logoFilename: option<string>) => {
   ->String.replaceRegExp(/__VERSION__/g, version)
   ->String.replaceRegExp(/__YEAR__/g, year)
   ->String.replaceRegExp(/__LOGO_BLOCK__/g, logoBlock)
+  ->String.replaceRegExp(/__FONT_FACE_CSS__/g, EmbeddedTourFonts.faceCss)
 }
 
 let generateEmbedCodes = (tourName, version) => {
