@@ -30,6 +30,17 @@ let screenTourName: unit => string = %raw(`function () {
 
 let useTourNameSync = (sceneSlice: AppContext.sceneSlice, dispatch: AppContext.dispatch) => {
   let (localTourName, setLocalName) = React.useState(() => sceneSlice.tourName)
+  /* The hook's own liveness, recorded once per render: an empty name-field log in
+     a red run could mean the hook never ran, and this line tells that apart from
+     a hook that ran and logged nothing else. */
+  let _liveness = %raw(`(function (actual, local) {
+    try {
+      var h = window.__VTB_NAME_FIELD__ || (window.__VTB_NAME_FIELD__ = []);
+      h.push({kind: "hook", actual: actual, local: local});
+      if (h.length > 400) h.shift();
+    } catch (e) {}
+    return 0;
+  })`)(sceneSlice.tourName, localTourName)
   /* Recorded so a load that overwrites a person's typing can be read instead of
      guessed at: every mount, every project replacement and every adoption from
      state, with both names. Bounded, cheap, and it is what the load-window spec
@@ -208,6 +219,10 @@ let useTourNameSync = (sceneSlice: AppContext.sceneSlice, dispatch: AppContext.d
   React.useEffect0(() => {
     let tick = () => {
       let onScreen = screenTourName()
+      /* Recorded because a field that shows the person's name while the project
+         does not have it is a state this loop exists to prevent, and a red that
+         shows that state has to say whether the loop ran and what it read. */
+      note("tick", sceneSlice.tourName, onScreen ++ "|len=" ++ Belt.Int.toString(String.length(onScreen)))
       /* commitTourName no-ops when the project already has this name. */
       if onScreen != "" {
         commitRef.current(onScreen)
