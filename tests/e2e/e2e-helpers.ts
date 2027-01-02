@@ -535,10 +535,15 @@ export async function renameProject(page: Page, newName: string) {
      silent failure this helper exists to avoid. */
   await expect(nameInput).toBeEnabled({ timeout: 30000 });
 
+  /* One fill, not a key at a time.
+     The field is re-rendered while the load settles, and keys typed into a node
+     that React has already replaced never reach the handler: the field still
+     shows the project's own name afterwards, the debounce sees no change, and
+     nothing is dispatched. `fill` sets the value and fires one input event
+     against the element it resolves at that moment, which is the shape a
+     person's single paste has. */
   const typeName = async () => {
-    await nameInput.click();
-    await nameInput.press(process.platform === 'darwin' ? 'Meta+a' : 'Control+a');
-    await nameInput.pressSequentially(newName, { delay: 15 });
+    await nameInput.fill(newName);
     await nameInput.blur();
   };
 
