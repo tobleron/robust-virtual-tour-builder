@@ -63,6 +63,13 @@ let useTourNameSync = (sceneSlice: AppContext.sceneSlice, dispatch: AppContext.d
      but a whole new project arriving has to win - the typing belonged to the
      project that just left. */
   let dirty = React.useRef(false)
+  /* How many person edits had happened the last time the project changed under
+     the field. "Has a person typed since the project last moved" is the question
+     both branches below need to ask, and it is not the same question as
+     `dirty.current` (cleared by a commit, so a load arriving just after one looks
+     like nobody typed) or as `actual == expected` (which is false precisely when
+     the incoming copy disagrees with the person's name - the case that matters). */
+  let personEditsAtReplace = React.useRef(SaveIntent.personEditCount())
   let lastScenes = React.useRef(scenesKey(sceneSlice))
   let setLocalTourName = (next: string) => {
     note("typed", sceneSlice.tourName, next)
@@ -86,12 +93,24 @@ let useTourNameSync = (sceneSlice: AppContext.sceneSlice, dispatch: AppContext.d
          typing in the field belongs to the project still on screen, and
          resetting the field here threw it away - a name typed in the window an
          upload opens was replaced by the auto-generated one. */
-      if actual == expected && dirty.current {
+      if SaveIntent.personEditedSince(personEditsAtReplace.current) && local != actual {
+        /* The person typed after the project last moved, so their name is the
+           newer intent and the project has to take it back. Keeping it in the
+           field without dispatching would be the same silent loss in a different
+           place: the field would show one name and the project another. */
+        note("projectReplaced-kept-typing", actual, local)
+        expectedTourName.current = local
+        lastStateTourName.current = actual
+        dispatch(Actions.SetTourName(local))
+      } else if actual == expected && dirty.current {
         note("projectReplaced-kept-typing", actual, local)
       } else {
       dirty.current = false
       lastStateTourName.current = actual
       expectedTourName.current = actual
+      /* The project moved and nobody had typed since: from here on, only an edit
+         made after this moment can keep a name against the next replacement. */
+      personEditsAtReplace.current = SaveIntent.personEditCount()
       if local != actual {
         setLocalName(_ => actual)
       }
@@ -99,6 +118,15 @@ let useTourNameSync = (sceneSlice: AppContext.sceneSlice, dispatch: AppContext.d
       }
     } else if actual != lastStateTourName.current {
       note("adopted", actual, local)
+      if SaveIntent.personEditedSince(personEditsAtReplace.current) && local != actual {
+        /* A copy arrived carrying the project's own name after the person typed.
+           The person's name is newer; take it back rather than adopting the
+           incoming one. */
+        note("adopted-kept-typing", actual, local)
+        expectedTourName.current = local
+        lastStateTourName.current = actual
+        dispatch(Actions.SetTourName(local))
+      } else {
       lastStateTourName.current = actual
       expectedTourName.current = actual
       if !dirty.current && local != actual {
@@ -110,6 +138,8 @@ let useTourNameSync = (sceneSlice: AppContext.sceneSlice, dispatch: AppContext.d
         )
         setLocalName(_ => actual)
         dirty.current = false
+        personEditsAtReplace.current = SaveIntent.personEditCount()
+      }
       }
     } else if local == expected && actual != expected {
       Logger.debug(
