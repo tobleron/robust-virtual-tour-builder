@@ -77,6 +77,12 @@ let restoreNewerLocalDraft = (
   ~dispatch,
 ) => {
   let _ = ignore(dispatch)
+  /* Counted before the recovery promise is awaited, so "a person edited since
+     this load started" is answered by a counter that only person actions move -
+     not by SaveIntent.isDirty, which the restore and the load both set for their
+     own reasons and which made an earlier version of this guard skip a
+     legitimate restore. */
+  let personEditsAtBoot = SaveIntent.personEditCount()
   /* Boot is the one moment the records can be swept without racing a write. */
   DraftRecord.prune()
   let _ =
@@ -158,19 +164,30 @@ let restoreNewerLocalDraft = (
                Discarding a whole edit because one room's photo is not on the
                server yet loses typed work to protect a file that will arrive -
                and it fires in the ordinary case, not just the exotic one. */
-            PendingDraftRestore.stage(
-              ~projectId=sessionId,
-              ~baseVersion=record.baseVersion,
-              ~projectData=session.projectData,
-            )
-            bootNote(
-              if allAssetsResolve {
-                "RESTORE staged: same base, assets resolve"
-              } else {
-                "RESTORE staged: same base, some images unresolved (the viewer marks them)"
-              },
-            )
-            PendingDraftRestore.reload()
+            /* Applying a staged draft means reloading the page, and a reload
+               throws away anything a person typed since the project appeared.
+               That is how a rename on a reopened project vanished with the
+               intent already clean. Work a person made after this load is newer
+               than a draft written before it, so the draft loses. */
+            if SaveIntent.personEditedSince(personEditsAtBoot) {
+              bootNote(
+                "RESTORE skipped: a person edited after this load, and reloading would discard it",
+              )
+            } else {
+              PendingDraftRestore.stage(
+                ~projectId=sessionId,
+                ~baseVersion=record.baseVersion,
+                ~projectData=session.projectData,
+              )
+              bootNote(
+                if allAssetsResolve {
+                  "RESTORE staged: same base, assets resolve"
+                } else {
+                  "RESTORE staged: same base, some images unresolved (the viewer marks them)"
+                },
+              )
+              PendingDraftRestore.reload()
+            }
             Promise.resolve()
           })
           ->ignore

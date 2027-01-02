@@ -72,6 +72,28 @@ describe("save intent", () => {
     t->expect(SaveIntent.isDirty())->Expect.toBe(false)
   })
 
+  test("a person's edit counts, a load and a draft restore do not", t => {
+    /* The definition of "a person edited since this load", pinned where it
+       belongs. A guard that asked isDirty instead skipped a legitimate draft
+       restore and told the person their work had not been restored: the load path
+       and the restore both mark the tab dirty for their own reasons. */
+    let state = stateWithScenes(~scenes=[createScene("scene1.webp")])
+    let before = SaveIntent.personEditCount()
+
+    let _ = Reducer.reducer(state, SetTourName("Typed By A Person"))
+    t->expect(SaveIntent.personEditedSince(before))->Expect.toBe(true)
+
+    let afterTyping = SaveIntent.personEditCount()
+    let payload = JSON.parseOrThrow(`{"tourName": "From The Server", "scenes": [{"id": "p1", "name": "a.webp", "file": "a.webp", "hotspots": []}]}`)
+    let _ = Reducer.reducer(state, LoadProject(payload))
+    t->expect(SaveIntent.personEditedSince(afterTyping))->Expect.toBe(false)
+
+    let afterLoad = SaveIntent.personEditCount()
+    SaveIntent.applyFromElsewhere()
+    t->expect(SaveIntent.personEditedSince(afterLoad))->Expect.toBe(false)
+    t->expect(SaveIntent.isDirty())->Expect.toBe(true)
+  })
+
   test("a successful save clears it", t => {
     SaveIntent.markDirty()
     SaveIntent.clear()

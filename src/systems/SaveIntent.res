@@ -62,6 +62,21 @@ let clearUnlessSameContent = (~before: string, ~after: string) =>
   if before != after {
     dirty := false
   }
+/* Did a person change something since a given moment?
+   This is a different question from "is the tab dirty", and confusing the two
+   cost a green head: the load path and the draft restore both mark the tab dirty
+   for their own reasons, so a guard that asked `isDirty` skipped a legitimate
+   restore and told the person their work had not been restored. Only actions a
+   person performs count here, and only this counter answers "has a person edited
+   since this load started". */
+let personEdits: ref<int> = ref(0)
+
+let markPersonEdit = () => personEdits := personEdits.contents + 1
+
+let personEditCount = () => personEdits.contents
+
+let personEditedSince = (count: int) => personEdits.contents != count
+
 let isDirty = () => dirty.contents
 
 /* The guarded door for anything that applies work the server did not hand over in

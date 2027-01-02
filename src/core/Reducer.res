@@ -216,7 +216,16 @@ let rec reduceWithDepth = (state: state, action: Actions.action, depth: int): st
           ~after=ProjectContentSignature.compute(nextState),
         )
       | Actions.SyncSceneNames | Actions.SetExifReport(_) | Actions.PatchSceneThumbnail(_, _) => ()
-      | _ => SaveIntent.markDirty()
+      | _ =>
+        SaveIntent.markDirty()
+        /* The same arm answers two questions. This is a structural mutation, so
+           the tab is dirty. If the action is one a person performs, it is also a
+           person edit - and that is the counter a restore may not overwrite.
+           App-driven mutations mark the tab dirty and stop there. */
+        switch Actions.uiActionToString(action) {
+        | Some(_) => SaveIntent.markPersonEdit()
+        | None => ()
+        }
       }
       {...nextState, structuralRevision: nextState.structuralRevision + 1}
     } else {
