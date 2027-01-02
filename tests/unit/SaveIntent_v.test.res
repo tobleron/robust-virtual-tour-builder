@@ -94,6 +94,32 @@ describe("save intent", () => {
     t->expect(SaveIntent.isDirty())->Expect.toBe(true)
   })
 
+  test("a load after a person's rename keeps the person's name", t => {
+    /* The load replaces the project's name with the payload's. When the payload
+       is the same project and the person typed since the last load, the payload
+       is the older copy: adopting its name loses the edit, and the save then has
+       nothing to send. Everything else from the payload still applies. */
+    let payload = JSON.parseOrThrow(`{"sessionId": "s1", "tourName": "Server Name", "scenes": [{"id": "p1", "name": "a.webp", "file": "a.webp", "hotspots": []}]}`)
+    let base = stateWithScenes(~scenes=[createScene("scene1.webp")])
+    let state = {...base, sessionId: Some("s1")}
+    /* A load first, so the mark is the person-edit count at that moment. */
+    let loaded = Reducer.reducer(state, LoadProject(payload))
+    let typed = Reducer.reducer(loaded, SetTourName("Typed By A Person"))
+    t->expect(typed.tourName)->Expect.toBe("Typed By A Person")
+    let afterLateLoad = Reducer.reducer(typed, LoadProject(payload))
+    t->expect(afterLateLoad.tourName)->Expect.toBe("Typed By A Person")
+    /* The load still applied: the payload's scenes are in, only the name is kept. */
+    t->expect(Belt.Array.length(afterLateLoad.sceneOrder))->Expect.toBe(1)
+  })
+
+  test("a load with no person edit since adopts the payload's name", t => {
+    let payload = JSON.parseOrThrow(`{"sessionId": "s2", "tourName": "Server Name", "scenes": [{"id": "p1", "name": "a.webp", "file": "a.webp", "hotspots": []}]}`)
+    let base = stateWithScenes(~scenes=[createScene("scene1.webp")])
+    let state = {...base, sessionId: Some("s2")}
+    let loaded = Reducer.reducer(state, LoadProject(payload))
+    t->expect(loaded.tourName)->Expect.toBe("Server Name")
+  })
+
   test("a successful save clears it", t => {
     SaveIntent.markDirty()
     SaveIntent.clear()

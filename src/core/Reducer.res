@@ -182,6 +182,11 @@ let applyRoutedPipeline = (state: state, action: Actions.action): state => {
   }
 }
 
+/* The person-edit count when the last project load was applied. A load that
+   arrives after a person typed is a copy of the project that predates the edit,
+   and the name it carries is older than the one on screen. */
+let loadPersonEditMark: ref<int> = ref(0)
+
 let rec reduceWithDepth = (state: state, action: Actions.action, depth: int): state => {
   switch action {
   | Actions.RestoreState(nextState) => nextState
@@ -198,7 +203,42 @@ let rec reduceWithDepth = (state: state, action: Actions.action, depth: int): st
       Belt.Array.reduce(actions, state, (s, a) => reduceWithDepth(s, a, depth + 1))
     }
   | _ =>
-    let nextState = applyRoutedPipeline(state, action)
+    let applied = applyRoutedPipeline(state, action)
+
+    /* A load replaces the project's name with the payload's. When the payload is
+       the same project and a person has typed a name since the last load, the
+       person's name is the newer intent and the payload is a copy that predates
+       it - adopting it loses the edit with the intent already clean, and the
+       save then has nothing to send. Only the name is preserved: the scenes, the
+       session and everything else are applied exactly as the payload says, so a
+       load never leaves a stale project behind to protect a name. */
+    let personEditsAtLastLoad = loadPersonEditMark.contents
+    let editedSinceLastLoad = SaveIntent.personEditedSince(personEditsAtLastLoad)
+    let sameSession = switch (state.sessionId, applied.sessionId) {
+    /* Opaque strings, not UUIDs: the fixture's session id is "test-tour-linked"
+       and a shape check would have refused to compare it at all. */
+    | (Some(a), Some(b)) => a == b
+    /* No session id on the payload: treat it as the same project only when a
+       person has edited, which is the case where guessing wrong is a lost edit. */
+    | (_, None) => editedSinceLastLoad
+    | (None, _) => false
+    }
+    let nextState =
+      if editedSinceLastLoad &&
+        sameSession &&
+        state.tourName != "" &&
+        state.tourName != applied.tourName {
+        Logger.info(
+          ~module_="Reducer",
+          ~message="LOAD_KEPT_PERSON_TOUR_NAME",
+          ~data=Some({"kept": state.tourName, "payload": applied.tourName}),
+          (),
+        )
+        {...applied, tourName: state.tourName}
+      } else {
+        applied
+      }
+    loadPersonEditMark := SaveIntent.personEditCount()
 
     if isStructuralMutation(action) && nextState !== state {
       /* What counts as a change a person made. The load path and the passes it
