@@ -555,11 +555,50 @@ export async function renameProject(page: Page, newName: string) {
     }
   };
 
-  await typeName();
-  if (!(await registered())) {
+  /* Prove the rename landed, in the field and in the state, and say what
+     happened if it did not.
+     This helper used to type twice and return either way, so a rename that
+     never reached the reducer - the field showing the project's own name again,
+     no SetTourName in the app's intent log - came out of the helper looking
+     successful and the spec failed later on a count of requests that could
+     never have been sent. A helper that cannot fail is not a step, it is a
+     comment. */
+  const landed = async (): Promise<boolean> => {
+    try {
+      await expect(nameInput).toHaveValue(newName, { timeout: 5000 });
+      await expect
+        .poll(
+          async () =>
+            page.evaluate(
+              () => ((window as any).__RE_STATE__?.tourName ?? '') as string,
+            ),
+          { timeout: 5000 },
+        )
+        .toBe(newName);
+      return true;
+    } catch (_error) {
+      return false;
+    }
+  };
+
+  for (let attempt = 0; attempt < 3; attempt++) {
     await typeName();
+    if (await landed()) return;
     await registered();
   }
+
+  const observed = await page.evaluate(() => {
+    const w = window as any;
+    return {
+      fieldValue: (document.getElementById('project-name-input') as HTMLInputElement | null)?.value ?? null,
+      tourName: w.__RE_STATE__?.tourName ?? null,
+      intent: (w.__VTB_SAVE_INTENT__ || []).slice(-20),
+      gate: (w.__VTB_SAVE_GATE__ || []).slice(-3),
+    };
+  });
+  throw new Error(
+    `rename to "${newName}" never reached the app after three attempts: ${JSON.stringify(observed)}`,
+  );
 }
 
 export async function openLinkModalAt(page: Page, x: number, y: number) {
