@@ -231,6 +231,12 @@ let useBootProject = (
       | Some(updatedAt) => ServerVersion.record(~sessionId, ~updatedAt)
       | None => ServerVersionHydrate.hydrate(~sessionId)->ignore
       }
+      /* This is where the project this tab asked for is applied, and it is the
+         request's own moment: the fetch was issued before the app mounted. The
+         mark used to be written only in the window hook App.res registers, which
+         this path never goes through, so the timing rule was never armed on a
+         reload and the arriving copy cleared the person's edit. */
+      SaveIntent.markLoadRequest(~caller="boot-effect")
       loadSavedProject(
         ~sessionId,
         ~projectData,
