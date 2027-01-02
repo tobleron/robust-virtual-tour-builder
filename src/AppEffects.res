@@ -158,34 +158,19 @@ let restoreNewerLocalDraft = (
                Discarding a whole edit because one room's photo is not on the
                server yet loses typed work to protect a file that will arrive -
                and it fires in the ordinary case, not just the exotic one. */
-            /* Applying a staged draft means reloading the page, and a reload
-               throws away anything the person has typed since the project
-               appeared. That is how a rename made on a reopened project
-               disappeared with the intent already clean: the draft restore won
-               the race, the field and the state went back to the project's own
-               name, and the save never had anything to send.
-               Work on screen that the person made after this load is newer than
-               a draft written before it, so the draft loses and the person keeps
-               their edit. */
-            if SaveIntent.isDirty() {
-              bootNote(
-                "RESTORE skipped: the tab holds an edit newer than the draft, and reloading would discard it",
-              )
-            } else {
-              PendingDraftRestore.stage(
-                ~projectId=sessionId,
-                ~baseVersion=record.baseVersion,
-                ~projectData=session.projectData,
-              )
-              bootNote(
-                if allAssetsResolve {
-                  "RESTORE staged: same base, assets resolve"
-                } else {
-                  "RESTORE staged: same base, some images unresolved (the viewer marks them)"
-                },
-              )
-              PendingDraftRestore.reload()
-            }
+            PendingDraftRestore.stage(
+              ~projectId=sessionId,
+              ~baseVersion=record.baseVersion,
+              ~projectData=session.projectData,
+            )
+            bootNote(
+              if allAssetsResolve {
+                "RESTORE staged: same base, assets resolve"
+              } else {
+                "RESTORE staged: same base, some images unresolved (the viewer marks them)"
+              },
+            )
+            PendingDraftRestore.reload()
             Promise.resolve()
           })
           ->ignore
