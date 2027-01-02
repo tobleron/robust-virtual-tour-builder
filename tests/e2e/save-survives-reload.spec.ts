@@ -55,6 +55,11 @@ test('a restored project keeps autosaving after a reload', async ({ page }) => {
         fieldValue: (document.getElementById('project-name-input') as HTMLInputElement | null)?.value ?? null,
         tourName: w.__RE_STATE__?.tourName ?? null,
         badge: document.querySelector('[data-testid="save-status"]')?.textContent ?? null,
+        /* The name field's own record: one entry per render of the hook and one
+           per tick of its 400ms commit loop, with what the loop read. A field
+           that shows a name the project does not have, with a clean gate, has to
+           say whether that loop ran at all. */
+        nameField: (w.__VTB_NAME_FIELD__ || []).slice(-40),
       };
     });
     console.log('RELOAD_SAVE_DIAG ' + JSON.stringify(diag));
