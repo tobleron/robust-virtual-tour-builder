@@ -153,8 +153,23 @@ test.describe('Teaser Advanced Features', () => {
            moving, a stretch with no new one is the failure this waits for. */
         Date.now() - lastAdvanceAt > (lastFrames < 0 ? stallLimitMs * 2 : stallLimitMs)
       ) {
+        /* Ask the page what its renderer looks like at the moment of the stall.
+           The same runner passed the fresh-context probe before the suite, so a
+           0px or missing context here means the context died during the run
+           rather than never existing - two different problems that look the same
+           from the outside. */
+        const rendererAtStall = await page.evaluate(() => {
+          const canvas = document.createElement('canvas');
+          const gl = (canvas.getContext('webgl2') ?? canvas.getContext('webgl')) as WebGLRenderingContext | null;
+          if (!gl) return { context: false };
+          const maxTexture = gl.getParameter(gl.MAX_TEXTURE_SIZE) as number;
+          const lost = gl.isContextLost();
+          gl.getExtension('WEBGL_lose_context')?.loseContext();
+          return { context: true, maxTexture, lost };
+        });
         console.log(
-          'TEASER_STAGE_DIAG ' + JSON.stringify({ stalledAtFrames: lastFrames, tail: consoleLines.slice(-25) }),
+          'TEASER_STAGE_DIAG ' +
+            JSON.stringify({ stalledAtFrames: lastFrames, rendererAtStall, tail: consoleLines.slice(-25) }),
         );
         throw new Error(
           `teaser encode stopped advancing at ${lastFrames} frames for ${stallLimitMs}ms - a stalled encode, not a slow one`,
