@@ -204,7 +204,7 @@ let useScheduledServerAutosave = (
       SaveStatus.set(SaveStatus.Saving)
     }
 
-    let scheduleSync = (delayMs: int) => {
+    let rec scheduleSync = (delayMs: int) => {
       switch refs.snapshotTimeoutRef.current {
       | Some(id) => clearTimeoutMs(id)
       | None => ()
@@ -319,7 +319,20 @@ let useScheduledServerAutosave = (
                 }
                 Api.ProjectApi.clearBackgroundSaveFailure()
                 failureRetriesRef.current = 0
-                SaveStatus.set(SaveStatus.Saved)
+                /* An edit made while this request was in flight is not in the
+                   copy the server just took. The timer that would have sent it
+                   found the request in flight and stood down, and a rename does
+                   not move the structural revision the gate is keyed on, so
+                   nothing would ever schedule it again: the edit sat on screen
+                   as unsaved work until some unrelated change happened. Schedule
+                   it now, with the same delay the gate would have used, and do
+                   not let the badge call the tab saved over it. */
+                if SaveIntent.isDirty() {
+                  SaveStatus.set(SaveStatus.Saving)
+                  scheduleSync(delayMs)
+                } else {
+                  SaveStatus.set(SaveStatus.Saved)
+                }
                 switch syncState.sessionId {
                 | Some(_) => ()
                 | None => dispatch(SetSessionId(syncResult.sessionId))
