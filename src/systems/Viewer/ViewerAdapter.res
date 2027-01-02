@@ -94,9 +94,81 @@ let clearStaleViewerDom = (_id): unit =>
     }
   })(_id)`)
 
+/* What the context Pannellum just created can actually do.
+   A context made before the GPU process is ready reports MAX_TEXTURE_SIZE 0,
+   and Pannellum then refuses every panorama for the life of the page with "this
+   panorama is too big for your device". The viewer never reports ready, so the
+   teaser waits out its 30 seconds, the simulation never reaches its completion
+   state, and a person sees an app that loaded and shows nothing. Measured on CI:
+   `maximum supported size is 0px` at the load, and 8192 from a fresh context in
+   the same page minutes later - the GPU was fine, this context was not.
+   -1 means the question cannot be answered yet (no canvas, no context), which is
+   not a failure and must not trigger a recreate. */
+let viewerMaxTextureSize = (_id): int =>
+  %raw(`(function(containerId){
+    var record = function (size) {
+      try {
+        var h = window.__VTB_VIEWER_CONTEXT__ || (window.__VTB_VIEWER_CONTEXT__ = []);
+        h.push({containerId: containerId, maxTextureSize: size, t: Date.now()});
+        if (h.length > 50) h.shift();
+      } catch (e) {}
+      return size;
+    };
+    try {
+      /* Test seam: a spec can hand the app a sequence of capability readings to
+         prove the retry runs, which a real GPU cannot be asked to do on demand.
+         Anything else takes the real reading. */
+      var seq = window.__VTB_FORCE_MAX_TEXTURE_SEQUENCE__;
+      if (Object.prototype.toString.call(seq) === '[object Array]' && seq.length > 0) {
+        return record(seq.shift());
+      }
+      var el = document.getElementById(containerId);
+      if (!el) return -1;
+      var canvas = el.querySelector('canvas');
+      if (!canvas) return -1;
+      var gl = canvas.getContext('webgl2') || canvas.getContext('webgl') || canvas.getContext('experimental-webgl');
+      if (!gl) return -1;
+      var size = gl.getParameter(gl.MAX_TEXTURE_SIZE);
+      return record(typeof size === 'number' ? size : -1);
+    } catch (e) { return -1; }
+  })(_id)`)
+
 let initialize = (id, config) => {
   clearStaleViewerDom(id)
   let v = Pannellum.viewer(id, config)
+
+  /* One bounded retry: drop a zero-capability context and make the viewer again.
+     Bounded because a genuinely dead GPU must not spin, and logged by name both
+     ways so the next red does not need the archaeology that found this. */
+  let v = switch viewerMaxTextureSize(id) {
+  | 0 =>
+    Logger.warn(
+      ~module_="ViewerAdapter",
+      ~message="VIEWER_CONTEXT_ZERO_CAPABILITY",
+      ~data=Some({"containerId": id, "action": "recreating the viewer once"}),
+      (),
+    )
+    clearStaleViewerDom(id)
+    let retried = Pannellum.viewer(id, config)
+    switch viewerMaxTextureSize(id) {
+    | 0 =>
+      Logger.error(
+        ~module_="ViewerAdapter",
+        ~message="VIEWER_CONTEXT_STILL_ZERO",
+        ~data=Some({"containerId": id, "note": "a second context reported MAX_TEXTURE_SIZE 0"}),
+        (),
+      )
+    | size =>
+      Logger.info(
+        ~module_="ViewerAdapter",
+        ~message="VIEWER_CONTEXT_RECOVERED",
+        ~data=Some({"containerId": id, "maxTextureSize": size}),
+        (),
+      )
+    }
+    retried
+  | _ => v
+  }
 
   let lastDown = ref(None)
 
