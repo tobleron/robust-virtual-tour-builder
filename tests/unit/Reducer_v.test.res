@@ -172,4 +172,22 @@ describe("Reducer (Root Re-export)", () => {
     let updatedScene = Array.getUnsafe(state8Scenes, 0)
     t->expect(updatedScene.name)->Expect.toEqual("001_Living_Room.webp")
   })
+
+  /* A rename after a rename has to stick. The load path keeps a person's name
+     against an incoming payload, and that guard used to run for every action:
+     the second rename was applied and then put back to the previous name in the
+     same reduce, so the field showed the new name, the project kept the old one
+     and the save carried the old one. */
+  test("SetTourName twice keeps the second name", t => {
+    let stateWithScene = mockState(
+      ~scenes=[createScene("scene1.webp")],
+      ~activeIndex=0,
+      ~appMode=Interactive({uiMode: Viewing, navigation: IdleFsm, backgroundTask: None}),
+      (),
+    )
+    let once = Reducer.reducer(stateWithScene, SetTourName("First Edit"))
+    t->expect(once.tourName)->Expect.toEqual("First Edit")
+    let twice = Reducer.reducer(once, SetTourName("Second Edit"))
+    t->expect(twice.tourName)->Expect.toEqual("Second Edit")
+  })
 })

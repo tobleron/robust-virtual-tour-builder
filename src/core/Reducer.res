@@ -223,7 +223,15 @@ let rec reduceWithDepth = (state: state, action: Actions.action, depth: int): st
     | (_, None) => editedSinceLastLoad
     | (None, _) => false
     }
-    let nextState =
+    /* Only a load may keep the person's name against the payload. This block
+       used to run for every action, and its condition - "a person edited since
+       the last load, and the project's name differs from what this action
+       produced" - is true for every rename after the first one: the rename was
+       applied and then put back to the previous name in the same reduce, so the
+       field showed the new name, the project kept the old one, and the save
+       carried the old one. That is the truncation and the "First Edit" stall. */
+    let nextState = switch action {
+    | Actions.LoadProject(_) =>
       if editedSinceLastLoad &&
         sameSession &&
         state.tourName != "" &&
@@ -238,6 +246,8 @@ let rec reduceWithDepth = (state: state, action: Actions.action, depth: int): st
       } else {
         applied
       }
+    | _ => applied
+    }
     loadPersonEditMark := SaveIntent.personEditCount()
 
     /* The field-side history says what the field dispatched; this says what the
