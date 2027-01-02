@@ -8,6 +8,7 @@ import {
   waitForBuilderShellReady,
   waitForNavigationStabilization,
   setupAuthentication,
+  skipUnlessRenderable,
 } from './e2e-helpers';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -102,6 +103,7 @@ test.describe('Teaser Advanced Features', () => {
     /* 330s: the loop below gives up on its own at 300s, and its message names the
        frame count it stopped at, which a Playwright timeout would not. */
     test.setTimeout(330000);
+    await skipUnlessRenderable(page);
 
     const pageErrors: string[] = [];
     page.on('pageerror', error => pageErrors.push(String(error)));

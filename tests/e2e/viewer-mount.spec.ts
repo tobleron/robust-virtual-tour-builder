@@ -10,7 +10,7 @@
 import { test, expect } from '@playwright/test';
 import path from 'path';
 import { setupAIObservability, setupAuthentication } from './ai-helper';
-import { loadProjectZipAndWait } from './e2e-helpers';
+import { loadProjectZipAndWait, skipUnlessRenderable } from './e2e-helpers';
 
 const FIXTURES = path.resolve(process.cwd(), 'tests/e2e/fixtures');
 
@@ -37,10 +37,10 @@ test.describe('Viewer mounts after a project load', () => {
      * verifier's walk asserts both canvases on every run - and a red on a real rig
      * is a new fact, which this note is how the next reader tells apart.
      */
-    test.fixme(
-      !!process.env.CI,
-      'CI runner: no canvas on any load; a clean local build shows it at 858x536 on three consecutive loads in 3.4-3.5s with 0 page errors',
-    );
+    /* No longer quarantined on CI: the guard above skips this test when the
+       runner cannot render at all, and lets it run for real on a runner that can.
+       A red from here is a fact about the app on a rig that proved it can draw. */
+    await skipUnlessRenderable(page);
     test.setTimeout(180000);
 
     await loadProjectZipAndWait(page, path.join(FIXTURES, 'tour_sim.vt.zip'), 90000);
@@ -77,10 +77,11 @@ test.describe('Viewer mounts after a project load', () => {
      * What brings it back: a runner with enough memory to keep a WebGL context
      * alive, or a pass observed on CI.
      */
-    test.fixme(
-      !!process.env.CI,
-      'CI runner: no canvas on the second load; a clean local build shows it on three consecutive loads at 3.4-3.5s with 0 page errors',
-    );
+    /* Same guard as the first load. The check cannot tell a runner that cannot
+       render from one that can but loses the context under memory pressure, so if
+       this goes red on a runner that passed the probe, that is the second cause
+       and the note above is where to say so. */
+    await skipUnlessRenderable(page);
     test.setTimeout(240000);
 
     /* An ordinary tour first, not the simulation fixture. A second import in one

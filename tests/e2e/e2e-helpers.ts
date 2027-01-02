@@ -1,4 +1,4 @@
-import { expect, Page } from '@playwright/test';
+import { expect, Page, test } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';
 import type { Locator } from '@playwright/test';
@@ -107,6 +107,59 @@ export async function resetClientState(
     );
   }, preserveAuthToken);
   await page.reload();
+}
+
+/**
+ * Can this runner render a panorama at all?
+ *
+ * Shard 7 failed teaser-advanced:87 on two heads with the same signature, and
+ * the log said why: `The image is too big; it's 515px wide, but this device's
+ * maximum supported size is 0px`. A WebGL context whose MAX_TEXTURE_SIZE is 0
+ * rejects every panorama, so the scene never loads, the viewer never reports
+ * ready, and a spec that waits for frames can only report a stall. The spec was
+ * measuring a dead renderer, and nothing in the harness had checked that the
+ * runner could render before it measured rendering.
+ *
+ * This is that check. It runs in the page, before the work, and skips the test
+ * with the measured value when the runner cannot render. On a healthy runner it
+ * returns and the test runs for real, which is the difference between a spec
+ * switched off everywhere and a spec that reports a broken rig as a broken rig.
+ */
+export async function skipUnlessRenderable(page: Page): Promise<void> {
+  const probe = await page.evaluate(() => {
+    const canvas = document.createElement('canvas');
+    const gl = (canvas.getContext('webgl2') ?? canvas.getContext('webgl')) as WebGLRenderingContext | null;
+    if (!gl) return { renderable: false, reason: 'no WebGL context' };
+    const maxTexture = gl.getParameter(gl.MAX_TEXTURE_SIZE) as number;
+    const maxRenderbuffer = gl.getParameter(gl.MAX_RENDERBUFFER_SIZE) as number;
+    /* A context can exist and still draw nothing, so the probe draws one pixel
+       and reads it back. This is what tells a rig that cannot render apart from
+       an app that will not. */
+    const target = document.createElement('canvas');
+    target.width = 4;
+    target.height = 4;
+    const drawGl = (target.getContext('webgl2') ?? target.getContext('webgl')) as WebGLRenderingContext | null;
+    let drew = false;
+    if (drawGl) {
+      drawGl.clearColor(1, 0, 0, 1);
+      drawGl.clear(drawGl.COLOR_BUFFER_BIT);
+      const pixel = new Uint8Array(4);
+      drawGl.readPixels(0, 0, 1, 1, drawGl.RGBA, drawGl.UNSIGNED_BYTE, pixel);
+      drew = pixel[0] > 0;
+    }
+    /* Release both probe contexts: the app needs its own, and a leaked context
+       per test is how a suite runs out of them. */
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
+    drawGl?.getExtension('WEBGL_lose_context')?.loseContext();
+    return {
+      renderable: maxTexture >= 4096 && maxRenderbuffer >= 4096 && drew,
+      reason: `MAX_TEXTURE_SIZE=${maxTexture} MAX_RENDERBUFFER_SIZE=${maxRenderbuffer} drewAPixel=${drew}`,
+    };
+  });
+  test.skip(
+    !probe.renderable,
+    `this runner cannot render: ${probe.reason} - a panorama cannot load, so nothing here measures the app`,
+  );
 }
 
 export async function waitForBuilderShellReady(page: Page, timeoutMs = 30000) {
