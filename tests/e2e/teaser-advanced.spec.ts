@@ -14,6 +14,10 @@ import {
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const FIXTURES_DIR = path.join(__dirname, 'fixtures');
+/* image.jpg is a 515x240 PNG with a .jpg name. It is not a panorama and the name
+   is wrong, but its bytes carry the EXIF the unit tests parse and fifty call
+   sites reference the name, so it stays as it is. Pannellum's "this panorama is
+   too big for your device! It's 515px wide" is about this file. */
 const IMAGE_PATH_1 = path.join(FIXTURES_DIR, 'image.jpg');
 const IMAGE_PATH_2 = path.join(FIXTURES_DIR, 'image2.jpg');
 
