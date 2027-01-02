@@ -784,10 +784,20 @@ export async function dumpSaveDiagnostics(page: Page, label: string) {
   try {
     const info = await page.evaluate(() => {
       const gate = ((window as any).__VTB_SAVE_GATE__ ?? []).slice(-6);
+      /* The gate says whether a save was allowed; the timer says what the send
+         found when it was due, which is the only place an in-flight flag or an
+         empty scene list is visible. The name-field history says whether the
+         field ever dispatched the value the state ended up holding. */
+      const timers = ((window as any).__VTB_SAVE_TIMER__ ?? []).slice(-6);
+      const nameField = ((window as any).__VTB_NAME_FIELD__ ?? []).slice(-24);
+      const reName = (window as any).__RE_STATE__?.tourName ?? null;
       const logs = ((window as any).__VTB_LOGS__ ?? []).slice(-40);
       const saveLogs = logs.filter((r: any) => /Save|Draft|Sync|snapshot/i.test(String(r?.module ?? '') + ' ' + String(r?.message ?? '')));
       return {
         gate,
+        timers,
+        nameField,
+        reName,
         saveLogs: saveLogs.map((r: any) => ({ module: r.module, message: r.message, data: r.data })),
         badge: document.querySelector('[data-testid="save-status"]')?.textContent ?? null,
         boot: ((window as any).__BOOTDBG__ ?? []).slice(-8),

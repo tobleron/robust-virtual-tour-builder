@@ -1,6 +1,15 @@
 import { test, expect } from '@playwright/test';
 import path from 'path';
-import { loadProjectZipAndWait, resetClientState, setupAuthentication, waitForBuilderShellReady } from './e2e-helpers';
+import { loadProjectZipAndWait, resetClientState, setupAuthentication, waitForBuilderShellReady, dumpSaveDiagnostics } from './e2e-helpers';
+
+/* A failing run has to say why nothing was sent: the gate's inputs, the
+   timer's view at the moment the send was due, and the name-field history
+   that shows whether the field ever dispatched what the state holds. */
+test.afterEach(async ({ page }, testInfo) => {
+  if (testInfo.status !== testInfo.expectedStatus) {
+    await dumpSaveDiagnostics(page, 'repro:' + testInfo.title.slice(0, 40));
+  }
+});
 
 const LINKED_ZIP = path.resolve(process.cwd(), 'tests/e2e/fixtures/tour_linked.vt.zip');
 
