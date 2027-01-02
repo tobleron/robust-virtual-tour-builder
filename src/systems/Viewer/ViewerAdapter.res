@@ -122,14 +122,18 @@ let viewerMaxTextureSize = (_id): int =>
       if (Object.prototype.toString.call(seq) === '[object Array]' && seq.length > 0) {
         return record(seq.shift());
       }
+      /* Every outcome is recorded, including the ones that cannot answer. An
+         empty log said nothing about which case had happened; -1 with a reason
+         says whether the canvas was not there yet, whether it had no context,
+         or whether the context answered. */
       var el = document.getElementById(containerId);
-      if (!el) return -1;
+      if (!el) return record(-1);
       var canvas = el.querySelector('canvas');
-      if (!canvas) return -1;
+      if (!canvas) return record(-2);
       var gl = canvas.getContext('webgl2') || canvas.getContext('webgl') || canvas.getContext('experimental-webgl');
-      if (!gl) return -1;
+      if (!gl) return record(-3);
       var size = gl.getParameter(gl.MAX_TEXTURE_SIZE);
-      return record(typeof size === 'number' ? size : -1);
+      return record(typeof size === 'number' ? size : -4);
     } catch (e) { return -1; }
   })(_id)`)
 
