@@ -126,6 +126,13 @@ test('a rename on the reopened project saves and survives a reload', async ({ pa
   ).toBe(true);
   expect(syncResponses[0], `sync responses: ${JSON.stringify(syncResponses)}`).toBe(200);
 
+  /* Read the trace before the reload as well: the page's own copy dies with the
+     navigation, and sessionStorage carries it across. */
+  const traceBeforeReload = await page.evaluate(() =>
+    (window as any).__VTB_SAVE_INTENT__ || [],
+  );
+  console.log('REOPEN_SYNC_TRACE_PRERELOAD ' + JSON.stringify(traceBeforeReload.slice(-40)));
+
   await page.reload();
   await expect(page.locator('.scene-item').first()).toBeVisible({ timeout: 90000 });
   await expect(nameInput).toBeEnabled({ timeout: 30000 });
@@ -134,6 +141,13 @@ test('a rename on the reopened project saves and survives a reload', async ({ pa
   /* Print the trace on the way through, not only on a red. A green run that took
      the same path says what a healthy sequence looks like, which is what tells a
      red apart from it. */
-  const trace = await page.evaluate(() => (window as any).__VTB_SAVE_INTENT__ || []);
-  console.log('REOPEN_SYNC_TRACE ' + JSON.stringify(trace.slice(-40)));
+  const trace = await page.evaluate(() => {
+    const w = window as any;
+    try {
+      return JSON.parse(sessionStorage.getItem('vtb.saveIntentLog') || '[]');
+    } catch {
+      return w.__VTB_SAVE_INTENT__ || [];
+    }
+  });
+  console.log('REOPEN_SYNC_TRACE ' + JSON.stringify(trace.slice(-60)));
 });

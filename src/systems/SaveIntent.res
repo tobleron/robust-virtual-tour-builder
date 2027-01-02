@@ -38,9 +38,20 @@ let dirty: ref<bool> = ref(false)
 let record = (~caller: string, ~was: bool) => {
   let _ = %raw(`(function (c, w, n) {
     try {
+      var e = {call: c, was: w, now: n, t: Date.now()};
       var h = window.__VTB_SAVE_INTENT__ || (window.__VTB_SAVE_INTENT__ = []);
-      h.push({call: c, was: w, now: n, t: Date.now()});
+      h.push(e);
       if (h.length > 400) h.shift();
+      /* Mirrored into sessionStorage as well: a reload replaces the window, and
+         the sequence around a reload is exactly what a spec needs to read
+         afterwards. Same tab, same origin, so it survives the navigation. */
+      try {
+        var k = 'vtb.saveIntentLog';
+        var s = JSON.parse(sessionStorage.getItem(k) || '[]');
+        s.push(e);
+        if (s.length > 400) s.shift();
+        sessionStorage.setItem(k, JSON.stringify(s));
+      } catch (e2) {}
     } catch (e) {}
     return 0;
   })`)(caller, was, dirty.contents)
