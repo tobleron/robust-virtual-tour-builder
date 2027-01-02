@@ -214,13 +214,19 @@ let rec reduceWithDepth = (state: state, action: Actions.action, depth: int): st
        load never leaves a stale project behind to protect a name. */
     let personEditsAtLastLoad = loadPersonEditMark.contents
     let editedSinceLastLoad = SaveIntent.personEditedSince(personEditsAtLastLoad)
+    /* Same project, not just same session. A payload for another project can
+       arrive in the same session (a load, an import) and its name must win; the
+       scenes it names are what tells the two apart. Sharing no scene id at all
+       is a different project, and an empty screen has nothing to protect. */
+    let sharesScenes = applied.sceneOrder->Belt.Array.some(id =>
+      state.sceneOrder->Belt.Array.some(current => current == id)
+    )
     let sameSession = switch (state.sessionId, applied.sessionId) {
     /* Opaque strings, not UUIDs: the fixture's session id is "test-tour-linked"
        and a shape check would have refused to compare it at all. */
-    | (Some(a), Some(b)) => a == b
-    /* No session id on the payload: treat it as the same project only when a
-       person has edited, which is the case where guessing wrong is a lost edit. */
-    | (_, None) => editedSinceLastLoad
+    | (Some(a), Some(b)) => a == b && sharesScenes
+    /* No session id on the payload: the scenes are the only evidence there is. */
+    | (_, None) => sharesScenes
     | (None, _) => false
     }
     /* Only a load may keep the person's name against the payload. This block
@@ -248,7 +254,6 @@ let rec reduceWithDepth = (state: state, action: Actions.action, depth: int): st
       }
     | _ => applied
     }
-    loadPersonEditMark := SaveIntent.personEditCount()
 
     /* The field-side history says what the field dispatched; this says what the
        project did with it. Two specs show the field holding the full name and
@@ -298,6 +303,12 @@ let rec reduceWithDepth = (state: state, action: Actions.action, depth: int): st
             ~after=ProjectContentSignature.compute(nextState),
           )
         }
+        /* The mark answers "has a person edited since the last load", so only a
+           load may move it. Advancing it on every action meant any action after
+           the edit - a tick, a commit, a scene selection - erased the answer
+           before the load arrived, and the load then cleared the edit as if
+           nobody had touched the tab. */
+        loadPersonEditMark := SaveIntent.personEditCount()
       | Actions.SyncSceneNames | Actions.SetExifReport(_) | Actions.PatchSceneThumbnail(_, _) => ()
       | _ =>
         SaveIntent.markDirty()

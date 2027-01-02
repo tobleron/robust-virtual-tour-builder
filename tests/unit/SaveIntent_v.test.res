@@ -57,6 +57,21 @@ describe("save intent", () => {
     t->expect(SaveIntent.isDirty())->Expect.toBe(false)
   })
 
+  test("an action between the edit and the load does not erase the edit", t => {
+    /* "Has a person edited since the last load" is answered by a mark only a
+       load may move. Advancing it on every action meant a tick or a commit
+       between the rename and the arriving load erased the answer, and the load
+       cleared the edit as if the tab had never been touched. */
+    let state = stateWithScenes(~scenes=[createScene("scene1.webp")])
+    let payloadA = JSON.parseOrThrow(`{"tourName": "Loaded", "scenes": [{"id": "p1", "name": "a.webp", "file": "a.webp", "hotspots": []}]}`)
+    let loaded = Reducer.reducer(state, LoadProject(payloadA))
+    let edited = Reducer.reducer(loaded, SetTourName("Renamed By A Person"))
+    let _afterTick = Reducer.reducer(edited, SetIsTeasing(false))
+    let payloadB = JSON.parseOrThrow(`{"tourName": "Loaded", "scenes": [{"id": "p1", "name": "a.webp", "file": "a.webp", "hotspots": []}, {"id": "p2", "name": "b.webp", "file": "b.webp", "hotspots": []}]}`)
+    let _ = Reducer.reducer(_afterTick, LoadProject(payloadB))
+    t->expect(SaveIntent.isDirty())->Expect.toBe(true)
+  })
+
   test("a load of the same project keeps a person's edit to be saved", t => {
     /* The reopen bug, second half. The name was preserved and the intent was
        not: the load cleared it, the badge said "All changes saved" and the
