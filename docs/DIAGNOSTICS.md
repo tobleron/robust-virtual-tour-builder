@@ -151,6 +151,33 @@ a measurement.
 three without any change at all (measured 03:34 that night, no FSM code touched
 between the failing runs and it).
 
+## A helper that performs an action and returns without proving the action happened
+
+`renameProject` typed the new name, waited for the badge to leave "All changes
+saved", made a second attempt, and returned. It threw nothing when neither
+attempt landed, so a rename that never reached the reducer looked exactly like a
+successful step. The spec that used it then waited thirty seconds for a sync
+request that could never be sent, and failed on a count - pointing at the save
+path, which was innocent.
+
+The evidence that it never landed came from the app's own intent log: the whole
+log was one entry, the load's clear, with no `SetTourName` in it at all, and the
+field and the state both still carried the project's own name.
+
+Two earlier defects have the same shape, which is why this is a shape and not an
+anecdote:
+- a duplicate-name spec that asserted the export button was visible, which it
+  was whether or not the duplicate guard worked;
+- a save spec that counted sync requests, which counted requests but never
+  checked that any of them carried the change.
+
+The rule: a helper ends by asserting the effect it exists to cause, in the place
+a person would look for it - the field's value, the state's value, the element
+the dialog opened - and throws with what it saw when the effect is missing. A
+step whose failure is indistinguishable from its success does not just fail to
+catch a bug; it moves the failure somewhere that names the wrong cause, which
+costs more than having no step at all.
+
 ## Four shapes of work that is not work
 
 Four defects found on one day, all the same mistake wearing different clothes:
