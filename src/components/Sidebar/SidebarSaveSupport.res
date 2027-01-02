@@ -41,7 +41,7 @@ let saveToServerInner = async (~state, ~dispatch, ~onPhase: option<string => uni
     SaveStatus.set(SaveStatus.Saved)
     /* A save the person asked for settles the intent flag as well, so the
        autosave does not immediately write the same thing again. */
-    SaveIntent.clear()
+    SaveIntent.clear(~caller="sidebar.manualSave")
     DraftRecord.clear(~projectId=syncResult.sessionId)
     LastServerSync.recordServerSignature(
       ~sessionId=syncResult.sessionId,

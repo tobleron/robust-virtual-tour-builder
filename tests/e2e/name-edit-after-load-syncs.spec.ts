@@ -111,6 +111,10 @@ test('a rename on the reopened project saves and survives a reload', async ({ pa
         nameField: (w.__VTB_NAME_FIELD__ || []).slice(-20),
         fieldValue: (document.getElementById('project-name-input') as HTMLInputElement | null)?.value ?? null,
         tourName: w.__RE_STATE__?.tourName ?? null,
+        /* Every SaveIntent transition with the name of the caller, in order:
+           this is the one that says who cleared the flag, not just that it was
+           clear when the send came due. */
+        intent: (w.__VTB_SAVE_INTENT__ || []).slice(-40),
       };
     });
     console.log('REOPEN_SYNC_DIAG ' + JSON.stringify(diag));
@@ -126,4 +130,10 @@ test('a rename on the reopened project saves and survives a reload', async ({ pa
   await expect(page.locator('.scene-item').first()).toBeVisible({ timeout: 90000 });
   await expect(nameInput).toBeEnabled({ timeout: 30000 });
   await expect(nameInput).toHaveValue(renamed);
+
+  /* Print the trace on the way through, not only on a red. A green run that took
+     the same path says what a healthy sequence looks like, which is what tells a
+     red apart from it. */
+  const trace = await page.evaluate(() => (window as any).__VTB_SAVE_INTENT__ || []);
+  console.log('REOPEN_SYNC_TRACE ' + JSON.stringify(trace.slice(-40)));
 });

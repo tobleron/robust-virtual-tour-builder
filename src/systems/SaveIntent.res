@@ -29,7 +29,29 @@
    rather than setting the flag yourself. */
 let dirty: ref<bool> = ref(false)
 
-let markDirty = () => dirty := true
+/* Who cleared the flag, and what it was before.
+   The reopen defect reached a gate that read `shouldSync: true, dirty: false`
+   with the rename on screen, and no amount of reading the callers said which of
+   them did it. This records every transition with the name of the caller, in
+   order, so the next red prints the clearer instead of narrowing it. Bounded and
+   cheap, the same shape as __VTB_SAVE_GATE__. */
+let record = (~caller: string, ~was: bool) => {
+  let _ = %raw(`(function (c, w, n) {
+    try {
+      var h = window.__VTB_SAVE_INTENT__ || (window.__VTB_SAVE_INTENT__ = []);
+      h.push({call: c, was: w, now: n, t: Date.now()});
+      if (h.length > 400) h.shift();
+    } catch (e) {}
+    return 0;
+  })`)(caller, was, dirty.contents)
+  ()
+}
+
+let markDirty = (~caller: string="unknown") => {
+  let was = dirty.contents
+  dirty := true
+  record(~caller="markDirty<" ++ caller ++ ">", ~was)
+}
 
 /* The only way a save may clear intent: for the payload it actually sent.
    If the person changed something while the request was in flight, the copy on
@@ -40,9 +62,13 @@ let markDirty = () => dirty := true
 
    An empty signature means the caller could not say what it sent, and an
    unprovable clear is not a clear. */
-let clearIfUnchanged = (~sentSignature: string, ~currentSignature: string) => {
+let clearIfUnchanged = (~caller: string="unknown", ~sentSignature: string, ~currentSignature: string) => {
   if sentSignature != "" && sentSignature == currentSignature {
+    let was = dirty.contents
     dirty := false
+    record(~caller="clearIfUnchanged<" ++ caller ++ ">", ~was)
+  } else {
+    record(~caller="clearIfUnchangedRefused<" ++ caller ++ ">", ~was=dirty.contents)
   }
 }
 
@@ -56,15 +82,27 @@ let clearIfUnchanged = (~sentSignature: string, ~currentSignature: string) => {
    moments earlier, and the autosave then decided there was nothing to save. The
    load clears only when it actually replaced the work, which is the case this
    function was written for. */
-let clear = () => dirty := false
+let clear = (~caller: string="unknown") => {
+  let was = dirty.contents
+  dirty := false
+  record(~caller="clear<" ++ caller ++ ">", ~was)
+}
 
-let clearUnlessSameContent = (~before: string, ~after: string) =>
+let clearUnlessSameContent = (~caller: string="unknown", ~before: string, ~after: string) =>
   if before != after {
+    let was = dirty.contents
     dirty := false
+    record(~caller="clearUnlessSameContent<" ++ caller ++ ">", ~was)
+  } else {
+    record(~caller="clearUnlessSameContentKept<" ++ caller ++ ">", ~was=dirty.contents)
   }
 let isDirty = () => dirty.contents
 
 /* The guarded door for anything that applies work the server did not hand over in
    this load. It marks the tour unsaved on purpose: the caller cannot get this
    wrong by forgetting, which is the point. */
-let applyFromElsewhere = () => dirty := true
+let applyFromElsewhere = (~caller: string="unknown") => {
+  let was = dirty.contents
+  dirty := true
+  record(~caller="applyFromElsewhere<" ++ caller ++ ">", ~was)
+}

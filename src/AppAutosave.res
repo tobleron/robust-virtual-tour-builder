@@ -278,6 +278,7 @@ let useScheduledServerAutosave = (
                 refs.lastSnapshotRevisionRef.current = syncState.structuralRevision
                 refs.lastSentPayloadRef.current = Some(jsonStringify(projectData))
                 SaveIntent.clearIfUnchanged(
+                  ~caller="autosave.periodic",
                   ~sentSignature=jsonStringify(projectData),
                   ~currentSignature=jsonStringify(
                     ProjectSystem.encodeProjectFromState(refs.latestStateRef.current),
@@ -506,6 +507,7 @@ let useFlushServerAutosave = (
             refs.lastSnapshotRevisionRef.current = flushState.structuralRevision
             refs.lastSentPayloadRef.current = Some(jsonStringify(projectData))
             SaveIntent.clearIfUnchanged(
+              ~caller="autosave.flush",
               ~sentSignature=jsonStringify(projectData),
               ~currentSignature=jsonStringify(
                 ProjectSystem.encodeProjectFromState(refs.latestStateRef.current),

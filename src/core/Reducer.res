@@ -212,11 +212,15 @@ let rec reduceWithDepth = (state: state, action: Actions.action, depth: int): st
          decided there was nothing to save. */
       | Actions.LoadProject(_) | Actions.Reset =>
         SaveIntent.clearUnlessSameContent(
+          ~caller=action == Actions.Reset ? "reducer.Reset" : "reducer.LoadProject",
           ~before=ProjectContentSignature.compute(state),
           ~after=ProjectContentSignature.compute(nextState),
         )
       | Actions.SyncSceneNames | Actions.SetExifReport(_) | Actions.PatchSceneThumbnail(_, _) => ()
-      | _ => SaveIntent.markDirty()
+      | _ =>
+        SaveIntent.markDirty(
+          ~caller=Actions.uiActionToString(action)->Option.getOr("other"),
+        )
       }
       {...nextState, structuralRevision: nextState.structuralRevision + 1}
     } else {

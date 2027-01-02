@@ -225,7 +225,7 @@ let useBootProject = (
            yet: mark it unsaved through the guarded door and wake the save, so it
            is pushed rather than only displayed. */
         if PendingDraftRestore.restoredWorkFlag() {
-          SaveIntent.applyFromElsewhere()
+          SaveIntent.applyFromElsewhere(~caller="effects.draftRestore")
           SaveStatus.setRestoredWork(true)
           SaveStatus.requestRetry()
           bootNote("restored work marked unsaved and the save woken")
