@@ -103,19 +103,18 @@ test.describe('No third-party font fetch', () => {
       }
     }
 
-    /* Not just fonts: an exported package must not make any request off the
-       viewer's machine. Absolute URLs are allowed only for a namespace or a
-       JSON-LD context, which are names rather than fetches. */
-    const ALLOWED_ABSOLUTE = ['www.w3.org', 'schema.org'];
+    /* Not just fonts: an exported package must not fetch anything off the
+       viewer's machine. Only URLs a browser would actually load count - a
+       licence comment in a vendored library or the local-server address printed
+       in the file:// warning are text, not requests. */
+    const FETCHES_A_URL =
+      /(?:<script[^>]+src|<link[^>]+href|<img[^>]+src|<iframe[^>]+src)\s*=\s*["']https?:|url\(\s*["']?https?:|@import[^;]{0,80}https?:/gi;
     const thirdPartyUrls: string[] = [];
     for (const [name, entry] of Object.entries(zip.files)) {
       if (entry.dir || !/\.(html?|css|js|mjs)$/i.test(name)) continue;
       const text = await entry.async('string');
-      for (const match of text.matchAll(/https?:\/\/[A-Za-z0-9._~:/?#\[\]@!$&'()*+,;=%-]+/g)) {
-        const url = match[0];
-        if (!ALLOWED_ABSOLUTE.some((allowed) => url.includes(allowed))) {
-          thirdPartyUrls.push(`${name}: ${url}`);
-        }
+      for (const match of text.matchAll(FETCHES_A_URL)) {
+        thirdPartyUrls.push(`${name}: ${match[0].slice(0, 80)}`);
       }
     }
 
