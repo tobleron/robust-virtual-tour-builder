@@ -55,6 +55,12 @@ test('a restored project keeps autosaving after a reload', async ({ page }) => {
         fieldValue: (document.getElementById('project-name-input') as HTMLInputElement | null)?.value ?? null,
         tourName: w.__RE_STATE__?.tourName ?? null,
         badge: document.querySelector('[data-testid="save-status"]')?.textContent ?? null,
+        /* Who touched the save intent and what the name field saw. A rename that
+           lands and is then reverted looks identical to one that never landed
+           unless these two logs are printed: the intent log shows the markDirty
+           and whatever cleared it, the field log shows a project replacement. */
+        intent: (w.__VTB_SAVE_INTENT__ || []).slice(-40),
+        nameField: (w.__VTB_NAME_FIELD__ || []).slice(-30),
       };
     });
     console.log('RELOAD_SAVE_DIAG ' + JSON.stringify(diag));
